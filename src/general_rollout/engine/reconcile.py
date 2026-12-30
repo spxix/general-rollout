@@ -1,6 +1,6 @@
 """Explicit recovery keeps the original receipt and binds each exception to evidence."""
 
-from general_rollout.abra import abra
+from general_rollout.abra import abra, analysis_host
 
 from . import ledger
 from .controller import activate_mode, owners, receipts, request
@@ -162,7 +162,9 @@ def retire(root, metrics):
 
     from .grade import original
 
-    activate_mode(root, read(root / "config.json"))
+    c = read(root / "config.json")
+    analysis_host.configure(c)
+    activate_mode(root, c)
     from .decisions import effective
 
     rows = ledger.manifest(root, BASE, archived=True)
@@ -177,7 +179,6 @@ def retire(root, metrics):
     recs = receipts(root)
     active = owners(root, recs, rows)
     require(not list((root / "holds").glob("*")))
-    c = read(root / "config.json")
     abra.preflight(c)
     if strict(c) or c.get("monitor_inventory"):
         runs = abra.cli("list", "--all")

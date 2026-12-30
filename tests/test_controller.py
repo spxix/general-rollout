@@ -343,7 +343,9 @@ class Run(unittest.TestCase):
             ctl.run(self.root)
             ctl.run(self.root)
             self.assertEqual(len(submitted), 2)
-            reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
+            with patch.object(reconcile.analysis_host, "configure") as configure:
+                reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
+                configure.assert_called_once_with(read(self.root / "config.json"))
             self.assertEqual(
                 read(self.root / "retirement.json")["cloud_delete_calls"], 0
             )
