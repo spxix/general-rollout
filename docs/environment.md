@@ -6,7 +6,7 @@
 
 ## 工作目录
 
-在仓库根目录执行 `uv sync --locked`。默认工作目录为当前目录。若要隔离不同账号或使用独立数据盘，在首次执行前设置 `ROLLOUT_HOME` 为固定绝对路径，此后所有命令和配置沿用该路径。本文中的私有路径均相对工作目录。
+在仓库根目录执行 `uv sync --locked`，再运行 `uv run rollout setup config`。配置模板只补缺失文件，重复执行保留已有配置。默认工作目录为当前目录。若要隔离不同账号或使用独立数据盘，在首次执行前设置 `ROLLOUT_HOME` 为固定绝对路径，此后所有命令和配置沿用该路径。本文中的私有路径均相对工作目录。
 
 | 路径 | 内容 |
 |---|---|
@@ -17,7 +17,7 @@
 | `.local/` | 独立 Python 环境、校验器、分词器与额度状态 |
 | `runs/` | 运行账本、回执、异常与报告 |
 
-这些目录均排除在 Git 之外。首次运行会创建私有目录并检查权限，私有目录用 0700，数据和凭据文件用 0600。整套含检索语料的本地数据约 12 GiB，另需环境、派生材料和每次作答的归档空间。不要将整个工作目录打包分享。
+这些目录均排除在 Git 之外。建议先执行 `umask 077`。首次运行会创建私有目录并检查权限，私有目录用 0700，数据和凭据文件用 0600。整套含检索语料的本地数据约 12 GiB，另需环境、派生材料和每次作答的归档空间。不要将整个工作目录打包分享。
 
 ## 来源与校验
 
@@ -55,19 +55,53 @@ uv run --offline rollout data verify --offline
 
 第一个 `--offline` 限制 uv，第二个限制数据下载。原始文件通过校验后导入本机。派生题库、题单和运行材料由当前版本重建。不要导入他人的 `.private/`、运行目录或凭据。
 
-## 平台与模型
+## 登录与账号
 
-1. 用 Abra CLI 登录 `eval-pre`，确认当前 owner、邮箱和租户。按[样例说明](../examples/README.md)准备 `.private/environment.json`、`.private/models.json`、`.private/llm/` 下的服务文件及 `.private/analysis-ssh.key`。不需要函数计算或镜像仓库的管理权限。
-2. 分析机应能按租户和 owner 只读访问 AgenticFS 的 sessions 目录。使用核实过的 SSH 主机公钥。计量依赖分析机上的 Python 3.11 和 Linux x86_64。
-3. 在有访问权的网络执行 `skopeo login acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com`，交互输入自己的只读凭据。`uv run rollout images --check` 只读校验配方引用的 manifest。单项可加 `--dataset`。
-4. 从已授权的 Kimi-K3.1-Pro 目录安装计量文件。只复制[清单](../src/general_rollout/grading/tokenizer.json)中列出的分词器和所需依赖，跳过模型权重。默认从 PyPI 取锁定的两个 wheel，离线时追加 `--wheels "$WHEELS" --offline`。
-5. 评测 Apex 或 ArXivMath 时需要在分析机部署锁定数学环境。`setup analysis-math` 会通过 SSH 向当前账号的 `~/.private/general-rollout/math` 安装，已有环境只做检查。该操作需有分析机写入权限，日常评测无需重复安装。
+使用 Node.js 22.9 以上版本，本次环境为 Node.js 24.22.3、Abra CLI 0.1.21。已有同版本 `abra` 时可跳过安装。从内部 npm 源安装到本地时，每次打开新终端需重新设置 PATH。
+
+```bash
+npm config set @spxix:registry https://npm.simplexfoundry.com/
+npm install --prefix "$PWD/.local/abra" @spxix/abra-cli@0.1.21 --no-audit --no-fund
+export PATH="$PWD/.local/abra/node_modules/.bin:$PATH"
+npm ls --prefix "$PWD/.local/abra" @spxix/abra-cli --depth=0
+abra login --help
+uv run rollout login
+```
+
+`rollout login` 调用 Abra 的交互登录，可追加 `--email "$EMAIL"`。会话保存在工作目录的 `.private/spx-lab-orchestrator/session.json`。平台提交、查状态和取回答使用同一个 eval-pre 账号，忽略其他目录和全局 Abra 登录。会话过期时在同一目录重新登录原账号。换账号请使用新工作目录。
+
+编辑 `.private/environment.json`。将 `owner` 和 `email` 分别填为 eval-pre 账号 ID 与邮箱（对应平台 `/api/v1/auth/me` 的 `id` 和 `email`）。`tenant` 填该项目在 AgenticFS 的租户 ID。三者须与实际作业归属一致。检查[模型登记](models.md)，填写网关或自有服务凭据。
+
+## 分析机与计量
+
+- 在 `analysis` 中填写主机、用户名、经管理员核实的 SSH 主机公钥（如 `ssh-ed25519 AAAA…`）和 eval-pre 挂载根目录。将登录密码单行写入 `.private/analysis-ssh.key`，权限 0600。程序固定核对主机公钥。分析机需要 Linux x86_64、Python 3.11 和该租户及 owner 的 sessions 目录读取权限。
+- 将 `K3_DIR` 设为已授权的 Kimi-K3.1-Pro 快照目录。只提取[计量清单](../src/general_rollout/grading/tokenizer.json)列出的文件，不复制权重。默认下载两份锁定的 wheel，离线可追加 `--wheels "$WHEELS" --offline`。
+- Apex 和 ArXivMath 还需在分析机准备数学判分环境。先运行本机的 `setup math`。下列最后一步通过 SSH 向当前账号的 `~/.private/general-rollout/math` 安装，需有写入权限。已有环境时只做检查。
 
 ```bash
 uv run rollout setup tokenizer --source "$K3_DIR"
+uv run rollout setup math
 uv run rollout setup analysis-math
+```
+
+## 镜像读取
+
+在 `.private/environment.json` 的 `registry` 里选择一种方式。完整配方核验 110 个镜像清单的摘要，不下载镜像层，也不创建云资源。
+
+- **分析机访问**。样例默认 `mode` 为 `analysis`，`instance` 为配方镜像所在的上海 ACR 实例。分析机需要能访问镜像内网地址，并有可执行的 `~/bin/crane`。本地将授权凭据保存在 `.private/Aliyun-AccessKey.csv`，文件权限 0600，首行为列名，第二行为 AccessKey ID 和 Secret 两列。账号需可调用 GetAuthorizationToken 并读取目标仓库。仅将短期授权通过 SSH 标准输入发往分析机。
+- **本机访问**。本机可直连镜像 VPC 域名时，可改用 `"registry": {"mode": "local"}` 并安装 skopeo。交互登录时用下面的命令指定工作目录的凭据文件。此模式无需上述 CSV 和 crane。
+
+```bash
+umask 077
+skopeo login --authfile "${ROLLOUT_HOME:-$PWD}/.private/registry.json" acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com
+```
+
+## 提交前检查
+
+```bash
+uv run rollout models
 uv run rollout doctor --model flash
 uv run rollout doctor --model flash --online
 ```
 
-`doctor` 默认只检查本机，缺少必要项时退出码为 1。加 `--online` 后在本机检查通过时读取平台身份、当前模板、分析机、镜像和在途数量。不会发题或调用模型。运行单项时在所有检查和运行命令中保持相同的 `--dataset` 选择。
+`doctor` 默认检查本机，必要项缺失时退出码为 1。加 `--online` 后还会读取平台身份、模板、分析机、镜像和在途数量。账号历史较长时完整扫描可能需要几分钟。单独核对镜像可用 `uv run rollout images --check`。只评部分基准时，对检查和运行命令传入相同的 `--dataset` 选项。预检不会发题，也不会向模型发送探测请求。

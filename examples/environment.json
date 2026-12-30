@@ -8,6 +8,10 @@
     "user": "<ssh username>",
     "mount": "/mnt/agenticfs/eval-pre"
   },
+  "registry": {
+    "mode": "analysis",
+    "instance": "cri-mpl1ccvmfkrbw3wp"
+  },
   "models": {
     "flash": {
       "service": "ds_flash_1214_gateway",

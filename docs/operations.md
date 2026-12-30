@@ -1,6 +1,6 @@
 # 运行与恢复
 
-[首页](../README.md) · [环境与数据](environment.md) · [配方](../recipes/general_eval_v2/README.md)
+[首页](../README.md) · [登记模型](models.md) · [环境与数据](environment.md) · [配方](../recipes/general_eval_v2/README.md)
 
 ## 派发与进度
 

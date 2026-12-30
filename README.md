@@ -1,25 +1,38 @@
 # General Rollout
 
-在 Abra `eval-pre` 上运行通用评测。默认配方 [general_eval_v2](recipes/general_eval_v2/README.md) 共 **11 项、2,679 题**。一次评测对应一个目录，数据准备、运行、恢复和离线报告共用 `rollout` 入口。
+在 Abra `eval-pre` 上运行通用评测。默认配方 [general_eval_v2](recipes/general_eval_v2/README.md) 共 **11 项、2,679 题**。每次评测使用独立目录，数据准备、运行、恢复和离线报告共用 `rollout` 入口。
 
-## 从一个数据集开始
+## 首次安装
 
-在仓库根目录使用 Linux 与 uv。以下命令只安装和验证数据，不提交评测。首次准备需要访问发布方数据源，也可[导入授权快照](docs/environment.md#离线导入)。
+`general-eval-v2` 是专用评测分支。只需这一份代码。11 个基准各自包含数据准备脚本、版本锁、适配器和说明。仓库不分发题库、账号和密钥。正式评测需要自己的 eval-pre、模型服务、分析机、镜像与数据访问权，以及授权的 K3 分词器。
+
+在 Linux 上安装 Git 和 uv，把 `REPO_URL` 设为仓库地址或本地 Git bundle 路径。
 
 ```bash
+git clone --single-branch --branch general-eval-v2 "${REPO_URL:?set REPO_URL}" general-rollout
+cd general-rollout
 uv sync --locked
+uv run rollout setup config
 uv run rollout data verify --dataset aa
 ```
 
-去掉 `--dataset aa` 可核验整套题单、题序和材料摘要。多次指定 `--dataset` 可选多项，仍按配方顺序执行。先看 [环境与数据](docs/environment.md) 配好自己的账号、服务、分析机与分词器，再做在线只读检查。
+最后一条仅准备和校验 AA 数据。去掉 `--dataset aa` 可校验完整题单、题序和材料。受限来源先配置访问令牌，也可[导入授权快照](docs/environment.md#离线导入)。
+
+## 配置账号和模型
+
+按[环境与数据](docs/environment.md)安装 Abra CLI，登录本工作目录，填写 `.private/` 中的配置，准备分析机和计量环境。**[登记新模型服务](docs/models.md)** 介绍如何使用自己的服务、让多个模型共用一个地址或切换被测模型。
 
 ```bash
+uv run rollout login
+uv run rollout models
 uv run rollout doctor --model flash --online
 ```
 
+登录会话仅供当前工作目录使用。上述命令不会向模型发题。示例别名 `flash` 使用网关 DeepSeek V4.1 Flash 1214。
+
 ## 正式评测
 
-`run` 会实际提交。示例中的 `flash` 是[配置样例](examples/README.md)中的模型别名。先核对共享额度，将 `SLOTS` 设为本批已获分配的作答并发数。每次新评测使用不同名称。
+`run` 会实际提交。先核对共享额度，将 `SLOTS` 设为本批已获分配的作答并发数。每次新评测使用不同名称。
 
 ```bash
 uv run rollout run --name my-eval --model flash --slots "${SLOTS:?set SLOTS}"
