@@ -50,13 +50,19 @@ def delivery_error(rows, events):
         for r in rows
         if (r.get("message") or {}).get("role") == "assistant"
     ]
-    if (
-        not messages
-        or messages[-1].get("stopReason") != "error"
-        or messages[-1].get("content") != []
-    ):
+    if not messages or messages[-1].get("stopReason") != "error":
         return False
-    msg = (messages[-1].get("errorMessage") or "").lower()
+    msg = (messages[-1].get("errorMessage") or "").strip().lower()
+    content = messages[-1].get("content")
+    # A broken HTTP 200 stream can leave only reasoning blocks in the journal.
+    # Accept this exact transport error, never text, refusals or tool output.
+    if msg in {"terminated", "typeerror: terminated", "error: terminated"}:
+        return isinstance(content, list) and all(
+            isinstance(part, dict) and part.get("type") == "thinking"
+            for part in content
+        )
+    if content != []:
+        return False
     if re.search(
         r"quota|context length|content.filter|safety|refusal|billing|payment required|invalid.request|unauthorized",
         msg,
