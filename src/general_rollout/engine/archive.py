@@ -251,6 +251,30 @@ def supplement(root, sample, proof, a):
         )
         a["context_estimates"] = evidence["estimates"]
 
+    # Pi can clamp the very first output budget before any assistant usage
+    # exists. Reconstruct a single text turn from its verified input, never
+    # from the limit we are checking. Do not alter the archived journal.
+    estimates = a.get("context_estimates")
+    if (
+        estimates
+        and estimates[0] is None
+        and len(a["users"]) == 1
+        and not a["images"]
+        and not a["receipt"]["active_tools"]
+    ):
+        folder = inputs(root, sample, "answer", "local")
+        spec = read(folder / "task_spec.json")
+        if (
+            spec.get("tools")
+            or spec.get("system_prompt_sha256")
+            or spec.get("followups")
+        ):
+            return
+        raw = (folder / "instruction.md").read_bytes()
+        abra.require(a["users"] == [sha(raw)] == [spec["prompt_sha256"]])
+        units = len(raw.decode("utf-8").encode("utf-16-le")) // 2
+        estimates[0] = (units + 3) // 4
+
 
 def validate(root, rec, item, proof):
     meta = rec["inputs"][item["id"]]
