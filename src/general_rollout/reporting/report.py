@@ -93,14 +93,16 @@ def generate(root, baseline=None):
                 score=row["score"],
                 label=score["label"] if score else None,
                 issue=None if score else row["review"]["issue"],
-                output_tokens=output_tokens(root, s, row),
+                output_tokens=output_tokens(root, s, row) if score else None,
             )
         )
     for n, g in groups.items():
         selected = [x for x in samples if x["dataset"] == n]
         g["lengths"] = lengths([x["output_tokens"] for x in selected])
         g["issues"] = Counter(x["issue"] for x in selected if x["issue"])
+    last = root / "status.json"
     report = dict(
+        observed_at=read(last).get("at") if last.exists() else None,
         name=root.name,
         recipe=c["recipe"],
         model=c["model"],

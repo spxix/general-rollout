@@ -69,6 +69,10 @@ class Reports(unittest.TestCase):
         self.assertIn(
             "synthetic &lt;test&gt;", (self.root / "summary.html").read_text()
         )
+        page = (self.root / "summary.html").read_text()
+        self.assertIn("净分 -20.00%", page)
+        self.assertIn("-1 / 5", page)
+        self.assertEqual(page.count("知识与推理"), 2)
         self.assertEqual(len(read(self.root / "report-samples.json")), 5)
         self.assertNotIn("identity", (self.root / "report-samples.json").read_text())
         other = self.root / "other.json"

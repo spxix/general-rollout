@@ -7,19 +7,25 @@ h1{font-size:clamp(26px,4vw,38px);margin:10px 0;overflow-wrap:anywhere;line-heig
 h2{margin:32px 0 12px;font-size:20px}
 div{background:white;border:1px solid #d6dfdb;border-radius:10px;overflow-x:auto}
 table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}
-td,th{padding:11px 16px}th:first-child{text-align:left}
+td,th{padding:11px 12px}th:first-child{text-align:left}
 tbody tr{border-top:1px solid #e8efeb}
 thead{background:#e9efed;color:#3d5c5c;font-size:13px}
 tbody tr:hover{background:#f4faf8}
-th small{display:block;font-size:11px;font-weight:400}
+th small,td small{display:block;font-size:11px;font-weight:400}
 b{color:#106653}
+.ratio:not(:empty):before{content:" · "}
+@media print{.detail{white-space:normal}}
 .bar{width:27%;min-width:84px}
 .bar span{display:block;height:8px;background:#399882;border-radius:0 4px 4px 0}
 div:last-of-type tbody tr:last-child{background:#edf6f3;font-weight:650}
 footer{border-top:1px solid #c9d6d0;margin-top:30px;padding-top:14px}
-@media print{main{padding:0}div{overflow:visible}td,th{padding:4px}table{font-size:12px}tr{break-inside:avoid}}
-@media screen and (max-width:760px) {
+@media print{main{padding:0}div{overflow:visible}td,th{padding:4px}table{font-size:11px}div:last-of-type{break-before:auto}small,th small,td small{font-size:10px}h2{break-after:avoid}tr{break-inside:avoid}}
+@media screen and (max-width:1099px) {
   .empty{display:none}
+  .ratio{white-space:nowrap}
+  header time{display:block;color:#516969}
+  .ratio:not(:empty){display:block;font-size:12px}
+  td .ratio:not(:empty):before{content:none}
   main{padding:14px 6px}
   header{font-size:13px}
   h2{font-size:18px;margin-top:20px}
@@ -31,10 +37,11 @@ footer{border-top:1px solid #c9d6d0;margin-top:30px;padding-top:14px}
   td{font-size:12px;color:#486260}
   td:before{font-size:11px;color:#607878}
   th{font-size:14px}
-  th small{display:none}
-  div:first-of-type tr{grid-template-columns:auto 1fr auto}
+  th small, td small{font-size:11px}
+  div:first-of-type tr{grid-template-columns:auto 1fr minmax(30%,52%)}
+  div:first-of-type th{overflow-wrap:anywhere}
   div:first-of-type th{grid-column:1/3}
-  div:first-of-type td:nth-child(4){grid-column:3;grid-row:1;font-size:14px}
+  div:first-of-type td:nth-child(4){grid-column:3;grid-row:1;font-size:13px}
   div:first-of-type td:nth-child(2){text-align:left}
   div:first-of-type td:nth-child(2):before{content:"已判 "}
   div:first-of-type td:nth-child(3){text-align:left}
