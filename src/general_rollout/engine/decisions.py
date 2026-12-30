@@ -81,10 +81,10 @@ def resolve(root, s, meta, measurement, unit, c, schedule):
         archive.packet(root, s, "answer") / identity["run"] / "archive.json"
     ).read_bytes()
     a = json.loads(raw)
-    source = proof["source"]
+    source = archive.verified_source(root, s, proof)
     abra.require(
         sha(raw) == proof["archive_sha256"]
-        and a["source"] == source
+        and a["source"] == proof["source"]
         and source["verified"]
         and measurement["source_sha256"] == sha(encoded(source))
     )
@@ -237,6 +237,7 @@ def resolve(root, s, meta, measurement, unit, c, schedule):
         evidence=links,
         archive_sha256=proof["archive_sha256"],
         archive_verified=True,
+        source_reverified=not proof["source"]["verified"],
         replay_verified=result is not None and "ambiguous_paragraph" not in detail,
         recorded_score=original and original["score"],
         result=result,
@@ -299,7 +300,7 @@ def assess(root, cache, *, historical=False):
         ap = root / s.path / "answer.json"
         if ap.is_file():
             ans = read(ap)
-            src = ans["artifacts"]["source"]
+            src = archive.verified_source(root, s, ans["artifacts"])
             if src.get("verified"):
                 sources[s] = src
             else:

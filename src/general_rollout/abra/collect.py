@@ -227,15 +227,26 @@ def validate(trace):
             raise ValueError("missing request context")
         calls = {}
         used = set()
-        for m in s["messages"]:
+        messages = s["messages"]
+        for i, m in enumerate(messages):
             if m["role"] == "assistant":
+                # Pi retries a broken stream without executing its partial
+                # tool blocks. Keep IDs unique and reject any matching result.
+                discarded = (
+                    m.get("interrupted_stream") is True
+                    and m.get("stopReason") == "error"
+                    and (m.get("usage") or {}).get("totalTokens") == 0
+                    and i + 1 < len(messages)
+                    and messages[i + 1]["role"] == "assistant"
+                )
                 for block in m["content"]:
                     if block["type"] == "toolCall":
                         key = block["id"]
                         if key in used:
                             raise ValueError("duplicate tool call")
                         used.add(key)
-                        calls[key] = block["name"]
+                        if not discarded:
+                            calls[key] = block["name"]
             elif m["role"] == "toolResult":
                 if calls.pop(m["toolCallId"], None) != m["toolName"]:
                     raise ValueError("unmatched tool result")
@@ -442,7 +453,12 @@ def collect_attempt(c, signals):
                 header = rows[0]
                 parent = header.get("parentSession")
                 messages = []
+                response = None
                 for row in rows:
+                    if row.get("customType") == "abra.request":
+                        response = None
+                    elif row.get("customType") == "abra.response":
+                        response = row["data"]
                     m = row.get("message", {})
                     if m.get("role") not in ("user", "assistant", "toolResult"):
                         continue
@@ -463,6 +479,14 @@ def collect_attempt(c, signals):
                         if k in m
                     }
                     if m["role"] == "assistant":
+                        if (
+                            response is not None
+                            and not response.get("finish_reason")
+                            and (m.get("errorMessage") or "").strip().lower()
+                            in {"terminated", "typeerror: terminated", "error: terminated"}
+                        ):
+                            keep["interrupted_stream"] = True
+                        response = None
                         blocks = m.get("content") or []
                         keep["thinking_status"] = (
                             "redacted"

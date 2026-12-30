@@ -415,7 +415,7 @@ def validate(root, rec, item, proof):
     freeze(root / "runs" / rid / (item["id"] + ".validated.json"), proof)
 
 
-def read_source(root, s, proof, archived):
+def _read_current(root, s, proof, archived):
     identity = proof["identity"]
     ref = proof["source"]
     base = analysis_host.sessions(read(root / "config.json"))
@@ -447,8 +447,29 @@ def read_source(root, s, proof, archived):
     current = _archives.call(request, fetch)
     abra.require(
         not current.get("trace_error")
-        and current.get("source") == ref
+        and same_source(ref, current.get("source"))
         and current["receipt"] == archived["receipt"]
         and sha(current["answer"].encode()) == archived["answer_sha256"]
     )
-    return current["answer"]
+    return current
+
+
+def same_source(ref, current):
+    # A new verification can establish an old, previously unresolved source.
+    # Identity, journal, context, action and event digests must remain equal.
+    return ref == current or (
+        ref.get("verified") is False and current == dict(ref, verified=True)
+    )
+
+
+def read_source(root, s, proof, archived):
+    return _read_current(root, s, proof, archived)["answer"]
+
+
+def verified_source(root, s, proof):
+    if proof["source"]["verified"]:
+        return proof["source"]
+    path = packet(root, s, "answer") / proof["identity"]["run"] / "archive.json"
+    raw = path.read_bytes()
+    abra.require(sha(raw) == proof["archive_sha256"])
+    return _read_current(root, s, proof, json.loads(raw))["source"]
