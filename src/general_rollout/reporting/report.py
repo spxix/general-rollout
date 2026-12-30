@@ -1,0 +1,135 @@
+"""Rebuild all output formats from the same sealed decisions, without network calls."""
+
+import json
+from collections import Counter
+from math import ceil
+from statistics import mean, median
+
+from general_rollout.engine import archive, decisions, ledger, timing
+from general_rollout.engine.files import encoded, read, sha, write
+from general_rollout.engine.run import metrics
+from general_rollout.paths import BASE, SetupError
+
+from . import render
+
+
+def output_tokens(root, sample, row):
+    if not row["archive_verified"]:
+        return None
+    path = (
+        archive.packet(root, sample, "answer") / row["identity"]["run"] / "archive.json"
+    )
+    raw = path.read_bytes()
+    if sha(raw) != row["archive_sha256"]:
+        raise SetupError("归档摘要与裁决不符")
+    trace = json.loads(raw)
+    replies = (d for kind, d in trace["wire"] if kind == "abra.response")
+    counted = []
+    for turn, wire in zip(trace["assistants"], replies):
+        if turn["model"] != row["teacher"]["model"] or turn["thinkingLevel"] != "max":
+            raise SetupError("归档模型或思考设置不符")
+        usage = turn.get("usage") or {}
+        prompt = wire.get("prompt_tokens")
+        parts = [usage.get(k) for k in ("input", "cacheRead", "cacheWrite")]
+        if prompt is None and all(type(n) is int and n >= 0 for n in parts):
+            prompt = sum(parts)
+        tokens = wire.get("completion_tokens")
+        if tokens is None:
+            tokens = usage.get("output")
+        if (
+            type(prompt) is int
+            and type(tokens) is int
+            and min(prompt, tokens) >= 0
+            and prompt + tokens
+        ):
+            counted.append(tokens)
+    return sum(counted) if counted else None
+
+
+def lengths(values):
+    valid = sorted(v for v in values if v is not None)
+    return dict(
+        count=len(valid),
+        missing=len(values) - len(valid),
+        mean=mean(valid) if valid else None,
+        median=median(valid) if valid else None,
+        p95=valid[ceil(0.95 * len(valid)) - 1] if valid else None,
+    )
+
+
+def compare(report, previous):
+    if any(
+        report[k] != previous.get(k)
+        for k in ("recipe", "protocol", "index_sha256", "order", "alignment")
+    ):
+        raise SetupError("对照报告的协议、题序或材料不一致")
+    for name, group in report["groups"].items():
+        other = previous["groups"][name]
+        if group["planned"] != other["planned"]:
+            raise SetupError("对照报告的计分分母不一致")
+        group["delta"] = None
+        if group["percent"] and other["percent"]:
+            group["delta"] = group["percent"]["score"] - other["percent"]["score"]
+    report["baseline"] = previous["name"]
+
+
+def generate(root, baseline=None):
+    rows = ledger.manifest(root, BASE, archived=True)
+    final = decisions.effective(root, rows)
+    if final is None:
+        raise SetupError("复核完成后才能生成报告")
+    c = read(root / "config.json")
+    order = read(root / "schedule.json")["order"]
+    result = ledger.summary(root, BASE, metrics(order), rows=rows)
+    groups = result["groups"]
+    samples = []
+    for s, row in final.items():
+        score = row["result"]
+        samples.append(
+            dict(
+                dataset=s.dataset,
+                sample_sha256=row["sample_sha256"],
+                state=row["state"],
+                score=row["score"],
+                label=score["label"] if score else None,
+                issue=None if score else row["review"]["issue"],
+                output_tokens=output_tokens(root, s, row),
+            )
+        )
+    for n, g in groups.items():
+        selected = [x for x in samples if x["dataset"] == n]
+        g["lengths"] = lengths([x["output_tokens"] for x in selected])
+        g["issues"] = Counter(x["issue"] for x in selected if x["issue"])
+    report = dict(
+        name=root.name,
+        recipe=c["recipe"],
+        model=c["model"],
+        order=order,
+        protocol=c["protocol_sha256"],
+        index_sha256=c["index_sha256"],
+        alignment=read(root / "alignment.json"),
+        commit=c["commit"],
+        decisions=read(root / "decisions.sha256"),
+        planned=len(rows),
+        scored=sum(g["scored"] for g in groups.values()),
+        groups=groups,
+        capacity=timing.timeline(root),
+        lengths=lengths([x["output_tokens"] for x in samples]),
+    )
+    if baseline:
+        compare(report, read(baseline))
+    files = {
+        "report.json": encoded(report),
+        "report-samples.json": encoded(samples),
+        "summary.html": render.page(report).encode(),
+        "analysis.md": render.analysis(report).encode(),
+        "feishu.md": render.message(report).encode(),
+    }
+    for name, data in files.items():
+        write(root / name, data, replace=True)
+    return dict(
+        name=root.name,
+        planned=len(rows),
+        scored=report["scored"],
+        summary=str(root / "summary.html"),
+    )

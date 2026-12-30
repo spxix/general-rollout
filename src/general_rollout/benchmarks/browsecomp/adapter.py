@@ -1,0 +1,144 @@
+"""BrowseComp-Plus official prompts and verdict parser, with a bound corpus."""
+
+import ast
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+from general_rollout.engine.files import encoded, read, sha
+
+from .._closed import LOCAL, digest
+from .._closed import clean_answer as clean_answer
+
+allow_internet = False
+backend = "dind"
+tools = ["search"]
+
+
+@lru_cache
+def official():
+    lock = read(Path(__file__).with_name("source.lock.json"))
+    env = {"re": re}
+    for path, pins in lock["code"].items():
+        p = LOCAL / "browsecomp" / path
+        if digest(p) != pins["sha256"]:
+            raise ValueError("official source drift")
+        import warnings
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(p.read_text())
+        tree.body = [
+            n
+            for n in tree.body
+            if (
+                isinstance(n, ast.Assign)
+                and getattr(n.targets[0], "id", None) in pins["names"]
+            )
+            or (isinstance(n, ast.FunctionDef) and n.name in pins["names"])
+        ]
+        exec(compile(tree, str(p), "exec"), env)
+    return env
+
+
+def prepare(src, lock, wanted=None):
+    from general_rollout.paths import DATA
+
+    corpus = lock.get("corpus")
+    if not corpus:
+        raise ValueError("missing BrowseComp corpus binding")
+    base = DATA / "processed"
+    data = base / corpus["path"]
+    if (
+        data.resolve() != data
+        or not data.is_relative_to(base)
+        or digest(data) != corpus["sha256"]
+    ):
+        raise ValueError("BrowseComp inputs")
+    definitions = []
+    for name, key, description in [
+        (
+            "search",
+            "query",
+            "Perform a search on a knowledge source. Returns top-5 hits with docid, score, and snippet. The snippet contains the document's contents (may be truncated based on token limits).",
+        ),
+    ]:
+        definitions.append(
+            dict(
+                name=name,
+                description=description,
+                parameters=dict(
+                    type="object",
+                    properties={key: dict(type="string")},
+                    required=[key],
+                    additionalProperties=False,
+                ),
+            )
+        )
+    invoke = "python3 /app/bridge.py"
+    with data.open() as f:
+        for line in f:
+            r = json.loads(line)
+            cid = str(r["query_id"])
+            if wanted is not None and cid not in wanted:
+                continue
+            prompt = official()["QUERY_TEMPLATE_NO_GET_DOCUMENT"].format(
+                Question=r["query"]
+            )
+            # Custom tools require a nonempty attachment. The upstream query has no system instructions.
+            system = bytes([10])
+            files = {
+                "instruction.md": prompt.encode(),
+                "system_prompt.md": system,
+                "tools.json": encoded(definitions),
+            }
+            guest = dict(
+                mounts={},
+                custom_tools=dict(
+                    file="tools.json",
+                    sha256=sha(files["tools.json"]),
+                    init=invoke + " init",
+                    invoke=invoke,
+                ),
+                exports={},
+            )
+            yield (
+                cid,
+                (
+                    files,
+                    dict(
+                        artifact_mode="final_message",
+                        tools=[],
+                        timeout_sec=10800,
+                        max_steps=100,
+                        system_prompt_sha256=sha(system),
+                        guest=guest,
+                    ),
+                    encoded(dict(question=r["query"], answer=r["answer"])),
+                ),
+            )
+
+
+def judge_payload(ref, answer, model):
+    prompt = official()["create_judge_prompt"](
+        ref["question"], clean_answer(answer), ref["answer"]
+    )
+    return dict(
+        model=model,
+        messages=[dict(role="user", content=prompt)],
+    )
+
+
+def verdict(content):
+    result = official()["parse_judge_response"](content)
+    if result["parse_error"]:
+        raise ValueError("judge parse")
+    return dict(
+        score=int(result["correct"]),
+        label="correct" if result["correct"] else "incorrect",
+        confidence=result["confidence"],
+    )
+
+
+corpus = True

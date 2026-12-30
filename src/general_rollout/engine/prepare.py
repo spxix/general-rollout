@@ -1,0 +1,274 @@
+"""Prepare selected private material independently of the public experiment ledger."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from general_rollout.benchmarks import adapter
+from general_rollout.data.environments import worker
+from general_rollout.engine.files import encoded, read, sha, write
+from general_rollout.engine.ledger import Sample
+from general_rollout.paths import BASE
+from general_rollout.paths import PROCESSED as PRIVATE
+from general_rollout.paths import RAW as SOURCES
+
+
+def dependencies():
+    return [
+        p
+        for p in BASE.rglob("*")
+        if p.is_file() and p.suffix in (".py", ".json", ".txt", ".css")
+    ]
+
+
+def validate_material(files, spec, backend):
+    hidden = spec.get("post_verify", {}).get("files", {})
+    mounts = spec.get("guest", {}).get("mounts", {})
+    if len(files) > 10 or hidden.keys() & mounts.keys():
+        raise ValueError("input isolation")
+    if "reference.json" in files and not (
+        "reference.json" in hidden and backend == "dind"
+    ):
+        raise ValueError("exposed reference")
+    for key, desc in hidden.items():
+        if sha(files[key]) != desc["sha256"]:
+            raise ValueError("hidden verification digest")
+    for image in spec.get("images", []):
+        if sha(files[image["filename"]]) != image["sha256"]:
+            raise ValueError("image digest")
+    if (
+        "system_prompt_sha256" in spec
+        and sha(files["system_prompt.md"]) != spec["system_prompt_sha256"]
+    ):
+        raise ValueError("system prompt digest")
+    if sha(files["instruction.md"]) != spec["prompt_sha256"]:
+        raise ValueError("prompt digest")
+    if "followups" in spec:
+        turns = spec["followups"]
+        raw = files["followups.json"]
+        if (
+            backend != "local"
+            or sha(raw) != turns["sha256"]
+            or not turns["turns"]
+            or [sha(x.encode()) for x in json.loads(raw)] != turns["turns"]
+        ):
+            raise ValueError("dialogue drift")
+    if backend == "local" and (
+        spec.get("tools") or spec.get("guest") or spec.get("enable_subagent")
+    ):
+        raise ValueError("local tool isolation")
+    if backend == "dind" and (
+        type(spec.get("allow_internet")) is not bool or "@sha256:" not in spec["image"]
+    ):
+        raise ValueError("guest binding")
+
+
+def share_material(dest, name, cid, meta):
+    """Publish immutable inputs once. Never link mutable attempt or judge files."""
+    import tempfile
+
+    Sample(name, cid, 1)
+    key = sha(encoded([name, cid, meta["files"], meta["reference"]]))
+    shared = PRIVATE / "materials" / key
+    hashes = {"inputs/" + k: v for k, v in meta["files"].items()}
+    hashes["reference.json"] = meta["reference"]
+
+    def check(path, digest):
+        if (
+            not path.is_file()
+            or path.resolve() != path
+            or path.stat().st_mode & 0o777 != 0o600
+            or path.parent.stat().st_mode & 0o777 != 0o700
+            or sha(path.read_bytes()) != digest
+        ):
+            raise ValueError("unsafe or changed material")
+
+    if not dest.is_relative_to(PRIVATE) or any(
+        Path(k).name != k or not k for k in meta["files"]
+    ):
+        raise ValueError("invalid material path")
+    for k, h in hashes.items():
+        check(dest / k, h)
+        if (shared / k).exists():
+            check(shared / k, h)
+    for k, h in hashes.items():
+        path, source = dest / k, shared / k
+        source.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        if (
+            source.parent.resolve() != source.parent
+            or source.parent.stat().st_mode & 0o077
+        ):
+            raise ValueError("unsafe material store")
+        try:
+            os.link(path, source)
+        except FileExistsError:
+            check(source, h)
+            if not path.samefile(source):
+                with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+                    link = Path(folder) / "shared"
+                    os.link(source, link)
+                    check(link, h)
+                    check(path, h)
+                    os.replace(link, path)
+        check(path, h)
+        if not path.samefile(source):
+            raise ValueError("material link")
+
+
+def prepare_one(
+    name,
+    folder,
+    ids,
+    backend,
+    limits=None,
+    registry=None,
+    solve_timeout_sec=None,
+    binding=None,
+    share=False,
+):
+    if registry is None:
+        registry = "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com"
+    if solve_timeout_sec is not None and (
+        type(solve_timeout_sec) is not int or solve_timeout_sec <= 0
+    ):
+        raise ValueError("invalid solve timeout")
+    if limits is None:
+        limits = dict(cpu=2, memory_mib=8192)
+    if set(limits) != {"cpu", "memory_mib"} or not all(
+        type(v) is int and v > 0 for v in limits.values()
+    ):
+        raise ValueError("invalid guest limits")
+    mod, lock, default = adapter(name, binding)
+    if backend not in (("local",) if default == "local" else ("dind",)):
+        raise ValueError("incompatible backend")
+    cases = {}
+    wanted = None if ids is None else set(ids)
+    for cid, (files, spec, ref) in mod.prepare(SOURCES, lock, wanted):
+        Sample(name, cid, 1)
+        if cid in cases:
+            raise ValueError("duplicate source case")
+        if default != "local":
+            image = mod.image(lock, cid) if hasattr(mod, "image") else lock["image"]
+            spec = (
+                dict(
+                    mode="solve",
+                    execution_env=backend,
+                    instance_id=cid,
+                    cwd="/app",
+                    enable_subagent=False,
+                    prompt_sha256=sha(files["instruction.md"]),
+                    tools=["read", "bash", "edit", "write"],
+                )
+                | spec
+            )
+            if backend == "dind":
+                spec.setdefault("allow_internet", getattr(mod, "allow_internet", True))
+                spec.update(
+                    image=registry + "/" + image["repo"] + "@" + image["digest"],
+                    limits=limits,
+                )
+        original = spec.get("timeout_sec", 10800)
+        if solve_timeout_sec is not None:
+            spec["timeout_sec"] = solve_timeout_sec
+        if backend == "dind":
+            from general_rollout.engine.transport import (
+                pack_guest_mounts,
+                pack_verification_files,
+            )
+
+            files, spec = pack_guest_mounts(files, spec)
+            if spec.get("post_verify"):
+                pv = spec["post_verify"]
+                pv_data = {k: files[k] for k in pv.get("files", {}) if k in files}
+                packed_pv_data, packed_pv = pack_verification_files(pv_data, pv)
+                if packed_pv is not pv:
+                    for k in pv_data:
+                        files.pop(k)
+                    files.update(packed_pv_data)
+                    spec = dict(spec, post_verify=packed_pv)
+        files["task_spec.json"] = encoded(spec)
+        validate_material(files, spec, backend)
+        dest = folder / name / cid if folder is not None else None
+        for k, data in files.items():
+            if dest is None:
+                break
+            path = dest / "inputs" / k
+            if path.parent != dest / "inputs" or path.resolve() != path:
+                raise ValueError("invalid input path")
+            write(path, data)
+        if dest is not None:
+            write(dest / "reference.json", ref)
+        cases[cid] = dict(
+            backend=backend,
+            files={k: sha(v) for k, v in files.items()},
+            reference=sha(ref),
+        )
+        if share:
+            share_material(dest, name, cid, cases[cid])
+        if default != "local":
+            cases[cid]["image"] = image
+        if solve_timeout_sec is not None and original < solve_timeout_sec:
+            cases[cid]["previous_timeout_sec"] = original
+    return cases
+
+
+def prepare(root):
+    from general_rollout.abra import abra
+
+    config = read(root / "config.json")
+    abra.resource_options(config)
+    schedule = read(root / "schedule.json")
+    order = schedule["order"]
+    overrides = config.get("backends", {})
+    if overrides.keys() - set(order):
+        raise ValueError("unused backend")
+    from general_rollout.engine.files import freeze
+
+    freeze(
+        PRIVATE / "experiments" / root.name / "owner.json",
+        dict(experiment=str(root.resolve())),
+    )
+    return assemble(config, schedule, PRIVATE / "experiments" / root.name)
+
+
+def assemble(config, schedule, folder=None):
+    result = {}
+    overrides = config.get("backends", {})
+    for name in schedule["order"]:
+        mod, _, default = adapter(name)
+        args = [
+            name,
+            str(folder) if folder else None,
+            schedule.get("ids", {}).get(name),
+            overrides.get(name, default),
+            config.get("limits_by_dataset", {}).get(name, config.get("limits")),
+            config.get("cloud", {}).get("registry"),
+            config.get("solve_timeout_sec"),
+            schedule.get("bindings", {}).get(name),
+            folder is not None and config.get("share_material", False),
+        ]
+        if getattr(mod, "interpreter", None):
+            proc = subprocess.run(
+                worker(mod.interpreter, "general_rollout.engine.prepare"),
+                input=encoded(args),
+                capture_output=True,
+            )
+            if proc.returncode:
+                raise ValueError("isolated preparation failed")
+            result[name] = json.loads(proc.stdout)
+        else:
+            result[name] = prepare_one(name, folder, *args[2:])
+    return result
+
+
+if __name__ == "__main__":
+    import contextlib
+    import io
+
+    os.umask(0o077)
+    name, path, ids, backend, *limits = json.load(sys.stdin)
+    with contextlib.redirect_stdout(io.StringIO()):
+        rows = prepare_one(name, Path(path) if path else None, ids, backend, *limits)
+    print(json.dumps(rows))

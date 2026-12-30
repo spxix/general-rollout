@@ -1,0 +1,345 @@
+"""Verified answer outages. Keep every Run and retry only its original frozen sample."""
+
+from collections import Counter
+
+from general_rollout.abra import abra
+
+from . import archive, grade, ledger
+from .dispatch import TERMINAL
+from .files import encoded, freeze, read, sha, write
+
+require = abra.require
+MAX_ATTEMPTS = 3  # Same ceiling as reconcile.release, including the original.
+TRANSIENT = {408, 425, 429, 500, 502, 503, 504, 529}
+
+
+SERVICE_ERRORS = {
+    "network_error",
+    "model_error",
+    "service_unavailable",
+    "connection_reset",
+    "transport_error",
+}
+
+
+def failure_code(item):
+    # Do not persist free-form platform errors.
+    failure = item.get("failure")
+    value = failure.get("code") if isinstance(failure, dict) else None
+    return (
+        {"failure_code": value}
+        if isinstance(value, str) and value in SERVICE_ERRORS
+        else {}
+    )
+
+
+def digest(path):
+    return sha(path.read_bytes())
+
+
+def delivery_error(rows, events):
+    """Executed beside the verified journal. No free-form error text leaves the host."""
+    import re
+
+    if any(e["type"] in ("answer", "run.completed") for e in events) or not any(
+        e["type"] == "run.failed" for e in events
+    ):
+        return False
+    messages = [
+        r["message"]
+        for r in rows
+        if (r.get("message") or {}).get("role") == "assistant"
+    ]
+    if (
+        not messages
+        or messages[-1].get("stopReason") != "error"
+        or messages[-1].get("content") != []
+    ):
+        return False
+    msg = (messages[-1].get("errorMessage") or "").lower()
+    if re.search(
+        r"quota|context length|content.filter|safety|refusal|billing|payment required|invalid.request|unauthorized",
+        msg,
+    ):
+        return False
+    return bool(
+        re.search(
+            r"econnreset|epipe|etimedout|connection (?:reset|closed|aborted)|socket hang up|unexpected eof|network error|stream (?:closed|interrupted|terminated)|service unavailable|server overloaded",
+            msg,
+        )
+        or (
+            "stream" in msg
+            and "upstream" in msg
+            and ("server" in msg or "service" in msg)
+        )
+    )
+
+
+def verified_interruption(source):
+    if not source or not source.get("verified"):
+        return False
+    import inspect
+    import shlex
+
+    from general_rollout.abra.analysis_host import ssh
+    from general_rollout.grading.measure import bundle
+
+    code = (
+        inspect.getsource(delivery_error)
+        + """
+import base64,io,json,sys,tempfile,zipfile
+with tempfile.TemporaryDirectory() as folder:
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(sys.stdin.buffer.readline()))) as z:
+        z.extractall(folder)
+    sys.path.insert(0,folder)
+    import reader
+    print(int(delivery_error(*reader.source_rows(json.load(sys.stdin)))))
+"""
+    )
+    raw = ssh(
+        "umask 077; python3 -B -c " + shlex.quote(code),
+        bundle(screen=True).encode() + b"\n" + encoded(source),
+        timeout=90,
+    )
+    require(raw.strip() in (b"0", b"1"))
+    return raw.strip() == b"1"
+
+
+def cause(a, files, item):
+    """A failed Run or an HTTP code alone never authorizes a new generation."""
+    if (
+        item.get("state") != "failed"
+        or a["answer"].strip()
+        or files
+        or a["ready_matches"]
+        or a.get("ready_conflict")
+        or grade.incomplete_reason(a)
+        or a["receipt"]["stop_reason"] != "error"
+        or a["stops"]
+    ):
+        return None
+    ends = [r.get("finish_reason") for k, r in a["wire"] if k == "abra.response"]
+    if (ends and ends[-1] not in (None, "error")) or any(
+        e in ("content_filter", "length", "max_tokens", "refusal", "stop", "end_turn")
+        for e in ends
+    ):
+        return None
+    if a["assistants"] and a["assistants"][-1]["stopReason"] != "error":
+        return None
+    attempts = a["http_attempts"]
+    if attempts:
+        last = [x["status"] for x in attempts if x["call"] == attempts[-1]["call"]]
+        if last[-1] in TRANSIENT:
+            return "http_" + str(last[-1])
+        if last[-1] is None:
+            return "no_headers"
+        if last[-1] == 200 and verified_interruption(a.get("source")):
+            return "stream_interrupted"
+    if a["assistants"] and a["assistants"][-1].get("empty_transport"):
+        return "network"
+    if item.get("failure_code") in SERVICE_ERRORS:
+        return "service_error"
+    return None
+
+
+def counts(records):
+    return Counter(
+        ledger.Sample(**m["sample"])
+        for r in records.values()
+        if r["kind"] == "answer"
+        for m in r["inputs"].values()
+    )
+
+
+def classify(root, s, rec, meta, attempt):
+    folder = root / "runs" / rec["run_id"]
+    answer = root / s.path / "answer.json"
+    incident = root / "quarantine" / s.path / "incident.json"
+    if (
+        not answer.exists()
+        or not incident.exists()
+        or not (folder / "settled.json").exists()
+    ):
+        return None
+    problem = read(incident)
+    if problem["incident"]["stage"] != "grade" or problem["incident"].get(
+        "verifier_failure"
+    ):
+        return None
+    doc = read(answer)
+    proof = doc["artifacts"]
+    if proof["stop"] != "error" or proof["platform"] != "failed":
+        return None
+    ident = doc["identity"]
+    require(
+        problem["sample"] == doc["sample"] == vars(s)
+        and ident == proof["identity"]
+        and doc["termination"] == "error"
+    )
+    require(ident["run"] == rec["run_id"] and rec["kind"] == "answer")
+    (cid,) = [cid for cid, r in rec["inputs"].items() if r["sample"] == vars(s)]
+    require(
+        rec["inputs"][cid]["files"] == meta["files"]
+        and read(folder / (cid + ".validated.json")) == proof
+    )
+    if any(
+        (root / s.path / p).exists()
+        for p in (
+            "score.json",
+            "adjudication.json",
+            "verification.json",
+            "verify-ready.json",
+        )
+    ):
+        return None
+    if any((archive.material(root, s) / s.path.name / "judge").glob("*.request")):
+        return None
+    state = read(folder / "observed.json")
+    if state["status"] not in TERMINAL:
+        return None
+    (item,) = [x for x in state["cases"] if x["id"] == cid]
+    require(item["sessionId"] == ident["session"] and item["taskId"] == ident["task"])
+    a, files = grade.original(root, s, proof, "answer")
+    why = cause(a, files, item)
+    if not why:
+        return None
+    return dict(
+        failure=why,
+        run=ident["run"],
+        id=cid,
+        sample=vars(s),
+        manifest=read(root / "manifest.sha256"),
+        receipt=digest(folder / "receipt.json"),
+        answer=digest(answer),
+        incident=digest(incident),
+        archive_sha256=proof["archive_sha256"],
+        platform=state["status"],
+        case_state=item["state"],
+        no_valid_answer=True,
+        infra_confirmed=True,
+        attempt=attempt,
+    )
+
+
+def commit(root, plan):
+    """The controller lock excludes submitting, certifying and concurrent recovery."""
+    row = read(plan)
+    s = ledger.Sample(**row["sample"])
+    rid, cid = row["run"], row["id"]
+    folder = root / "runs" / rid
+    require(
+        folder.resolve() == folder
+        and folder.parent == root / "runs"
+        and (folder / cid).parent == folder
+    )
+    rec = read(folder / "receipt.json")
+    require(
+        rec["inputs"][cid]["sample"] == vars(s)
+        and rec["kind"] == "answer"
+        and rec["run_id"] == rid
+    )
+    require(
+        row["manifest"] == read(root / "manifest.sha256")
+        and row["receipt"] == digest(folder / "receipt.json")
+    )
+    require(
+        0 < row["attempt"] < MAX_ATTEMPTS
+        and row["infra_confirmed"]
+        and row["no_valid_answer"]
+    )
+    require(
+        not any(
+            (root / n).exists()
+            for n in (
+                "decisions.json",
+                "evaluation.json",
+                "retirement.json",
+                "certification.json",
+            )
+        )
+    )
+    answer = root / s.path / "answer.json"
+    incident = root / "quarantine" / s.path / "incident.json"
+    require(
+        not (root / s.path / "score.json").exists()
+        and not (root / s.path / "adjudication.json").exists()
+    )
+    dest = folder / (cid + ".infra.json")
+    freeze(dest, row)
+    keep = {
+        answer: (folder / (cid + ".superseded.json"), row["answer"]),
+        incident: (folder / (cid + ".quarantine.json"), row["incident"]),
+    }
+    hold = root / "answer-holds" / s.dataset
+    if hold.exists() and read(hold)["sample"] == vars(s):
+        keep[hold] = (folder / (cid + ".hold.json"), digest(hold))
+    for path in (root / "incidents").glob("*.json"):
+        if read(path).get("key") == ["grade", str(s.path)]:
+            keep[path] = (folder / (cid + ".incidents") / path.name, digest(path))
+    for path, (prior, h) in keep.items():
+        if path.exists():
+            require(h == digest(path))
+            write(prior, path.read_bytes())
+        require(h == digest(prior))
+    for path in keep:
+        path.unlink(missing_ok=True)
+    freeze(
+        folder / (cid + ".released.json"),
+        dict(row, proof=str(dest.relative_to(root)), sha256=digest(dest)),
+    )
+    plan.unlink()
+
+
+def pending(root):
+    for plan in sorted((root / "recovery").glob("*.pending")):
+        commit(root, plan)
+
+
+def recover(root, rows, records, used, progress, checked, config):
+    """Check each terminal failure once. Reuse the ordinary pending queue and capacity."""
+    released = []
+    attempts = None
+    for s in tuple(progress.quarantine):
+        rid = used.get(("answer", s))
+        if not rid or rid in progress.active or (s, rid) in checked:
+            continue
+        if attempts is None:
+            attempts = counts(records)
+        if attempts[s] >= MAX_ATTEMPTS:
+            checked.add((s, rid))
+            continue
+        try:
+            row = classify(root, s, records[rid], rows[s], attempts[s])
+        except (OSError, RuntimeError, ValueError, KeyError, IndexError) as exc:
+            # An inconclusive check cannot release ownership.
+            from .errors import public
+
+            write(
+                root / "recovery" / (sha(encoded([rid, vars(s)])) + ".audit"),
+                encoded(dict(run=rid, error=public(exc))),
+                replace=True,
+            )
+            continue
+        checked.add((s, rid))
+        if row is None:
+            continue
+        plan = root / "recovery" / (sha(encoded(row)) + ".pending")
+        freeze(plan, row)
+        commit(root, plan)
+        require(used.pop(("answer", s)) == rid)
+        progress.waiting[s.dataset][s] = None
+        progress.attempts[s.dataset] -= 1
+        released.append(s)
+    if released:
+        from .progress import Journal
+
+        journal = Journal(root, config)
+        require(
+            journal.scores == progress.scores
+            and journal.quarantine == progress.quarantine - set(released)
+        )
+        progress.journal = journal
+        progress.scores = journal.scores
+        progress.count = journal.count
+        progress.quarantine = journal.quarantine
+    return released

@@ -1,0 +1,400 @@
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from general_rollout.abra import abra
+from general_rollout.abra.audit import fingerprint
+from general_rollout.engine import archive, ledger, reconcile
+from general_rollout.engine import controller as ctl
+from general_rollout.engine.files import encoded, freeze, read, sha, write
+from general_rollout.engine.prepare import BASE, dependencies
+
+
+class Run(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "experiment"
+        self.c = dict(
+            owner="owner",
+            tenant="tenant",
+            commit="a" * 40,
+            image="image",
+            revision="revision",
+            slots=1,
+            service="fixture",
+            model="test",
+            quota="test",
+        )
+        self.model = dict(
+            id="test",
+            maxTokens=131072,
+            contextWindow=400000,
+            thinkingLevelMap={"max": "max"},
+        )
+        self.provider = dict(
+            apiKey="private-fixture",
+            baseUrl="https://invalid.invalid",
+            models=[self.model],
+        )
+        self.clear = dict(env={"A": None}, secretEnv={"B": None})
+        self.q = Mock()
+        self.q.paused.return_value = False
+        for name, value in [
+            ("general_rollout.engine.archive.PRIVATE", Path(tmp.name) / "private"),
+            (
+                "general_rollout.abra.abra.provider",
+                lambda c, *, sandbox=False: self.provider,
+            ),
+            ("general_rollout.engine.controller.quota", lambda c: self.q),
+            ("general_rollout.abra.abra.preflight", lambda c: self.clear),
+            ("general_rollout.engine.controller.activity", lambda *a: None),
+        ]:
+            p = patch(name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        freeze(self.root / "config.json", self.c)
+        freeze(
+            self.root / "schedule.json",
+            dict(order=["apex"], samples_per_case=2),
+        )
+        self.spec = dict(
+            execution_env="local",
+            instance_id="1",
+            mode="solve",
+            artifact_mode="final_message",
+            prompt_sha256=sha(b"fixture"),
+            tools=[],
+        )
+        self.files = {
+            "instruction.md": b"fixture",
+            "task_spec.json": encoded(self.spec),
+        }
+        ref = encoded(dict(gold="A"))
+        dest = archive.material(self.root, ledger.Sample("apex", "1", 1))
+        write(dest / "reference.json", ref)
+        for n, v in self.files.items():
+            write(dest / "inputs" / n, v)
+        cases = {
+            "apex": {
+                "1": dict(
+                    backend="local",
+                    reference=sha(ref),
+                    files={n: sha(v) for n, v in self.files.items()},
+                )
+            }
+        }
+        ledger.check(self.root, BASE, dependencies(), cases)
+        self.rows = ledger.manifest(self.root, BASE)
+
+    def test_terminal_quota(self):
+        from general_rollout.abra.collect import collect
+        from general_rollout.engine.quota import Quota
+
+        s = next(iter(self.rows))
+        rec = dict(
+            run_id="r",
+            kind="answer",
+            inputs={"c": dict(sample=vars(s), backend="local", files={})},
+        )
+        item = dict(id="c", sessionId="ses_test", taskId="run_test")
+        q = Quota(self.root / "quotas", "shared", self.provider)
+        log = self.root / "ses_test/state/pi.jsonl"
+
+        def fetch(requests):
+            return [collect(dict(c, root=str(self.root))) for c in requests]
+
+        with patch("general_rollout.engine.archive.fetch", fetch):
+            for message, expected in [
+                ("403 forbidden", False),
+                ("insufficient_quota", True),
+            ]:
+                write(
+                    log,
+                    json.dumps(
+                        dict(message=dict(role="assistant", errorMessage=message))
+                    ).encode()
+                    + b"\n",
+                    replace=True,
+                )
+                with self.assertRaises(RuntimeError):
+                    archive.capture(self.root, rec, item, q)
+                self.assertEqual(
+                    Quota(self.root / "quotas", "shared", self.provider).paused(),
+                    expected,
+                )
+        self.assertTrue((self.root / "runs/r/ses_test.quota").exists())
+        # The same signal survives successful collection without exposing the error text.
+        freeze(
+            self.root / "ses_test/work/outputs/sandbox_receipt.json",
+            dict(self.spec, status="finished", answer_finished_ms=0),
+        )
+        row = collect(
+            dict(
+                item,
+                root=str(self.root),
+                files={},
+                spec=self.spec,
+                quota_pattern=ctl.EXHAUSTED,
+            )
+        )
+        self.assertTrue(row["quota_exhausted"])
+        self.assertNotIn("collection_error", row)
+        self.assertNotIn("insufficient_quota", json.dumps(row))
+
+    def test_resume(self):
+        group = [next(iter(self.rows))]
+        meta, data = ctl.request(
+            self.root,
+            self.rows,
+            group,
+            "answer",
+            self.c,
+            read(self.root / "schedule.json"),
+            self.clear,
+        )
+        rec = abra.reserve(self.root, self.c, "answer", meta, data)
+        rid = rec["run_id"]
+        self.assertNotIn("private-fixture", json.dumps(rec))
+        self.assertEqual(
+            ctl.owners(self.root, ctl.receipts(self.root), self.rows)[
+                ("answer", group[0])
+            ],
+            rid,
+        )
+        with (
+            patch("general_rollout.abra.abra.subprocess.run") as run,
+            patch("general_rollout.abra.abra.cli", return_value=[]),
+            patch("general_rollout.abra.abra.send", return_value=True) as send,
+            patch("general_rollout.engine.reconcile.quota", return_value=self.q),
+        ):
+            run.return_value = Mock(returncode=1, stderr=b"timeout")
+            with self.assertRaises(ValueError):
+                reconcile.resume(self.root, rid)
+            send.assert_not_called()
+            run.return_value.stderr = f"GET api/lab/runs/{rid}: 404 not_found".encode()
+            reconcile.resume(self.root, rid)
+            self.assertEqual(send.call_args.args[1:3], (rec, data))
+
+    def test_full_concurrency(self):
+        self.c.update(slots=4, min_batch=1)
+        write(self.root / "config.json", encoded(self.c), replace=True)
+        old = read(self.root / "manifest.json")
+        for name in ("manifest.json", "manifest.sha256"):
+            (self.root / name).unlink()
+        ledger.check(
+            self.root,
+            BASE,
+            dependencies(),
+            {"apex": {"1": old["cases"][0]["inputs"]}},
+        )
+        self.rows = ledger.manifest(self.root, BASE)
+        submitted = {}
+        self.pipeline(False, full_concurrency_out=submitted)
+        self.assertEqual(len(submitted), 1)
+        self.assertEqual(len(next(iter(submitted.values()))["ids"]), 2)
+
+    def test_quarantine_is_isolated(self):
+        self.c["mode"] = "sample"
+        write(self.root / "config.json", encoded(self.c), replace=True)
+        old = read(self.root / "manifest.json")
+        for name in ("manifest.json", "manifest.sha256"):
+            (self.root / name).unlink()
+        ledger.check(
+            self.root,
+            BASE,
+            dependencies(),
+            {"apex": {"1": old["cases"][0]["inputs"]}},
+        )
+        self.pipeline(True)
+
+    def pipeline(self, isolate, *, full_concurrency_out=None):
+        submitted = {} if full_concurrency_out is None else full_concurrency_out
+        inventories = []
+        original = ctl.validate
+
+        def validate(root, rec, item, proof):
+            if isolate and rec["run_id"] == next(iter(submitted)):
+                raise ValueError("fixture drift")
+            return original(root, rec, item, proof)
+
+        def send(root, r, data, q):
+            self.assertEqual(read(root / "runs" / r["run_id"] / "receipt.json"), r)
+            submitted[r["run_id"]] = r
+
+        def cli(cmd, *args):
+            if cmd == "list":
+                inventories.append(1)
+                return [dict(runId=k, status="COMPLETED") for k in submitted]
+            if cmd == "profile":
+                return dict(
+                    image="image",
+                    agentConfig=dict(
+                        model=self.provider, harnessSettings=self.provider
+                    ),
+                )
+            rid = args[0]
+            r = submitted[rid]
+            return dict(
+                runId=rid,
+                status="COMPLETED",
+                result=[
+                    dict(
+                        id=cid,
+                        sample=1,
+                        state="completed",
+                        image="image",
+                        sessionId="ses_x",
+                        taskId="run_x",
+                        executionId="exe_x",
+                    )
+                    for cid in r["ids"]
+                ],
+            )
+
+        def ssh(*args, **kw):
+            receipt = dict(
+                self.spec,
+                compaction=dict(enabled=True, reserveTokens=16384),
+                uid=1001,
+                active_tools=[],
+                status="finished",
+                stop_reason="stop",
+            )
+            params = {
+                k: fingerprint(v)
+                for k, v in dict(
+                    model="test",
+                    stream=True,
+                    max_completion_tokens=131072,
+                    reasoning_effort="max",
+                ).items()
+            }
+            row = json.dumps(
+                dict(
+                    execution="exe_x",
+                    receipt=receipt,
+                    files={},
+                    owners={},
+                    inputs=None,
+                    journals=1,
+                    users=[sha(b"fixture")],
+                    images=[],
+                    answer="Answer: B",
+                    ready_matches=True,
+                    assistants=[
+                        dict(model="test", thinkingLevel="max", stopReason="stop")
+                    ],
+                    tools=[],
+                    wire=[
+                        ["abra.request", dict(params=params, tools=0)],
+                        ["abra.http", dict(status=200)],
+                    ],
+                    stops=["stop"],
+                    tool_events=0,
+                )
+            ).encode()
+            import gzip
+
+            count = len(json.loads(args[1])) if len(args) > 1 else 1
+            return gzip.compress(b"\n".join([row] * count))
+
+        deadline = time.monotonic() + 30
+
+        def sleep(_):
+            if time.monotonic() > deadline:
+                raise AssertionError("controller stalled")
+            real_sleep(0.01)
+
+        real_sleep = time.sleep
+
+        with (
+            patch("general_rollout.engine.controller.validate", validate),
+            patch("general_rollout.abra.abra.send", send),
+            patch("general_rollout.abra.abra.cli", cli),
+            patch("general_rollout.engine.archive.ssh", ssh),
+            patch(
+                "general_rollout.benchmarks.apex.adapter.score_answer",
+                return_value=dict(score=0, label="incorrect"),
+            ),
+            patch("general_rollout.engine.controller.time.sleep", sleep),
+        ):
+            if isolate:
+                ctl.run(self.root)
+                ctl.run(self.root)
+                self.assertEqual(inventories, [])
+                self.assertEqual(len(submitted), 2)
+                metrics = {"apex": {"score": (0, 1)}}
+                summary = ledger.summary(self.root, BASE, metrics)
+                self.assertFalse(summary["scored_all"])
+                self.assertEqual(summary["groups"]["apex"]["pending"], 1)
+                with self.assertRaises(ValueError):
+                    reconcile.retire(self.root, metrics)
+                return
+            if full_concurrency_out is not None:
+                ctl.run(self.root)
+                reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
+                return
+
+            ctl.run(self.root)
+            ctl.run(self.root)
+            self.assertEqual(len(submitted), 2)
+            reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
+            self.assertEqual(
+                read(self.root / "retirement.json")["cloud_delete_calls"], 0
+            )
+
+    def test_finished_run_resumes_without_submission(self):
+        self.pipeline(False)
+
+    def test_independent_verifier_has_no_model_access(self):
+        spec = dict(self.spec, mode="verify", execution_env="dind", tools=[])
+        folder = self.root / "synthetic"
+        files = {"task_spec.json": encoded(spec), "model.patch": b"test patch"}
+        for name, data in files.items():
+            write(folder / name, data)
+        payload = abra.payload(
+            self.c,
+            {},
+            self.clear,
+            "deepswe",
+            "dind",
+            {"synthetic": (folder, {k: sha(v) for k, v in files.items()})},
+            verify=True,
+        )
+        request = json.loads(payload)
+        self.assertEqual(request["repo"], "abranext")
+        self.assertEqual(request["commit"], self.c["commit"])
+        self.assertNotIn(self.provider["apiKey"].encode(), payload)
+        routes = json.loads(request["env"]["ABRA_MODELS_JSON"])["providers"]
+        self.assertEqual(list(routes), ["offline"])
+        self.assertEqual(routes["offline"]["baseUrl"], abra.OFFLINE)
+        self.assertEqual(request["config"]["agentConfig"], self.clear)
+
+    def test_frozen_schedule_cannot_change_on_resume(self):
+        write(
+            self.root / "schedule.json",
+            encoded(dict(order=["apex"], samples_per_case=1)),
+            replace=True,
+        )
+        with self.assertRaises(ValueError):
+            ledger.manifest(self.root, BASE)
+
+    def test_truncation_and_missing_patch_are_not_retries(self):
+        from general_rollout.benchmarks.deepswe import adapter
+        from general_rollout.engine import grade
+
+        trace = dict(
+            receipt=dict(stop_reason="length"), wire=[], assistants=[], answer="text"
+        )
+        self.assertEqual(grade.stop(trace, require_complete=True), "length")
+        self.assertEqual(
+            adapter.grade(0, {"reward": 0}, empty=True)["label"], "empty_patch"
+        )
+        self.assertEqual(
+            adapter.grade(0, {"reward": 0, "apply_failed": True})["label"],
+            "apply_failed",
+        )
