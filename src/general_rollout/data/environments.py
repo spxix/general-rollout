@@ -129,3 +129,23 @@ def worker(interpreter, module):
         str(BASE.parent),
         module,
     ]
+
+
+def templates():
+    """Create editable private examples, preserving every existing file."""
+    from general_rollout.engine.files import write
+    from general_rollout.paths import PRIVATE, RECIPES
+
+    examples = RECIPES.parent / "examples"
+    secure(PRIVATE / "llm")
+    created = []
+    for source, target in [
+        ("environment.json", "environment.json"),
+        ("models.json", "models.json"),
+        ("service.env.example", "llm/ds_flash_1214_gateway.env"),
+    ]:
+        path = PRIVATE / target
+        if not path.exists() and not path.is_symlink():
+            write(path, (examples / source).read_bytes())
+            created.append(target)
+    return dict(created=created)

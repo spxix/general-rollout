@@ -12,11 +12,11 @@ from general_rollout.engine import inventory
 from general_rollout.engine.files import encoded, read, sha
 from general_rollout.paths import PRIVATE, SetupError
 
-from . import abra, analysis_host
+from . import abra, analysis_host, platform, registry
 from .abra import require
 from .service import private_text
 
-REGISTRY = "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com"
+REGISTRY = registry.REGISTRY
 
 
 def build(recipe):
@@ -53,7 +53,14 @@ def images(recipe):
 
 def verify_image(ref):
     p = subprocess.run(
-        ["skopeo", "inspect", "--raw", "docker://" + ref],
+        [
+            "skopeo",
+            "inspect",
+            "--authfile",
+            str(PRIVATE / "registry.json"),
+            "--raw",
+            "docker://" + ref,
+        ],
         capture_output=True,
         timeout=90,
     )
@@ -88,7 +95,17 @@ def route(c):
 
 def local(recipe, alias):
     result = {}
-    for tool in ("abra", "ssh", "skopeo", "uv"):
+    try:
+        instance = registry.settings()
+        if instance:
+            registry.credential()
+        else:
+            private_text(PRIVATE / "registry.json")
+        result["registry"] = True
+    except Exception:
+        result["registry"] = False
+        instance = None
+    for tool in ("abra", "ssh", "uv") + (() if instance else ("skopeo",)):
         result[tool] = shutil.which(tool) is not None
     for filename in ("environment.json", "models.json", "analysis-ssh.key"):
         path = PRIVATE / filename
@@ -98,6 +115,7 @@ def local(recipe, alias):
             and path.stat().st_mode & 0o777 == 0o600
         )
     for name, fn in (
+        ("eval_pre_session", platform.session),
         ("build", lambda: build(recipe)),
         ("model", lambda: route(profile(alias))),
         ("tokenizer", tokenizer),
@@ -161,9 +179,12 @@ def online(recipe, c, own):
     )
 
 
-def image_inventory(recipe, *, verify):
+def image_inventory(recipe, *, verify, standalone=False):
     refs = images(recipe)
-    if verify:
+    if verify and (instance := registry.settings()):
+        registry.verify(refs, instance, standalone=standalone)
+    elif verify:
+        private_text(PRIVATE / "registry.json")
         with ThreadPoolExecutor(max_workers=4) as workers:
             list(workers.map(verify_image, refs))
     return refs

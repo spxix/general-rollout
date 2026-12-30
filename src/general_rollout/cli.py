@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from .abra import checks
+from .abra import checks, platform
 from .data import environments
 from .data.fetch import Fetch
 from .data.recipe import DEFAULT, Recipe
@@ -23,6 +23,9 @@ def parser():
         p.add_argument("--recipe", default=DEFAULT)
         p.add_argument("--dataset", action="append", help="仅选此项，可重复")
 
+    p = cmds.add_parser("login", help="在工作目录登录 eval-pre")
+    p.add_argument("--email", help="使用邮箱与密码登录，留空使用设备登录")
+    cmds.add_parser("models", help="列出登记的模型别名及服务，不显示令牌")
     p = cmds.add_parser("doctor", help="检查安装和运行条件")
     selection(p)
     p.add_argument("--model", default="flash")
@@ -42,7 +45,14 @@ def parser():
     p = cmds.add_parser("setup", help="准备隔离环境和分词器")
     p.add_argument(
         "component",
-        choices=["automation", "validators", "math", "analysis-math", "tokenizer"],
+        choices=[
+            "config",
+            "automation",
+            "validators",
+            "math",
+            "analysis-math",
+            "tokenizer",
+        ],
     )
     p.add_argument("--source", type=Path)
     p.add_argument("--wheels", type=Path)
@@ -74,8 +84,25 @@ def parser():
 def perform(args):
     initialize()
     action = args.action
+    if action == "login":
+        return platform.login(args.email)
+    if action == "models":
+        from .abra.service import private_text
+        from .paths import PRIVATE
+
+        if not (PRIVATE / "environment.json").is_file():
+            raise SetupError("请先执行 rollout setup config")
+        profiles = json.loads(private_text(PRIVATE / "environment.json"))["models"]
+        return dict(
+            models=[
+                dict(alias=k, service=v["service"], model=v["model"], quota=v["quota"])
+                for k, v in profiles.items()
+            ]
+        )
     if action == "setup":
         kind = args.component
+        if kind == "config":
+            return environments.templates()
         if kind == "tokenizer":
             if not args.source:
                 raise SetupError("请使用 --source 指定授权的 K3 分词器目录")
@@ -93,7 +120,7 @@ def perform(args):
             from .engine.files import freeze
             from .paths import LOCAL, secure
 
-            refs = checks.image_inventory(recipe, verify=args.check)
+            refs = checks.image_inventory(recipe, verify=args.check, standalone=True)
             path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
             freeze(path, refs)
             return dict(count=len(refs), checked=args.check, manifest=str(path))

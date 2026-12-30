@@ -45,6 +45,8 @@ def initialize():
 
     os.umask(0o077)
     os.environ["ROLLOUT_HOME"] = str(WORK)
+    # The native Abra CLI must use precisely the same account as API reads.
+    os.environ["XDG_CONFIG_HOME"] = str(PRIVATE)
     WORK.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any((p / ".git").exists() for p in (WORK, *WORK.parents)):
         for root in (DATA, PRIVATE, LOCAL, RUNS):

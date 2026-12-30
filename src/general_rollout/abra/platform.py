@@ -2,24 +2,44 @@
 
 import http.client
 import json
-import os
 import threading
 import urllib.parse
 import uuid
-from pathlib import Path
 
 from general_rollout.engine.errors import RolloutError
-from general_rollout.engine.files import read
+from general_rollout.paths import PRIVATE, SetupError
+
+from .service import private_dir, private_text
 
 _local = threading.local()
 _expected = None
 
 
+ENDPOINT = "https://eval-pre.simplexfoundry.com"
+LOGIN = PRIVATE / "spx-lab-orchestrator"
+
+
 def session():
-    return read(
-        Path(os.getenv("XDG_CONFIG_HOME", Path.home() / ".config"))
-        / "spx-lab-orchestrator/session.json"
-    )
+    private_dir(LOGIN)
+    value = json.loads(private_text(LOGIN / "session.json"))
+    if value["baseUrl"].rstrip("/") != ENDPOINT or not value.get("cookie"):
+        raise SetupError("当前工作目录未登录 eval-pre，请执行 rollout login")
+    return value
+
+
+def login(email):
+    import subprocess
+
+    from general_rollout.paths import secure
+
+    secure(LOGIN)
+    args = ["abra", "login", ENDPOINT]
+    if email:
+        args.append(email)
+    if subprocess.call(args):
+        raise SetupError("Abra 登录未完成")
+    session()
+    return dict(logged_in=True)
 
 
 def bind(url):

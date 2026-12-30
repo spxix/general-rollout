@@ -2,13 +2,11 @@
 
 import datetime
 import json
-import os
 import re
 import subprocess
 import tempfile
 import urllib.request
 import uuid
-from pathlib import Path
 
 from general_rollout.abra.service import (
     DIGEST_HEADER,
@@ -53,10 +51,7 @@ def cli(*args):
 
 
 def preflight(config):
-    session = read(
-        Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-        / "spx-lab-orchestrator/session.json"
-    )
+    session = platform.session()
     url = session["baseUrl"].rstrip("/")
     require(
         url == config.get("platform_url", "https://eval-pre.simplexfoundry.com")

@@ -51,7 +51,9 @@ def ssh(command, payload=b"", timeout=2400):
         raise ValueError("unsafe SSH socket directory")
     socket = (
         control
-        / hashlib.sha256(repr((host, key, user, password)).encode()).hexdigest()[:32]
+        / hashlib.sha256(
+            repr((host, key, user, str(PRIVATE / password))).encode()
+        ).hexdigest()[:32]
     )
     with tempfile.TemporaryDirectory() as tmp:
         known = Path(tmp) / "known_hosts"
@@ -70,6 +72,12 @@ def ssh(command, payload=b"", timeout=2400):
             [
                 "ssh",
                 "-T",
+                "-F",
+                "/dev/null",
+                "-o",
+                "IdentityAgent=none",
+                "-o",
+                "PreferredAuthentications=password,keyboard-interactive",
                 "-o",
                 "ControlMaster=auto",
                 "-o",
