@@ -100,6 +100,34 @@ def initialize(root, recipe, request, offline):
     ledger.check(root, BASE, prepare.dependencies(), cases)
 
 
+def ready_for_review(root, rows):
+    """Only a fully settled batch can bypass dispatch and its runtime checks."""
+    from .progress import Journal
+
+    if not (root / "status.json").exists():
+        return False
+    state = read(root / "status.json")
+    if (
+        state.get("scored") != len(rows)
+        or any(state["reserved"].values())
+        or state["unknown"]
+        or state["holds"]
+        or state["quarantined"]
+    ):
+        return False
+    journal = Journal(root, read(root / "config.json"), readonly=True)
+    if journal.quarantine or journal.scores.keys() != rows.keys():
+        return False
+    records = controller.receipts(root)
+    active = controller.owners(root, records, rows)
+    return all(
+        (root / "runs" / rid / "settled.json").exists() for rid in records
+    ) and all(
+        ("answer", sample) in active and (root / sample.path / "score.json").is_file()
+        for sample in rows
+    )
+
+
 def execute(root, request=None, offline=False):
     with ledger.locked(secure(root)):
         if request is not None:
@@ -116,17 +144,23 @@ def execute(root, request=None, offline=False):
         require(
             signature(recipe) == c["protocol_sha256"] and c["slots"] == request["slots"]
         )
-        rows = ledger.manifest(root, BASE)
+        rows = ledger.manifest(root, BASE, archived=True)
         require(
             len(rows) == recipe.count
             and read(root / "schedule.json")["order"] == recipe.order
         )
-        preflight = checks.online(recipe, c, controller.receipts(root))
-        write(root / "preflight.json", encoded(preflight), replace=True)
-        if not (root / "decisions.json").exists():
+        if (root / "pause-controller").exists():
+            return status(root)
+        if not (root / "decisions.json").exists() and not ready_for_review(root, rows):
+            # No version change may launch model calls against a frozen batch.
+            ledger.manifest(root, BASE)
+            preflight = checks.online(recipe, c, controller.receipts(root))
+            write(root / "preflight.json", encoded(preflight), replace=True)
             controller.run(root)
             if (root / "pause-controller").exists():
                 return status(root)
+        else:
+            abra.preflight(c)
         if not (root / "decisions.sha256").exists():
             decisions.assess(root, root / "checks")
         from general_rollout.reporting.report import generate

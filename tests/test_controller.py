@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from general_rollout.abra import abra
 from general_rollout.abra.audit import fingerprint
-from general_rollout.engine import archive, ledger, reconcile
+from general_rollout.engine import archive, ledger, reconcile, run
 from general_rollout.engine import controller as ctl
 from general_rollout.engine.files import encoded, freeze, read, sha, write
 from general_rollout.engine.prepare import BASE, dependencies
@@ -330,6 +330,7 @@ class Run(unittest.TestCase):
                 metrics = {"apex": {"score": (0, 1)}}
                 summary = ledger.summary(self.root, BASE, metrics)
                 self.assertFalse(summary["scored_all"])
+                self.assertFalse(run.ready_for_review(self.root, self.rows))
                 self.assertEqual(summary["groups"]["apex"]["pending"], 1)
                 with self.assertRaises(ValueError):
                     reconcile.retire(self.root, metrics)
@@ -348,7 +349,12 @@ class Run(unittest.TestCase):
             )
 
     def test_finished_run_resumes_without_submission(self):
+        self.assertFalse(run.ready_for_review(self.root, self.rows))
         self.pipeline(False)
+        self.assertTrue(run.ready_for_review(self.root, self.rows))
+        score = self.root / next(iter(self.rows)).path / "score.json"
+        score.unlink()
+        self.assertFalse(run.ready_for_review(self.root, self.rows))
 
     def test_independent_verifier_has_no_model_access(self):
         spec = dict(self.spec, mode="verify", execution_env="dind", tools=[])
@@ -373,6 +379,13 @@ class Run(unittest.TestCase):
         self.assertEqual(list(routes), ["offline"])
         self.assertEqual(routes["offline"]["baseUrl"], abra.OFFLINE)
         self.assertEqual(request["config"]["agentConfig"], self.clear)
+
+    def test_freeze_execution_and_scoring_without_report_templates(self):
+        versions = {p.relative_to(BASE).as_posix() for p in dependencies()}
+        self.assertIn("engine/grade.py", versions)
+        self.assertIn("abra/abra.py", versions)
+        self.assertIn("benchmarks/aa/adapter.py", versions)
+        self.assertFalse(any(p.startswith("reporting/") for p in versions))
 
     def test_frozen_schedule_cannot_change_on_resume(self):
         write(
