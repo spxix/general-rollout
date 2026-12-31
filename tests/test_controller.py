@@ -15,12 +15,19 @@ from general_rollout.paths import BASE
 
 
 class Run(unittest.TestCase):
+    repo = "abranext"
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "experiment"
         self.c = dict(
             owner="owner",
+            tenant="tenant",
+            analysis={"mount": "/synthetic"},
+            repo=self.repo,
+            single_turn_context_window=400000,
+            single_turn_max_tokens=131072,
             commit="a" * 40,
             image="image",
             revision="revision",
@@ -30,6 +37,10 @@ class Run(unittest.TestCase):
             model="test",
             quota="test",
         )
+        if self.repo == "abralite":
+            self.c["lite_defaults"] = dict(
+                contextWindow=360000, maxTokens=65536, reserveTokens=32768
+            )
         self.model = dict(
             id="test",
             maxTokens=131072,
@@ -138,7 +149,6 @@ class Run(unittest.TestCase):
                 root=str(self.root),
                 files={},
                 spec=self.spec,
-                owners={"sandbox_receipt.json": [1001, 1001]},
                 quota_pattern=ctl.EXHAUSTED,
             )
         )
@@ -236,6 +246,8 @@ class Run(unittest.TestCase):
             return original(root, rec, item, proof)
 
         def send(root, r, data, q):
+            self.assertEqual(r["repo"], self.repo)
+            self.assertEqual(json.loads(data)["repo"], self.repo)
             self.assertEqual(read(root / "runs" / r["run_id"] / "receipt.json"), r)
             submitted[r["run_id"]] = r
 
@@ -278,6 +290,13 @@ class Run(unittest.TestCase):
                 status="finished",
                 stop_reason="stop",
             )
+            request = dict(tools=0)
+            if self.repo == "abralite":
+                receipt["compaction"]["reserveTokens"] = 32768
+                receipt["runtime"] = dict(
+                    contextWindow=400000, maxTokens=131072, memory=False, spill=False
+                )
+                request.update(harness=self.repo, output_limit=131072)
             params = {
                 k: fingerprint(v)
                 for k, v in dict(
@@ -301,7 +320,7 @@ class Run(unittest.TestCase):
                 assistants=[dict(model="test", thinkingLevel="max", stopReason="stop")],
                 tools=[],
                 wire=[
-                    ["abra.request", dict(params=params, tools=0)],
+                    ["abra.request", dict(params=params, **request)],
                     ["abra.http", dict(status=200)],
                 ],
                 stops=["stop"],
@@ -378,7 +397,7 @@ class Run(unittest.TestCase):
             verify=True,
         )
         request = json.loads(payload)
-        self.assertEqual(request["repo"], "abranext")
+        self.assertEqual(request["repo"], self.repo)
         self.assertEqual(request["commit"], self.c["commit"])
         self.assertNotIn(self.provider["apiKey"].encode(), payload)
         routes = json.loads(request["env"]["ABRA_MODELS_JSON"])["providers"]
@@ -417,3 +436,7 @@ class Run(unittest.TestCase):
             adapter.grade(0, {"reward": 0, "apply_failed": True})["label"],
             "apply_failed",
         )
+
+
+class LiteRun(Run):
+    repo = "abralite"

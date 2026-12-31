@@ -27,6 +27,12 @@ def parser():
 
     def selection(p):
         p.add_argument("--recipe", default=DEFAULT)
+        p.add_argument(
+            "--repo",
+            choices=("abranext", "abralite"),
+            help="选择配方中已验证的 Harness",
+        )
+        p.add_argument("--commit", help="校验所选 repo 的完整 40 位提交")
         p.add_argument("--dataset", action="append", help="仅选此项，可重复")
 
     cmds.add_parser("models", help="列出已登记的原始模型 ID 和 provider")
@@ -37,8 +43,12 @@ def parser():
     p = cmds.add_parser("images", help="导出、核验或同步锁定镜像")
     selection(p)
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="核对 ACR 可用标签摘要")
-    mode.add_argument("--inspect", action="store_true", help="读取原始清单并计算摘要")
+    mode.add_argument(
+        "--check", action="store_true", help="通过分析机只读核验原始镜像清单"
+    )
+    mode.add_argument(
+        "--inspect", action="store_true", help="在本机读取原始清单并计算摘要"
+    )
     mode.add_argument(
         "--sync",
         nargs=2,
@@ -117,7 +127,13 @@ def perform(args):
             next="填写 .private/config.yaml 后再次执行 uv run rollout setup",
         )
     if action in ("doctor", "data", "run", "images", "setup"):
-        recipe = Recipe(args.recipe, args.dataset)
+        recipe = Recipe(
+            args.recipe,
+            args.dataset,
+            repo=getattr(args, "repo", None),
+            commit=getattr(args, "commit", None),
+        )
+        target = {k: recipe.config[k] for k in ("repo", "commit")}
         if action == "images":
             from .abra import registry
             from .engine.files import freeze
@@ -136,7 +152,10 @@ def perform(args):
             path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
             freeze(path, refs)
             return dict(
-                count=len(refs), checked=args.check or args.inspect, manifest=str(path)
+                **target,
+                count=len(refs),
+                checked=args.check or args.inspect,
+                manifest=str(path),
             )
         if action == "data":
             return prepare_data(
@@ -177,6 +196,7 @@ def perform(args):
                 root,
                 dict(
                     recipe=args.recipe,
+                    **target,
                     datasets=recipe.order,
                     model=args.model,
                     slots=args.slots,
@@ -184,6 +204,7 @@ def perform(args):
                 args.offline_data,
             )
         result = dict(
+            **target,
             recipe=recipe.name,
             count=recipe.count,
             models=[m["model"] for m in selected],
@@ -203,7 +224,11 @@ def perform(args):
                 result["data"] = prepare_data(
                     recipe, Fetch(args.source, args.offline_data), True
                 )
-            print("检查账号、本地判分、镜像版本锁和在途量", file=sys.stderr, flush=True)
+            print(
+                "检查账号、AgenticFS、本地判分、镜像版本锁和在途量",
+                file=sys.stderr,
+                flush=True,
+            )
             result["online"] = checks.environment(recipe, c, set())
         return result
     root = run.directory(args.name)

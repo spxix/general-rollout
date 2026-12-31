@@ -62,7 +62,7 @@ def load():
     sections = {"data", "providers"}
     if (
         not isinstance(cfg, dict)
-        or not sections <= cfg.keys() <= sections | {"registry"}
+        or not sections <= cfg.keys() <= sections | {"registry", "analysis"}
         or not all(isinstance(v, dict) for v in cfg.values())
     ):
         raise SetupError(
@@ -91,6 +91,11 @@ def required(section, key):
     ):
         raise SetupError("请在 .private/config.yaml 中填写 " + key + " 字符串")
     return value
+
+
+def analysis():
+    section = load().get("analysis", {})
+    return {k: required(section, k) for k in ("host", "user", "host_key", "password")}
 
 
 def registered(cfg):

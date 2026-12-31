@@ -98,7 +98,7 @@ class Setup(unittest.TestCase):
                     platform.identity()
                 request.side_effect = None
                 request.return_value = b'{"id":"one", "email":"me"}'
-                self.assertEqual(checks.identity(), {"owner": "one", "email": "me"})
+                self.assertEqual(platform.identity(), {"id": "one", "email": "me"})
                 with self.assertRaisesRegex(SetupError, "归属"):
                     platform.match(platform.identity(), dict(owner="other", email="me"))
                 save(platform.ENDPOINT, "other")

@@ -1,32 +1,42 @@
 """Read-only checks. No probe runs and no registry mutations."""
 
+import json
 import re
 import shutil
 
 from general_rollout import config
 from general_rollout.benchmarks import adapter
 from general_rollout.engine import inventory
-from general_rollout.engine.files import read, sha
+from general_rollout.engine.files import sha
 from general_rollout.paths import SetupError
 
-from . import abra, platform, registry
+from . import abra, analysis_host, platform, registry
 from .abra import require
 
 REGISTRY = registry.REGISTRY
 
 
 def build(recipe):
-    path = recipe.folder / "build.json"
-    b = read(path)
+    repo = recipe.config["repo"]
+    if repo not in ("abranext", "abralite") or repo not in recipe.protocol["builds"]:
+        raise SetupError("配方没有该 repo 的已验证构建")
+    path = recipe.folder / "builds" / f"{repo}.json"
+    raw = path.read_bytes()
+    if sha(raw) != recipe.protocol["builds"][repo]:
+        raise SetupError("Harness 构建凭证与配方摘要不符")
+    b = json.loads(raw)
     require(
-        sha(path.read_bytes()) == recipe.config["reuse_build_sha256"]
-        and b["commit"] == recipe.config["commit"]
+        b["repo"] == repo
         and re.fullmatch("[0-9a-f]{40}", b["commit"])
-        and b.get("harness", "abranext") == recipe.config["harness"]
         and b["answer_verified"] is True
         and b["platform"] == "linux/amd64"
-        and re.fullmatch(r"[^@]+@sha256:[0-9a-f]{64}", b["image"])
+        and registry.split(b["image"])[0] == f"spx-sandbox/{repo}"
+        and all(b[k] for k in ("run", "session", "task"))
     )
+    if repo == "abralite":
+        abra.lite_limits(b, True)
+    else:
+        require("lite_defaults" not in b)
     return b
 
 
@@ -49,7 +59,7 @@ def images(recipe):
 
 def identity():
     who = platform.identity()
-    return dict(owner=who["id"], email=who["email"])
+    return dict(owner=who["id"], email=who["email"], **analysis_host.resolve(who["id"]))
 
 
 def route(c):
@@ -57,13 +67,48 @@ def route(c):
 
 
 def validate_model(recipe, profile):
-    for name in recipe.order:
-        tools = adapter(name)[2] == "dind"
-        model = abra.entry(profile, tools=tools)
-        require(
-            (model["contextWindow"], model["maxTokens"])
-            == ((320000, 65536) if tools else (400000, 262144))
+    build_lock = build(recipe)
+    require(
+        all(
+            profile.get(k) == build_lock.get(k)
+            for k in (
+                "repo",
+                "commit",
+                "lite_defaults",
+                "lite_settings",
+                "compact_threshold",
+            )
         )
+    )
+    if "image" in profile:
+        require(profile["image"] == build_lock["image"])
+    for tools in {adapter(name)[2] == "dind" for name in recipe.order}:
+        model = abra.entry(profile, tools=tools)
+        if abra.harness(profile) == "abralite":
+            limits = abra.lite_limits(profile, tools)
+            if tools:
+                require(
+                    all(
+                        k not in model or model[k] == limits[k]
+                        for k in ("contextWindow", "maxTokens")
+                    )
+                )
+            model = limits | model
+        require(model["maxTokens"] == (65536 if tools else 262144))
+        require(
+            model["contextWindow"]
+            == (
+                build_lock.get("lite_defaults", {}).get("contextWindow", 320000)
+                if tools
+                else 400000
+            )
+        )
+        if (
+            not tools
+            and set(recipe.protocol["image_inputs"]).intersection(recipe.order)
+            and "input" in model
+        ):
+            require(isinstance(model["input"], list) and "image" in model["input"])
         require(
             all(
                 model["samplingParams"][key] == v
@@ -78,10 +123,12 @@ def local(recipe, selected):
             validate_model(recipe, recipe.config | model)
 
     result = {}
-    result["uv"] = shutil.which("uv") is not None
+    for command in ("uv", "ssh"):
+        result[command] = shutil.which(command) is not None
     for name, fn in (
         (".private/config.yaml", config.load),
         ("eval_pre_session", platform.session),
+        ("analysis", analysis_host.settings),
         ("build", lambda: build(recipe)),
         ("model", check_models),
     ):
@@ -134,5 +181,9 @@ def environment(recipe, c, own):
     refs = images(recipe)
     other = [r for r in inventory.scan() if r["runId"] not in own]
     return dict(
-        **math, locked_images=len(refs), outside_active=len(other), at=abra.now()
+        **math,
+        agenticfs="ready",
+        locked_images=len(refs),
+        outside_active=len(other),
+        at=abra.now(),
     )

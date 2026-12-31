@@ -5,6 +5,7 @@ from collections import Counter
 from math import ceil
 from statistics import mean, median
 
+from general_rollout.abra.abra import recorded_repo
 from general_rollout.engine import archive, decisions, ledger, timing
 from general_rollout.engine.files import encoded, read, sha, write
 from general_rollout.engine.run import metrics
@@ -72,6 +73,7 @@ def compare(report, previous):
         if group["percent"] and other["percent"]:
             group["delta"] = group["percent"]["score"] - other["percent"]["score"]
     report["baseline"] = previous["name"]
+    report["baseline_target"] = {k: previous[k] for k in ("repo", "commit", "image")}
 
 
 def generate(root, baseline=None):
@@ -111,7 +113,9 @@ def generate(root, baseline=None):
         protocol=c["protocol_sha256"],
         index_sha256=c["index_sha256"],
         alignment=read(root / "alignment.json"),
+        repo=recorded_repo(c),
         commit=c["commit"],
+        image=c["image"],
         decisions=read(root / "decisions.sha256"),
         planned=len(rows),
         scored=sum(g["scored"] for g in groups.values()),

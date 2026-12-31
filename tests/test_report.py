@@ -25,6 +25,8 @@ class Reports(unittest.TestCase):
                 recipe="demo",
                 protocol_sha256="protocol",
                 index_sha256="index",
+                repo="abralite",
+                image="synthetic",
                 commit="a" * 40,
             ),
         )
@@ -59,6 +61,11 @@ class Reports(unittest.TestCase):
         with patch("general_rollout.abra.abra.cli", side_effect=AssertionError):
             report.generate(self.root)
             base = self.root / "report.json"
+            self.assertEqual(read(base)["repo"], "abralite")
+            for name in ("analysis.md", "feishu.md", "summary.html"):
+                page = (self.root / name).read_text()
+                self.assertIn("abralite", page)
+                self.assertNotIn("AbraNext", page)
             g = read(base)["groups"]["aa"]
             self.assertEqual(g["percent"]["score"], -20)
             report.generate(self.root, base)

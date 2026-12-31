@@ -6,7 +6,7 @@
 
 ## 首次使用
 
-使用 Linux x86_64，安装 Git、uv 和原生 Abra CLI，先用 `abra login https://eval-pre.simplexfoundry.com` 登录。已有有效登录的用户可直接开始。账号需要有提交任务、读取会话原件和使用配方镜像的权限。本机需要能访问数据源、被测服务和固定裁判。
+使用 Linux x86_64，安装 Git、uv、OpenSSH 客户端和原生 Abra CLI，先用 `abra login https://eval-pre.simplexfoundry.com` 登录。已有有效登录的用户可直接开始。账号需要有提交任务、读取会话原件和使用配方镜像的权限。本机需要能访问数据源、被测服务、固定裁判和挂载了 AgenticFS 的分析机。
 
 ```bash
 git clone --single-branch --branch general-eval-v2 https://github.com/spxix/abra-rollout.git general-rollout
@@ -22,9 +22,9 @@ uv run rollout run --name my-eval \
 # 结束后用浏览器打开 runs/my-eval/summary.html
 ```
 
-第一次 `setup` 用[脱敏模板](config.example.yaml)创建唯一需要填写的文件 `.private/config.yaml`。填好后再次执行同一命令。它会复用原生登录，准备 11 个基准、隔离判分环境和版本锁，检查账号、平台模板和在途量。重复执行会复用缓存并保留配置文件原文。若 CLI 未安装、账号过期或登录环境不对，按提示在原生 CLI 处理后重试。
+第一次 `setup` 用[脱敏模板](config.example.yaml)创建唯一需要填写的文件 `.private/config.yaml`。填好后再次执行同一命令。它会复用原生登录，准备 11 个基准、隔离判分环境和版本锁，检查账号、AgenticFS 挂载、平台模板和在途量。重复执行会复用缓存并保留配置文件原文。若 CLI 未安装、账号过期或登录环境不对，按提示在原生 CLI 处理后重试。
 
-正式评测由 Abra 拉取锁定镜像，在平台作答、用工具和执行独立测试。本机下载原件、执行数学和确定性判分、请求固定裁判并生成报告。请先确认平台支持已完成批次的会话文件读取和工具产物归属校验。`setup` 不发题，无法预先证明新会话的原件可读。
+正式评测由 Abra 拉取锁定镜像，在平台作答、用工具和执行独立测试。分析机通过 SSH 临时执行监控、采集和轨迹核验程序。数学和确定性判分、固定裁判调用、统计和报告生成都在本机完成。`setup` 不发题，无法预先证明新会话的原件可读。
 
 ## 填写配置
 
@@ -32,6 +32,8 @@ uv run rollout run --name my-eval \
 
 | 配置项 | 填写内容 |
 |---|---|
+| `analysis.host`、`analysis.user`、`analysis.password` | 分析机主机名、SSH 用户名和密码。远端需要 Python 3.11 以上，`~/MOUNTS.txt` 中应有当前账号的 `eval-pre` Sessions 挂载 |
+| `analysis.host_key` | 经管理员确认的 SSH 主机公钥，填写算法名和 Base64 公钥，以空格分隔 |
 | `data.hf_token` | 具有受限数据集访问权的 Hugging Face 令牌 |
 | `providers.ds_flash_1214_gateway.apiKey` | 网关令牌。四个基准固定用它判分，示例命令也选择该服务作答 |
 | `providers` 下的其他服务 | 直接使用原生 `models.json` 中的 provider 和 `models` 数组，按需[登记更多模型](docs/models.md) |
@@ -64,6 +66,18 @@ uv run rollout run --name my-aa --model deepseek-v4.1-flash-1214 --slots 32 --da
 ```
 
 上例只测 AA-Omniscience。多项可重复使用 `--dataset`，`setup` 和 `doctor` 也支持该选项。作答并发为 1 至 700 的整数。全套另需为独立验证和模型裁判各留出最多 16 路并发。`run` 核对配方、题序和运行环境后自动派发、收集、判分、复核并生成报告。
+
+### 选择 Harness
+
+Harness 是沙盒内执行评测任务的程序。省略 `--repo` 时使用 v2 配方指定的 `abranext`。选择 `abralite` 时复用同一份数据、模型配置和判分环境。程序自动使用[已验证构建](recipes/general_eval_v2/builds/)中的提交及镜像。要指定确切版本，可同时传入 `--repo` 和 `--commit`，不匹配时在派发前退出。
+
+```bash
+uv run rollout doctor --repo abralite --online
+uv run rollout run --name my-lite --model deepseek-v4.1-flash-1214 --slots 400 \
+  --repo abralite --commit c3532280db9ecc7c5e259faed59a33feb907f58c
+```
+
+`setup`、`doctor` 和 `run` 支持相同的版本选择参数。切换时使用新批次名，`resume` 始终沿用原批次的版本。两者的工具题上下文窗口、压缩预留和记忆行为见[配方说明](recipes/general_eval_v2/README.md)。
 
 ### 单独校验数据
 
@@ -99,7 +113,7 @@ uv run rollout resume my-eval
 
 `status` 读取本地快照。`scored` 是已判题数，`certified` 表示裁决已封存，`retired` 表示资源已核销。已核销的批次可以离线查看或重建报告。
 
-若会话原件读取失败，在 `incidents/` 核对状态码。由平台恢复原批次的会话文件读取权限后，使用 `resume` 按原账本续读。缺少原件或归属证明时保留未决状态，不为补文件重发题。
+若原件读取失败，在批次的 `incidents/` 核对异常。检查 SSH 连接、挂载和账号，恢复访问后使用 `resume` 按原账本续读。缺少原件或归属证明时保留未决状态，不为补文件重发题。
 
 <details>
 <summary>暂停、额度耗尽与提交异常</summary>
@@ -118,10 +132,9 @@ uv run rollout resume my-eval
 |---|---|
 | `analysis.md`、`feishu.md` | 结果分析与简报 |
 | `report.json`、`report-samples.json` | 机器可读汇总和按样本摘要关联的明细 |
-| `sessions/` | 从 Abra 下载的原始会话、事件、工具输出及文件摘要 |
-| `artifacts/` | 受限输入、作答索引、独立测试与判分证据 |
+| `artifacts/` | 受限输入、作答索引、会话原件摘要、工具产物、独立测试与判分证据 |
 
-批次目录含受限原件，目录和文件权限分别为 `0700`、`0600`。保留整个批次目录即可离线重建报告，无需登录。对照批次须使用相同配方、协议、题序和材料。以下命令只更新派生报告，不调用模型。
+完整轨迹保留在 AgenticFS，重新复核原件需能访问原挂载。批次目录含受限材料，目录和文件权限分别为 `0700`、`0600`。保留整个批次目录即可离线重建报告，无需登录。对照批次须使用相同配方、协议、题序和材料。以下命令只更新派生报告，不调用模型。
 
 ```bash
 uv run rollout report my-eval

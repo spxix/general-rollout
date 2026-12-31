@@ -1,5 +1,6 @@
 """Verified answer outages. Keep every Run and retry only its original frozen sample."""
 
+import inspect
 from collections import Counter
 
 from general_rollout.abra import abra
@@ -39,7 +40,7 @@ def digest(path):
 
 
 def delivery_error(rows, events):
-    """Classify a verified interruption without exporting any free-form error text."""
+    """Classify interruptions without exporting free-form error text."""
     import re
 
     if any(e["type"] in ("answer", "run.completed") for e in events) or not any(
@@ -85,7 +86,15 @@ def delivery_error(rows, events):
 def verified_interruption(source):
     if not source or not source.get("verified"):
         return False
-    return delivery_error(*journal.rows(source))
+    code = (
+        inspect.getsource(delivery_error)
+        + """
+print(int(delivery_error(*source_rows(json.load(sys.stdin), join_sessions))))
+"""
+    )
+    raw = journal.execute(code, source, timeout=90).strip()
+    require(raw in (b"0", b"1"))
+    return raw == b"1"
 
 
 def cause(a, files, item):

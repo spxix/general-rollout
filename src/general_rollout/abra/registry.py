@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from collections import defaultdict
+from pathlib import Path
 
 from general_rollout import config
 from general_rollout.engine.files import encoded, sha
@@ -87,17 +87,20 @@ def tags(api, repo):
 
 
 def verify(refs):
-    wanted = defaultdict(set)
+    from . import analysis_host
+
     for ref in refs:
-        repo, digest = split(ref)
-        wanted[repo].add(digest)
-    api = connect()
-    for repo, digests in wanted.items():
-        missing = digests.difference(tags(api, repo).values())
-        if missing:
-            raise SetupError(
-                f"{repo} 可用标签中缺少 {len(missing)} 个锁定摘要，请用 --inspect 核对原始清单"
-            )
+        split(ref)
+    code = Path(__file__).with_name("registry_worker.py").read_text()
+    payload = encoded(dict(registry=REGISTRY, refs=refs, auth=token(connect())))
+    results = json.loads(analysis_host.python(code, payload, timeout=900))
+    if not refs or not isinstance(results, list) or len(results) != len(refs):
+        raise SetupError("镜像核验结果不完整")
+    if "missing" in results:
+        raise SetupError("分析机未找到 crane，可在能访问目标仓库的本机用 --inspect")
+    for i, status in enumerate(results, 1):
+        if status != "ok":
+            raise SetupError(f"第 {i} 个镜像清单读取或摘要核对失败")
 
 
 def skopeo(*args, auth=None, copy=False, source=False):

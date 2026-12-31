@@ -1,4 +1,4 @@
-"""Combine concurrent callers for one local grading process."""
+"""Combine concurrent callers for one bounded batch."""
 
 import threading
 import time
@@ -27,7 +27,7 @@ class Batch:
             try:
                 replies = send([v for v, _ in group])
                 if len(replies) != len(group):
-                    raise ValueError("grading batch size")
+                    raise ValueError("unexpected batch size")
             except Exception as exc:
                 for _, f in group:
                     f.set_exception(exc)

@@ -8,9 +8,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from general_rollout.abra import abra
-from general_rollout.abra import activity as live
-from general_rollout.abra.workspace import MissingMetadata
+from general_rollout.abra import abra, analysis_host
 from general_rollout.benchmarks import adapter
 from general_rollout.paths import BASE, SetupError
 
@@ -201,19 +199,22 @@ def activity(root, c, sessions, q, unidentified=0):
     prior = read(path) if path.exists() else {}
     previous = prior.get("sessions", {})
 
-    def probe(sid):
-        from copy import deepcopy
-
-        last = previous.get(sid, {})
-        try:
-            current = live.scan(sid, deepcopy(last), EXHAUSTED)
-            current.pop("unavailable", None)
-            return current
-        except Exception as error:
-            return dict(last, unavailable=type(error).__name__)
-
-    with ThreadPoolExecutor(6) as readers:
-        rows = dict(zip(sessions, readers.map(probe, sessions), strict=True))
+    payload = dict(
+        root=analysis_host.sessions(c),
+        pattern=EXHAUSTED,
+        sessions={sid: previous.get(sid, {}) for sid in sessions},
+    )
+    rows = (
+        json.loads(
+            analysis_host.python(
+                (BASE / "abra/activity.py").read_text(),
+                encoded(payload),
+                timeout=45,
+            )
+        )
+        if sessions
+        else {}
+    )
     for sid, r in rows.items():
         for i in range(
             previous.get(sid, {}).get("auth_failures", 0), r.get("auth_failures", 0)
@@ -286,7 +287,10 @@ def run(root, limit=None):
     recs = receipts(root)
     for r in recs.values():
         abra.require(
-            all(r.get(k) == c.get(k) for k in ("owner", "commit", "image", "revision"))
+            all(
+                r.get(k) == c.get(k)
+                for k in ("owner", "tenant", "repo", "commit", "image", "revision")
+            )
         )
     from . import recovery
 
@@ -426,13 +430,9 @@ def run(root, limit=None):
                     retry[key] = time.monotonic() + min(
                         120, 10 * 2 ** min(4, failures[key])
                     )
-                    if key[0] == "archive" and isinstance(
-                        exc, (RolloutError, MissingMetadata, SetupError)
-                    ):
+                    if key[0] == "archive" and isinstance(exc, SetupError):
                         inaccessible.add(key)
-                        if failures[key] >= 3 or isinstance(
-                            exc, (SetupError, MissingMetadata)
-                        ):
+                        if failures[key] >= 3:
                             retry[key] = float("inf")
                         continue
                     if failures[key] >= 3 and key[0] != "activity":
@@ -964,7 +964,7 @@ def run(root, limit=None):
                 and all(retry[k] == float("inf") for k in inaccessible)
             ):
                 raise SetupError(
-                    "Abra 会话原件或文件归属不可读，已停止派发。核对访问权限和 incidents/ 后用 resume 继续原批次"
+                    "AgenticFS 会话原件不可读，已停止派发。核对访问权限和 incidents/ 后用 resume 继续原批次"
                 )
             complete = len(scored) + len(progress.quarantine) == len(rows)
             if (

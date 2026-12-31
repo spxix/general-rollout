@@ -1,14 +1,16 @@
 """Preserve the stationary original before any protocol or grading decision."""
 
 import base64
+import gzip
 import json
 import threading
 from functools import lru_cache
 
-from general_rollout.abra import abra, collect, workspace
-from general_rollout.abra.audit import audit
+from general_rollout.abra import abra, analysis_host
+from general_rollout.abra.audit import audit, runtime
 from general_rollout.benchmarks import adapter
-from general_rollout.paths import artifacts
+from general_rollout.engine.batch import Batch
+from general_rollout.paths import BASE, artifacts
 
 from .files import encoded, freeze, read, sha, write
 from .ledger import Sample, record_answer
@@ -29,9 +31,17 @@ def inputs(root, s, kind):
     return material(root, s) / "inputs"
 
 
+_archives = Batch(6)
+
+
+def collect_batch(requests):
+    code = (BASE / "abra/collect.py").read_text()
+    raw = analysis_host.python(code, encoded(requests), timeout=240)
+    return [json.loads(line) for line in gzip.decompress(raw).splitlines()]
+
+
 def fetch(request):
-    owners = workspace.snapshot(request)
-    return collect.collect(dict(request, owners=owners))
+    return _archives.call(request, collect_batch)
 
 
 def stop_session(root, rid, sid, q, *, payment=False):
@@ -53,10 +63,15 @@ def capture(root, rec, item, q=None):
     dest = src / rid
     path = dest / "archive.json"
     config = read(root / "config.json")
+    base = analysis_host.sessions(config)
+    if kind == "answer":
+        freeze(
+            root / "runs" / rid / (item["id"] + ".origin.json"),
+            dict(**identity, execution=item.get("executionId"), root=base),
+        )
     if not path.exists():
         request = dict(
-            root=str(root / "sessions"),
-            runId=rid,
+            root=base,
             audit_tools=kind == "answer"
             and hasattr(adapter(s.dataset)[0], "observations"),
             quota_pattern=EXHAUSTED if kind == "answer" else None,
@@ -65,12 +80,8 @@ def capture(root, rec, item, q=None):
             **{k: item.get(k) for k in ("sessionId", "taskId", "executionId")},
         )
 
-        def check_quota(a):
-            nonlocal q
-            if kind != "answer" or not (
-                a.get("quota_exhausted") or a.get("payment_required")
-            ):
-                return
+        a = fetch(request)
+        if kind == "answer" and (a.get("quota_exhausted") or a.get("payment_required")):
             if q is None:
                 from .grade import quota
 
@@ -79,13 +90,6 @@ def capture(root, rec, item, q=None):
                 root, rid, identity["session"], q, payment=not a.get("quota_exhausted")
             )
 
-        try:
-            a = fetch(request)
-        except Exception:
-            # A transfer can fail after state logs reveal quota exhaustion.
-            check_quota(collect.collect(dict(request, owners={})))
-            raise
-        check_quota(a)
         if "collection_error" in a:
             raise RuntimeError("session collection failed")
         if kind == "answer":
@@ -301,8 +305,12 @@ def validate(root, rec, item, proof):
         profile["image"] == rec["image"]
         and item.get("revision") == profile.get("revision")
     )
-    lite = abra.harness(c) == "abralite"
-    abra.require(abra.harness(rec) == abra.harness(c))
+    abra.require(
+        all(
+            rec[k] == c[k]
+            for k in ("repo", "commit", "image", "owner", "tenant", "revision")
+        )
+    )
     model = abra.entry(c, tools=abra.agentic(spec))
     if kind == "verify":
         url = abra.OFFLINE
@@ -340,49 +348,12 @@ def validate(root, rec, item, proof):
         if hasattr(mod, "tools"):
             abra.require(set(names) == set(mod.tools))
         tools = names
-    if lite and kind == "answer":
-        if spec.get("enable_subagent"):
-            tools = [*tools, "subagent", "subagent_wait", "subagent_get"]
-        opts = abra.lite_settings(c, abra.agentic(spec))
-        expected = c["lite_defaults"] | opts
-        runtime = a["receipt"]["runtime"]
-        for k in ("contextWindow", "maxTokens"):
-            abra.require(runtime[k] == expected[k])
-            model[k] = expected[k]
-        compaction = a["receipt"]["compaction"]
-        abra.require(
-            compaction["reserveTokens"] == expected["reserveTokens"]
-            and compaction["enabled"] is opts.get("compaction", True)
-        )
-        readable = not spec.get("guest") and bool({"bash", "read"}.intersection(tools))
-        writable = bool({"bash", "write"}.intersection(tools))
-        abra.require(
-            runtime["memory"] is (readable and writable and opts.get("memory", True))
-        )
-        abra.require(runtime["spill"] is (readable and opts.get("spill", True)))
-        abra.require(
-            all(
-                data.get("harness") == "abralite"
-                for kind, data in a["wire"]
-                if kind == "abra.request"
-            )
-        )
-        if runtime["memory"] or runtime["spill"]:
-            abra.require(
-                spec["execution_env"] == "dind"
-                and a["receipt"].get("context_verified") is True
-            )
+    if kind == "answer":
+        model, tools = runtime(c, spec, a, model, tools)
     if not tools and item.get("stats", {}).get("tools", {}).get("calls"):
         import warnings
 
         warnings.warn(f"{rid}: unexpected platform tool count", RuntimeWarning)
-    if kind == "answer" and not lite:
-        compaction = a["receipt"]["compaction"]
-        abra.require(
-            compaction["enabled"] is True
-            and compaction["reserveTokens"] == 16384
-            and a["receipt"].get("compact_threshold") == c.get("compact_threshold")
-        )
     audit(
         a,
         spec,
@@ -404,7 +375,7 @@ def validate(root, rec, item, proof):
 def _read_current(root, s, proof, archived):
     identity = proof["identity"]
     ref = proof["source"]
-    base = str(root / "sessions")
+    base = analysis_host.sessions(read(root / "config.json"))
     expected = base + "/" + identity["session"]
     if identity["layout"] == "attempt":
         expected += "/.attempts/" + identity["execution"]
@@ -422,12 +393,9 @@ def _read_current(root, s, proof, archived):
         root=base,
         sessionId=identity["session"],
         taskId=identity["task"],
-        executionId=read(root / "sessions" / identity["session"] / "identity.json")[
-            "executionId"
-        ],
+        executionId=identity["execution"],
         spec=spec,
         files=meta["files"],
-        runId=identity["run"],
         read_answer=True,
         audit_tools=hasattr(adapter(s.dataset)[0], "observations"),
         skip_files=True,

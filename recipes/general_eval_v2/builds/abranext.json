@@ -1,4 +1,5 @@
 {
+  "repo": "abranext",
   "commit": "dfed971a449e83620d13d2982086f9894b70b789",
   "image": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com/spx-sandbox/abranext@sha256:926b4f9f7fdadc3ed3442c491ac0f292682f2c45c9d479877f1d4d9648b789dc",
   "platform": "linux/amd64",

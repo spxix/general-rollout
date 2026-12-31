@@ -92,12 +92,8 @@ def _request(path, value):
         time.sleep(min(int(delay), 30) if delay.isdecimal() else 0.5 * 2**attempt)
 
 
-def download(path):
-    return _request("/api/lab/" + path, session())
-
-
 def get(path):
-    return json.loads(download(path))
+    return json.loads(_request("/api/lab/" + path, session()))
 
 
 def inventory():

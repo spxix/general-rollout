@@ -1,5 +1,4 @@
 {
-  "commit": "dfed971a449e83620d13d2982086f9894b70b789",
   "index_sha256": "4a88705001c352846048a9654d4fc77e8c1c5ac4252034d8f62e162177588cde",
   "order": [
     "deepswe",
@@ -14,6 +13,7 @@
     "aa_lcr",
     "aa"
   ],
+  "image_inputs": ["hle_diamond", "mmmu_pro"],
   "judge": {
     "service": "ds_flash_1214_gateway",
     "model": "deepseek-v4.1-flash-1214",
@@ -29,13 +29,16 @@
     "judge_workers": 16,
     "sandbox_slots": 716
   },
-  "reuse_build_sha256": "465f0306be7295d62e3494ab505f8c496539166c34c3a7c3d05416b4e4e93ed3",
-  "harness": "abranext",
   "single_turn_context_window": 400000,
   "single_turn_max_tokens": 262144,
   "thinking_level": "max",
   "sampling_params": {
     "temperature": 1.0,
     "top_p": 1.0
+  },
+  "repo": "abranext",
+  "builds": {
+    "abranext": "fe9f9bbe493b5e4e6d84944fbcde468584e3969cb64f1d582c05581773881272",
+    "abralite": "6298501d29ee0d22bad64d84a379c809063bbe0b89f719d2763644cf995bf6dc"
   }
 }

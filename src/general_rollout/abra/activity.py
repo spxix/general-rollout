@@ -1,22 +1,28 @@
 """Read only new complete journal records. Never return messages or HTTP bodies."""
 
-import io
 import json
 import re
+import sys
 from datetime import datetime
+from pathlib import Path
 
-from . import workspace
 
-
-def scan(sid, state, pattern):
-    prefix, top = workspace.attempt(sid, None)
+def scan(root, sid, state, pattern):
+    if not re.fullmatch(r"ses_[A-Za-z0-9_-]+", sid):
+        raise ValueError("session")
+    folder = root / sid
+    if folder.resolve() != root.resolve() / sid:
+        raise ValueError("session path")
     state.pop("guest_status", None)
-    if "work" in top:
-        path = prefix + "work/outputs"
-        if "outputs" in workspace.directory(sid, prefix + "work"):
-            if "sandbox_receipt.json" in workspace.directory(sid, path):
-                raw = workspace.download(sid, path + "/sandbox_receipt.json")
-                status = json.loads(raw).get("status")
+    receipts = [
+        *folder.glob("work/outputs/sandbox_receipt.json"),
+        *folder.glob(".attempts/exe_*/work/outputs/sandbox_receipt.json"),
+    ]
+    if receipts:
+        path = max(receipts, key=lambda p: p.stat().st_mtime_ns)
+        if path.resolve().is_relative_to(folder.resolve()):
+            try:
+                status = json.loads(path.read_bytes()).get("status")
                 if status in (
                     "preparing",
                     "running",
@@ -25,19 +31,23 @@ def scan(sid, state, pattern):
                     "cancelled",
                 ):
                     state["guest_status"] = status
-    if "state" not in top:
-        return state
+            except (OSError, ValueError):
+                pass
     offsets = state.setdefault("offsets", {})
-    for name, entry in workspace.directory(sid, prefix + "state").items():
-        if name in ("runner.jsonl", "events.jsonl") or not name.endswith(".jsonl"):
+    for f in [
+        *folder.glob("state/*.jsonl"),
+        *folder.glob(".attempts/exe_*/state/*.jsonl"),
+    ]:
+        if f.name in ("runner.jsonl", "events.jsonl"):
             continue
-        key = prefix + "state/" + name
+        key = str(f.relative_to(folder))
         offset = offsets.get(key, 0)
-        if entry["type"] != "file" or entry["size"] < offset:
+        if (
+            not f.resolve().is_relative_to(folder.resolve())
+            or f.stat().st_size < offset
+        ):
             raise ValueError("journal changed")
-        if entry["size"] == offset:
-            continue
-        with io.BytesIO(workspace.download(sid, key)) as stream:
+        with f.open("rb") as stream:
             stream.seek(offset)
             while (line := stream.readline()).endswith(b"\n"):
                 x = json.loads(line)
@@ -77,3 +87,14 @@ def scan(sid, state, pattern):
                         state["quota"] = True
                 offsets[key] = stream.tell()
     return state
+
+
+if __name__ == "__main__":
+    payload = json.load(sys.stdin)
+    result = {}
+    for sid, state in payload["sessions"].items():
+        try:
+            result[sid] = scan(Path(payload["root"]), sid, state, payload["pattern"])
+        except Exception as error:
+            result[sid] = {"unavailable": type(error).__name__}
+    print(json.dumps(result))

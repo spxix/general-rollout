@@ -3,6 +3,7 @@
 import json
 from importlib import import_module
 
+from general_rollout.abra import checks
 from general_rollout.benchmarks import adapter, directory
 from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.engine.ledger import Sample, locked
@@ -14,18 +15,42 @@ DEFAULT = "general_eval_v2"
 
 
 class Recipe:
-    def __init__(self, name=DEFAULT, selected=None):
+    def __init__(self, name=DEFAULT, selected=None, *, repo=None, commit=None):
         if not name.isidentifier() or not (RECIPES / name / "recipe.json").exists():
             raise SetupError("找不到评测配方")
         self.name = name
         self.folder = RECIPES / name
-        self.config = read(self.folder / "recipe.json")
+        self.protocol = read(self.folder / "recipe.json")
+        if commit is not None and repo is None:
+            raise SetupError("--commit 需要同时指定 --repo")
+        self.config = dict(
+            self.protocol, repo=repo if repo is not None else self.protocol["repo"]
+        )
+        build = checks.build(self)
+        if commit is not None and commit != build["commit"]:
+            raise SetupError(
+                "--commit 与所选 repo 的已验证构建不符，请使用配方锁定的完整提交"
+            )
+        self.config.update(
+            {
+                k: build[k]
+                for k in (
+                    "commit",
+                    "lite_defaults",
+                    "lite_settings",
+                    "compact_threshold",
+                )
+                if k in build
+            }
+        )
         self.inventory = read(self.folder / "inventory.json")
         order = self.config["order"]
         if len(set(order)) != len(order) or set(order) != set(
             self.inventory["datasets"]
         ):
             raise ValueError("invalid recipe")
+        if not set(self.protocol["image_inputs"]) <= set(order):
+            raise ValueError("invalid image input requirements")
         self.order = [n for n in order if not selected or n in selected]
         if not self.order or selected and set(selected) != set(self.order):
             raise SetupError("配方中没有指定的基准")

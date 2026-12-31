@@ -4,7 +4,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 from general_rollout.abra import abra
-from general_rollout.abra.audit import audit_wire, check_users, skipped_turns
+from general_rollout.abra.audit import audit_wire, check_users, runtime, skipped_turns
 from general_rollout.grading.judge import JudgeExhausted, TransportExhausted
 from general_rollout.paths import BASE
 
@@ -73,7 +73,10 @@ def resolve(root, s, meta, journal, unit, c, schedule):
     abra.require(
         rec["inputs"][cid]["files"] == meta["files"]
         and read(run / (cid + ".validated.json")) == proof
-        and all(rec[k] == c[k] for k in ("commit", "image", "owner"))
+        and all(
+            rec[k] == c[k]
+            for k in ("repo", "commit", "image", "owner", "tenant", "revision")
+        )
     )
     raw = (
         archive.packet(root, s, "answer") / identity["run"] / "archive.json"
@@ -104,18 +107,11 @@ def resolve(root, s, meta, journal, unit, c, schedule):
         tools = [
             x["name"] for x in read(inputs / spec["guest"]["custom_tools"]["file"])
         ]
+    entry, tools = runtime(c, spec, a, abra.entry(c, tools=abra.agentic(spec)), tools)
     abra.require(
         set(a["receipt"]["active_tools"]) == set(tools)
         and a["receipt"]["stop_reason"] == proof["stop"]
     )
-    entry = abra.entry(c, tools=abra.agentic(spec))
-    if abra.harness(c) == "abralite":
-        # Lite multi-turn profiles inherit the built-in limits. Apply the same
-        # defaults and runtime checks used by archive.validate before wire replay.
-        expected = c["lite_defaults"] | abra.lite_settings(c, abra.agentic(spec))
-        for key in ("contextWindow", "maxTokens"):
-            abra.require(a["receipt"]["runtime"][key] == expected[key])
-            entry[key] = expected[key]
     archive.supplement(root, s, proof, a)
     audit_wire(
         a["wire"],
@@ -220,7 +216,8 @@ def resolve(root, s, meta, journal, unit, c, schedule):
         )
     return dict(
         **returned,
-        **({"harness": c["harness"]} if "harness" in c else {}),
+        repo=c["repo"],
+        commit=c["commit"],
         **({"transport": transport} if transport else {}),
         sample_sha256=sha(encoded(vars(s))),
         case_sha256=sha(s.case.encode()),
@@ -252,6 +249,8 @@ def resolve(root, s, meta, journal, unit, c, schedule):
 
 def _pending_row(root, s, unit, c, review_detail, *, answer=None):
     return dict(
+        repo=c["repo"],
+        commit=c["commit"],
         sample_sha256=sha(encoded(vars(s))),
         case_sha256=sha(s.case.encode()),
         sample=s.index,

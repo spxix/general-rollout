@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from general_rollout.abra.service import GATEWAY_URL
 
+from . import abra
 from .abra import OFFLINE, VM, require
 
 
@@ -176,6 +177,49 @@ def skipped_turns(a):
         ):
             result.add(i)
     return result
+
+
+def runtime(c, spec, a, model, tools):
+    """Match the installed profile against the actual solve receipt and wire."""
+    lite = abra.harness(c) == "abralite"
+    receipt = a["receipt"]
+    compaction = receipt["compaction"]
+    for kind, data in a["wire"]:
+        if kind == "abra.request":
+            if lite:
+                require(data.get("harness") == "abralite")
+            else:
+                require(data.get("harness") in (None, "abranext"))
+    if not lite:
+        require(
+            compaction["enabled"] is True
+            and compaction["reserveTokens"] == 16384
+            and receipt.get("compact_threshold") == c.get("compact_threshold")
+        )
+        return model, tools
+    if spec.get("enable_subagent"):
+        tools = [*tools, "subagent", "subagent_wait", "subagent_get"]
+    agentic = abra.agentic(spec)
+    expected = abra.lite_limits(c, agentic)
+    opts = abra.lite_settings(c, agentic)
+    actual = receipt["runtime"]
+    for k in ("contextWindow", "maxTokens"):
+        require(actual[k] == expected[k])
+    require(
+        compaction["reserveTokens"] == expected["reserveTokens"]
+        and compaction["enabled"] is opts.get("compaction", True)
+    )
+    readable = not spec.get("guest") and bool({"bash", "read"}.intersection(tools))
+    writable = bool({"bash", "write"}.intersection(tools))
+    require(actual["memory"] is (readable and writable and opts.get("memory", True)))
+    require(actual["spill"] is (readable and opts.get("spill", True)))
+    if actual["memory"] or actual["spill"]:
+        require(
+            spec["execution_env"] == "dind" and receipt.get("context_verified") is True
+        )
+    return dict(
+        model, contextWindow=actual["contextWindow"], maxTokens=actual["maxTokens"]
+    ), tools
 
 
 def audit(a, spec, inputs, profile, entry, url, clear, allowed, resources=VM):

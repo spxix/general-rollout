@@ -3,9 +3,8 @@ from pathlib import Path
 from threading import BoundedSemaphore
 
 from general_rollout.benchmarks.material import checked, local
+from general_rollout.engine.batch import Batch
 from general_rollout.engine.files import read
-
-from .batch import Batch
 
 _math_workers = BoundedSemaphore(2)
 

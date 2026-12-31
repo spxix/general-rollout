@@ -19,7 +19,7 @@ from general_rollout.engine.errors import RolloutError
 from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.engine.quota import exhausted, payment_required
 
-from . import platform
+from . import analysis_host, platform
 
 OFFLINE = "http://127.0.0.1:1/v1"
 VM = dict(cpuMillis=4000, memoryMiB=12288)
@@ -56,6 +56,7 @@ def preflight(config):
     require(config.get("platform_url", platform.ENDPOINT) == platform.ENDPOINT)
     who = platform.identity()
     platform.match(who, config)
+    analysis_host.check(config)
     profile = cli("profile", "--json")
     require(profile["revision"] == config["revision"] and not profile.get("startupEnv"))
     return {k: dict.fromkeys(profile["agentConfig"][k]) for k in ("env", "secretEnv")}
@@ -79,11 +80,16 @@ LITE_SWITCHES = {
 
 
 def harness(c):
-    repo = c.get("harness", "abranext")
+    repo = c["repo"]
     require(repo in ("abranext", "abralite"))
     if repo == "abranext":
-        require("lite_settings" not in c)
+        require("lite_settings" not in c and "lite_defaults" not in c)
     return repo
+
+
+def recorded_repo(c):
+    """Sealed v2 records used the key harness before explicit repo selection."""
+    return c["repo"] if "repo" in c else c["harness"]
 
 
 def lite_settings(c, tools):
@@ -106,6 +112,21 @@ def lite_settings(c, tools):
                 and v > 0
             )
     return opts
+
+
+def lite_limits(c, tools):
+    base = c["lite_defaults"]
+    require(
+        set(base) == {"contextWindow", "maxTokens", "reserveTokens"}
+        and all(type(v) is int and v > 0 for v in base.values())
+    )
+    opts = lite_settings(c, tools)
+    limits = {k: opts.get(k, v) for k, v in base.items()}
+    require(
+        limits["reserveTokens"] < limits["contextWindow"]
+        and limits["maxTokens"] <= limits["contextWindow"]
+    )
+    return limits
 
 
 def target(c):
@@ -133,11 +154,11 @@ def entry(c, *, tools, native=None):
             if key in opts:
                 model[key] = opts[key]
     else:
-        single_window = c.get("single_turn_context_window", 400000)
+        single_window = c["single_turn_context_window"]
         require(
             type(single_window) is int and single_window in (400000, 1000000, 1048576)
         )
-        single = c.get("single_turn_max_tokens", 131072)
+        single = c["single_turn_max_tokens"]
         require(type(single) is int and single in (131072, 262144, single_window))
         window, cap = (320000, 65536) if tools else (single_window, single)
         model = dict(model, contextWindow=window, maxTokens=cap)
@@ -233,7 +254,7 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
         )
     (tools,) = modes
     lite = harness(c) == "abralite"
-    images = lite and any(
+    images = any(
         read(folder / "task_spec.json").get("images") for folder, _ in inputs.values()
     )
     if lite:
@@ -300,13 +321,12 @@ def reserve(root, c, kind, inputs, data):
     receipt = dict(
         run_id=rid,
         experiment=root.name,
-        **({"harness": harness(c)} if "harness" in c else {}),
         kind=kind,
         ids=list(inputs),
         inputs=inputs,
         prepared=now(),
         payload_sha256=sha(data),
-        **{k: c[k] for k in ("owner", "commit", "image", "revision")},
+        **{k: c[k] for k in ("owner", "tenant", "repo", "commit", "image", "revision")},
     )
     if kind == "answer":
         url = provider(c)["baseUrl"]
@@ -319,13 +339,21 @@ def reserve(root, c, kind, inputs, data):
 def authorize(data, c):
     """Attach only the selected native provider, at the in-memory transport boundary."""
     body = json.loads(data)
+    require(
+        body["repo"] == harness(c)
+        and body["commit"] == c["commit"]
+        and body.get("buildFlags") == target(c).get("buildFlags")
+    )
     selection = body.pop("_selection")
     require(selection["model"] == c["model"])
     native = provider(c)
     require(stamp(native) == c["route"])
     model = entry(c, tools=selection["tools"], native=native)
     if selection["images"]:
-        require("image" in model.setdefault("input", ["text", "image"]))
+        if harness(c) == "abralite":
+            model.setdefault("input", ["text", "image"])
+        if "input" in model:
+            require(isinstance(model["input"], list) and "image" in model["input"])
     wire = dict(native, models=[model])
     env = body["env"]
     env["ABRA_MODELS_JSON"] = json.dumps(
@@ -353,6 +381,12 @@ def send(root, receipt, data, quota):
     require(
         platform.session()["baseUrl"].rstrip("/")
         == c.get("platform_url", platform.ENDPOINT)
+    )
+    require(
+        all(
+            receipt[k] == c[k]
+            for k in ("repo", "commit", "image", "owner", "tenant", "revision")
+        )
     )
     if receipt["kind"] == "answer":
         if quota.paused():
@@ -409,7 +443,10 @@ def check_unaccepted(root, c, rid):
     require(
         receipt["run_id"] == rid
         and receipt["experiment"] == root.name
-        and all(receipt[k] == c[k] for k in ("owner", "commit", "image", "revision"))
+        and all(
+            receipt[k] == c[k]
+            for k in ("owner", "tenant", "repo", "commit", "image", "revision")
+        )
     )
     try:
         status = cli("status", rid, "--json")
@@ -432,7 +469,10 @@ def reconcile_absent(root, c, rid):
     require(
         receipt["run_id"] == rid
         and receipt["experiment"] == root.name
-        and all(receipt[k] == c[k] for k in ("owner", "commit", "image", "revision"))
+        and all(
+            receipt[k] == c[k]
+            for k in ("owner", "tenant", "repo", "commit", "image", "revision")
+        )
     )
     require(
         not (folder / "observed.json").exists()

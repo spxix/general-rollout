@@ -1,4 +1,4 @@
-"""Parse a complete session from the private batch directory."""
+"""Read a stationary AgenticFS attempt without exporting raw journals."""
 
 import base64
 import hashlib
@@ -436,7 +436,8 @@ def collect_attempt(c, signals):
             re.fullmatch("[A-Za-z0-9_][-A-Za-z0-9_.]*", name)
             and (output / name).resolve().parent == output
         )
-        owners[name] = c["owners"][name]
+        st = (output / name).stat()
+        owners[name] = [st.st_uid, st.st_gid]
         if name != rp.name and not c.get("skip_files"):
             files[name] = base64.b64encode(read(output / name)).decode()
     result = dict(execution=eid, layout=layout, receipt=r, files=files, owners=owners)
@@ -694,6 +695,15 @@ def collect_attempt(c, signals):
         result["tool_events"] = sum(e["type"].startswith("tool.") for e in events)
     except Exception as exc:
         result["trace_error"] = type(exc).__name__
-    if not c.get("read_answer"):
+    if c["spec"].get("mode") == "solve" and not c.get("read_answer"):
         result.pop("answer", None)
     return result
+
+
+if __name__ == "__main__":
+    import gzip
+    import sys
+
+    with gzip.GzipFile(fileobj=sys.stdout.buffer, mode="wb", compresslevel=3) as stream:
+        for request in json.load(sys.stdin):
+            stream.write(json.dumps(collect(request)).encode() + b"\n")

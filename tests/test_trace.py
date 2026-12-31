@@ -1,7 +1,10 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from general_rollout.abra import collect
 from general_rollout.engine import archive, recovery
@@ -105,6 +108,17 @@ class TraceValidation(unittest.TestCase):
                 ),
             )
 
+            def execute(code, payload, timeout):
+                return subprocess.check_output(
+                    [sys.executable, "-ISB", "-c", code],
+                    input=payload,
+                    timeout=timeout,
+                    cwd=root,
+                )
+
+            worker = patch.object(journal.analysis_host, "python", side_effect=execute)
+            runner = worker.start()
+            self.addCleanup(worker.stop)
             cache = root / "cache"
             rows = dict(journal.verify({0: source}, cache))
             self.assertEqual(rows[0]["delivery"], ["run.failed"])
@@ -120,6 +134,7 @@ class TraceValidation(unittest.TestCase):
                 },
             )
             self.assertEqual(dict(journal.verify({0: source}, cache)), rows)
+            runner.assert_called_once()
             self.assertTrue(recovery.verified_interruption(source))
             (root / "state/log.jsonl").write_text("{}")
             with self.assertRaises(ValueError):

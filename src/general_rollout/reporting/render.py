@@ -73,7 +73,7 @@ def delta(g):
 
 def message(r):
     lines = [
-        f"{r['model']} · {r['recipe']} · {len(r['order'])} 项",
+        f"{r['model']} · {r['recipe']} · {r['repo']}@{r['commit'][:12]} · {len(r['order'])} 项",
         f"已判 {r['scored']} / {r['planned']} 题，未决 {r['planned'] - r['scored']} 题",
     ]
     for n in r["order"]:
@@ -84,15 +84,20 @@ def message(r):
     return "\n".join(lines) + "\n"
 
 
+def baseline(r):
+    ref = r["baseline_target"]
+    return f"{r['baseline']}（{ref['repo']}@{ref['commit'][:12]}）"
+
+
 def analysis(r):
     lines = [
-        f"# {r['model']} · {r['recipe']}",
+        f"# {r['model']} · {r['recipe']} · {r['repo']}@{r['commit'][:12]}",
         "",
         f"共 {r['planned']} 题，已判 {r['scored']} 题。各项分开计分，未决项保留原分母并暂缓公布分数。",
         "",
     ]
     if "baseline" in r:
-        lines.extend([f"变化列以 {r['baseline']} 为基线，按百分制分值相减。", ""])
+        lines.extend([f"变化列以 {baseline(r)} 为基线，按百分制分值相减。", ""])
     lines += [
         "| 基准 | 能力分类 | 主指标 | 变化 | 已判 / 计划 | 补充指标 | 未决原因 |",
         "|---|---|---:|---:|---:|---|---|",
@@ -159,7 +164,7 @@ def page(r):
     date = (r.get("observed_at") or "")[:10]
     stamp = f" <time>{esc(date)} UTC</time>" if date else ""
     note = (
-        "对照批次为 " + esc(r["baseline"]) + "，变化按百分制分值计算。"
+        "对照批次为 " + esc(baseline(r)) + "，变化按百分制分值计算。"
         if comparison
         else ""
     )
@@ -175,4 +180,4 @@ def page(r):
     <thead><tr><th>基准</th><th>有效 / 计划</th><th>均值对比</th><th>均值</th><th>中位数</th><th>P95</th></tr></thead>
     <tbody>{"".join(lengths)}</tbody></table></div>
     <p>按 {esc(r["model"])} 逐轮返回的用量统计，{usage}。只计已判分作答，含思考和工具调用，不含工具返回与裁判。未纳入 {r["lengths"]["missing"]} 题。</p>
-    <footer>AbraNext · {esc(r["commit"][:12])}　 /　题单 · {esc(r["index_sha256"][:12])}</footer></main></html>"""
+    <footer>{esc(r["repo"])} · {esc(r["commit"][:12])}　 /　题单 · {esc(r["index_sha256"][:12])}</footer></main></html>"""

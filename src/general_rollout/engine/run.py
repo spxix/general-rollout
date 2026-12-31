@@ -25,7 +25,7 @@ def metrics(order):
 
 
 def signature(recipe):
-    return sha(encoded([recipe.config, recipe.inventory, checks.build(recipe)]))
+    return sha(encoded([recipe.protocol, recipe.inventory]))
 
 
 def config(recipe, model_id, slots):
@@ -39,13 +39,17 @@ def config(recipe, model_id, slots):
         k: p[k]
         for k in (
             "commit",
-            "harness",
+            "repo",
+            "lite_defaults",
+            "lite_settings",
+            "compact_threshold",
             "single_turn_context_window",
             "single_turn_max_tokens",
             "thinking_level",
             "sampling_params",
             "solve_timeout_sec",
         )
+        if k in p
     }
     c = dict(
         **profile,
@@ -53,7 +57,7 @@ def config(recipe, model_id, slots):
         recipe=recipe.name,
         protocol_sha256=signature(recipe),
         image=checks.build(recipe)["image"],
-        build_sha256=p["reuse_build_sha256"],
+        build_sha256=p["builds"][p["repo"]],
         route=checks.route(profile),
         slots=slots,
         verification_slots=limits["verification_slots"],
@@ -70,6 +74,7 @@ def config(recipe, model_id, slots):
         scoring=dict(require_complete=True),
         isolation_mode="sample",
         require_trajectory=True,
+        trajectory_storage="agenticfs",
         direct_dispatch=True,
         independent_tool_runs=True,
     )
@@ -128,14 +133,22 @@ def execute(root, request=None, offline=False):
                 raise SetupError("运行名已存在，请使用 resume")
             freeze(root / "request.json", dict(request, offline_data=offline))
         request = read(root / "request.json")
-        recipe = Recipe(request["recipe"], request["datasets"])
         if (root / "retirement.json").exists():
             raise SetupError("运行已核销，请使用 report")
+        recipe = Recipe(
+            request["recipe"],
+            request["datasets"],
+            repo=request["repo"],
+            commit=request["commit"],
+        )
         if not (root / "manifest.sha256").exists():
             initialize(root, recipe, request, request["offline_data"])
         c = read(root / "config.json")
         require(
-            signature(recipe) == c["protocol_sha256"] and c["slots"] == request["slots"]
+            signature(recipe) == c["protocol_sha256"]
+            and all(c[k] == request[k] for k in ("slots", "model", "repo", "commit"))
+            and c["build_sha256"] == recipe.config["builds"][c["repo"]]
+            and c["image"] == checks.build(recipe)["image"]
         )
         rows = ledger.manifest(root, BASE, archived=True)
         require(
@@ -147,6 +160,7 @@ def execute(root, request=None, offline=False):
         if not (root / "decisions.json").exists() and not ready_for_review(root, rows):
             # No version change may launch model calls against a frozen batch.
             ledger.manifest(root, BASE)
+            checks.validate_model(recipe, c)
             preflight = checks.online(
                 recipe,
                 c,
@@ -170,6 +184,7 @@ def execute(root, request=None, offline=False):
 def status(root):
     request = read(root / "request.json")
     state = read(root / "status.json") if (root / "status.json").exists() else {}
+    c = read(root / "config.json") if (root / "config.json").exists() else request
     fields = (
         "at",
         "planned",
@@ -188,9 +203,9 @@ def status(root):
     return dict(
         name=root.name,
         recipe=request["recipe"],
-        model=read(root / "config.json")["model"]
-        if (root / "config.json").exists()
-        else request["model"],
+        model=c["model"],
+        repo=abra.recorded_repo(c),
+        commit=c["commit"],
         prepared=(root / "manifest.sha256").exists(),
         certified=(root / "decisions.sha256").exists(),
         retired=(root / "retirement.json").exists(),
