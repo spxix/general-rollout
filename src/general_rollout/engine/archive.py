@@ -358,7 +358,7 @@ def validate(root, rec, item, proof):
         url,
         meta["clear"],
         tools,
-        abra.resources(c, s.dataset),
+        abra.dind(c, s.dataset) if meta["backend"] == "dind" else None,
     )
     if kind == "answer":
         record_answer(root, s, proof["identity"], proof, proof["stop"])

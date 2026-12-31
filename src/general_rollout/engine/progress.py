@@ -35,7 +35,12 @@ class Journal:
             if hold.name != s.dataset:
                 raise ValueError("invalid hold identity")
             path = root / "quarantine" / s.path / "incident.json"
-            if not path.exists():
+            if (
+                not path.exists()
+                and not (
+                    root / "recovery" / (sha(encoded(row)) + ".trigger.json")
+                ).exists()
+            ):
                 interrupted[path] = row
         for path in [*(root / "quarantine").glob("*/*/*/incident.json"), *interrupted]:
             record = interrupted.get(path) or read(path)
@@ -235,6 +240,7 @@ class Progress:
             for rid, r in recs.items()
             if not (root / "runs" / rid / "settled.json").exists()
         }
+        self.eligible = {}
         self.waiting = {b: {} for b in schedule["order"]}
         self.attempts = Counter()
         self.unfinished = {}
@@ -257,7 +263,10 @@ class Progress:
         self.journal.recover_scores(missing)
 
     def take(self, b, n):
-        return list(islice(self.waiting[b], min(n, len(self.waiting[b]))))
+        candidates = self.waiting[b]
+        if b in self.eligible:
+            candidates = (s for s in candidates if s in self.eligible[b])
+        return list(islice(candidates, min(n, len(self.waiting[b]))))
 
     def reserve(self, r, used):
         rid = r["run_id"]

@@ -282,7 +282,7 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}):
                 )
                 self.assertEqual(capacities(c), (n, v, n + v))
                 self.assertEqual(service, n + j)
-                with pools(c) as workers:
+                with pools(c) as (workers, _):
                     self.assertEqual(workers["judge"]._max_workers, j)
                 waves, ready = dispatch(
                     [("demo", list(range(n + 1)))],
@@ -296,7 +296,7 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}):
                 "simplex_gateway", GATEWAY_ID, 701, "--dataset", "apex_2025"
             )
             self.assertEqual((service, capacities(c)), (701, (701, 0, 701)))
-            with pools(c) as workers:
+            with pools(c) as (workers, _):
                 self.assertNotIn("judge", workers)
             c, service = plan(
                 "simplex_gateway",
@@ -597,6 +597,11 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}):
                             timeout_sec=10800,
                             mode="solve",
                             tools=["bash"] if tools else [],
+                            **(
+                                {"limits": c["dind"]["inner_container"]}
+                                if tools
+                                else {}
+                            ),
                         )
                     )
                 )

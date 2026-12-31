@@ -15,6 +15,13 @@ class Reports(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name) / "fixture"
+        # Rendering fixtures have no transport. Receipt accounting has its own tests.
+        audit = patch(
+            "general_rollout.engine.accounting.audit",
+            return_value={"answer": {"submitted": 1, "peak": 1, "open": 0}},
+        )
+        audit.start()
+        self.addCleanup(audit.stop)
 
     def seal(self, labels):
         root = self.root

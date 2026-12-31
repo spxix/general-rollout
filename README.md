@@ -90,6 +90,17 @@ uv run rollout setup --recipe general_eval_v2 --source "$SNAPSHOT" --offline-dat
 
 </details>
 
+## 调整运行中的并发
+
+在同一工作目录另开终端，按需调整一项或多项并发。
+
+```bash
+uv run rollout scale my-eval --slots 200
+uv run rollout scale my-eval --slots 400 --judge-slots 16 --verification-slots 16
+```
+
+未指定的并发保持不变。调度器在下一轮按新值补位，缩容时等待在途任务自然结束。`resume` 沿用最后一次调整。
+
 ## 恢复评测
 
 在原工作目录使用评测名称查看进度。若程序已退出，使用原代码版本和配置执行 `resume`，沿用已保存的评测参数。
@@ -103,7 +114,7 @@ uv run rollout resume my-eval
 
 ## 查看评测结果
 
-打开 `runs/my-eval/summary.html` 查看各基准得分和输出 token 统计。`report.json` 保存服务名、模型 ID 和汇总，`report-samples.json` 保存逐题明细。评测目录含受限材料，请妥善保管。
+打开 `runs/my-eval/summary.html` 查看各基准得分、作答并发峰值和输出 token 统计。`report.json` 保存服务名、模型 ID 和汇总，`report-samples.json` 保存逐题明细。评测目录含受限材料，请妥善保管。
 
 保留完整的评测目录即可离线重建报告。比较两次评测时，配方、协议、题序和材料须一致。
 

@@ -16,9 +16,9 @@ def matches(raw, build):
     image = json.loads(raw)
     labels = image["config"].get("Labels") or {}
     return (
-        labels.get("org.opencontainers.image.revision") == build["commit"]
-        and image["os"] + "/" + image["architecture"] == build["platform"]
-    )
+        "commit" not in build
+        or labels.get("org.opencontainers.image.revision") == build["commit"]
+    ) and image["os"] + "/" + image["architecture"] == build["platform"]
 
 
 def inspect(ref, binary, env, build=None):

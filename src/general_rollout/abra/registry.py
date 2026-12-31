@@ -7,10 +7,12 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
+import uuid
 from pathlib import Path
 
 from general_rollout import config
-from general_rollout.engine.files import encoded, sha
+from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.paths import SetupError
 
 REGISTRY = "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com"
@@ -50,40 +52,134 @@ def connect():
             read_timeout=30000,
         )
     )
-    return client, models, instance
+    return ACR(client, models, instance)
 
 
-def tags(api, repo):
-    client, models, instance = api
-    namespace, name = repo.split("/")
-    info = client.get_repository(
-        models.GetRepositoryRequest(
-            instance_id=instance, repo_namespace_name=namespace, repo_name=name
-        )
-    ).body
-    if info.code != "success" or not info.repo_id:
-        raise SetupError("目标仓库不可用，请检查名称和读取权限")
-    page = 1
-    result = {}
-    while True:
-        current = client.list_repo_tag(
-            models.ListRepoTagRequest(
-                instance_id=instance, repo_id=info.repo_id, page_no=page, page_size=100
-            )
-        ).body
-        if current.code != "success" or current.page_no != page:
-            raise SetupError("无法读取镜像分页")
-        for item in current.images or []:
-            if item.tag in result:
-                raise SetupError("镜像标签在翻页时发生变化，请重试")
-            result[item.tag] = (
-                "sha256:" + item.digest if item.status == "NORMAL" else None
-            )
-        if len(result) == current.total_count:
-            return result
-        if not current.images or len(result) > current.total_count:
-            raise SetupError("镜像清单不完整")
-        page += 1
+def digest(value):
+    pin = "sha256:" + (value or "").removeprefix("sha256:")
+    if not re.fullmatch(DIGEST, pin):
+        raise SetupError("ACR 返回了无效摘要")
+    return pin
+
+
+class ACR:
+    """Management plane. Only idempotent reads may be retried automatically."""
+
+    def __init__(self, client, models, instance):
+        self.client, self.models, self.instance = client, models, instance
+
+    def call(self, action, **kwargs):
+        name = "".join(w.title() for w in action.split("_")) + "Request"
+        req = getattr(self.models, name)(instance_id=self.instance, **kwargs)
+        for attempt in range(3):
+            try:
+                res = getattr(self.client, action)(req).body
+                break
+            except Exception as exc:
+                kind = type(exc).__name__
+                if (
+                    attempt < 2
+                    and action.startswith(("list_", "get_"))
+                    and kind
+                    in ("UnretryableException", "ThrottlingException", "TimeoutError")
+                ):
+                    time.sleep((8 if kind == "ThrottlingException" else 1) * 2**attempt)
+                    continue
+                raise SetupError(f"ACR {action} 未确认（{kind}）") from None
+        if action == "get_repository" and res.code == "REPO_NOT_EXIST":
+            return None
+        if res.code != "success" or getattr(res, "is_success", True) is False:
+            raise SetupError(f"ACR {action} 未成功")
+        return res
+
+    def pages(self, action, field, identity, **kwargs):
+        # A moving tag list can shift page boundaries. Discard partial snapshots.
+        for attempt in range(3):
+            if attempt:
+                time.sleep(attempt)
+            result = {}
+            total = None
+            page = 1
+            while True:
+                part = self.call(action, page_no=page, page_size=100, **kwargs)
+                if total is None:
+                    total = int(part.total_count)
+                rows = getattr(part, field) or []
+                found = {getattr(r, identity): r for r in rows}
+                if (
+                    int(part.page_no) != page
+                    or int(part.total_count) != total
+                    or len(found) != len(rows)
+                    or result.keys() & found.keys()
+                    or not all(found)
+                ):
+                    break
+                result.update(found)
+                if len(result) == total:
+                    return result
+                if not rows or len(result) > total:
+                    break
+                page += 1
+        raise SetupError(f"ACR {action} 分页重复或不完整")
+
+    def repository(self, repo):
+        if not re.fullmatch(REPO, repo):
+            raise SetupError("ACR 仓库名称不合法")
+        ns, name = repo.split("/")
+        info = self.call("get_repository", repo_namespace_name=ns, repo_name=name)
+        if info and (
+            info.repo_type != "PRIVATE"
+            or not info.repo_id
+            or info.repo_name != name
+            or info.repo_namespace_name != ns
+        ):
+            raise SetupError("ACR 私有仓库身份不符")
+        return info
+
+    def tags(self, rid):
+        rows = self.pages("list_repo_tag", "images", "tag", repo_id=rid)
+        return {
+            k: digest(v.digest) if v.status == "NORMAL" else None
+            for k, v in rows.items()
+        }
+
+    def ensure(self, repo, folder, *, immutable):
+        """Create only an absent private repository and pin its identity."""
+        ns, name = repo.split("/")
+        intent = folder / "creating.json"
+        proof = folder / "repository.json"
+        existing = self.repository(repo)
+        if not proof.exists():
+            if intent.exists():
+                raise SetupError("建仓回执不完整，请先核对仓库归属")
+            if existing:
+                if not immutable:
+                    raise SetupError("不能接管已有中转仓")
+                rid = existing.repo_id
+            else:
+                uid = str(uuid.uuid4())
+                freeze(
+                    intent, dict(repo=repo, uuid=uid, immutable=immutable, absent=True)
+                )
+                result = self.call(
+                    "create_repository",
+                    repo_namespace_name=ns,
+                    repo_name=name,
+                    repo_type="PRIVATE",
+                    summary="General evaluation images " + uid,
+                    tag_immutability=immutable,
+                )
+                rid = result.repo_id
+            freeze(proof, dict(repo=repo, id=rid, immutable=immutable))
+        record = read(proof)
+        current = self.repository(repo)
+        if (
+            not current
+            or current.tag_immutability is not immutable
+            or record != dict(repo=repo, id=current.repo_id, immutable=immutable)
+        ):
+            raise SetupError("ACR 仓库身份或标签不可变策略已变化")
+        return current.repo_id
 
 
 def verify(refs, build):
@@ -147,7 +243,7 @@ def skopeo(*args, auth=None, copy=False, source=False, build=None):
         from .registry_worker import matches
 
         if not matches(proc.stdout, build):
-            raise SetupError("Harness 镜像的源码版本或平台不符")
+            raise SetupError("镜像的源码版本或平台不符")
         return
     if source:
         variants = json.loads(proc.stdout).get("manifests")
@@ -165,15 +261,8 @@ def skopeo(*args, auth=None, copy=False, source=False, build=None):
 
 
 def token(api):
-    client, models, instance = api
-    result = client.get_authorization_token(
-        models.GetAuthorizationTokenRequest(instance_id=instance)
-    ).body
-    if (
-        result.code != "success"
-        or not result.temp_username
-        or not result.authorization_token
-    ):
+    result = api.call("get_authorization_token")
+    if not result.temp_username or not result.authorization_token:
         raise SetupError("ACR 临时授权不可用")
     return result.temp_username, result.authorization_token
 
@@ -188,32 +277,3 @@ def inspect(refs, build):
         if skopeo(ref, auth=auth) != split(ref)[1]:
             raise SetupError("原始镜像清单摘要不符")
     skopeo(build["image"], auth=auth, build=build)
-
-
-def sync(source, target):
-    repo, digest = split(target)
-    if not re.fullmatch(
-        r"[a-zA-Z0-9.-]+(?::\d+)?/[a-z0-9_./-]+(?::[a-zA-Z0-9_.-]+|@" + DIGEST + ")",
-        source,
-    ):
-        raise SetupError("请指定来源镜像的仓库、路径和标签或摘要")
-    if skopeo(source, source=True) != digest:
-        raise SetupError("来源清单与目标版本锁不一致")
-    api = connect()
-    available = tags(api, repo)
-    tag = digest.replace(":", "-")
-    if tag in available and available[tag] != digest:
-        raise SetupError("目标标签已被占用")
-    auth = token(api)
-    copied = digest not in available.values()
-    if copied:
-        origin = source.split("@")[0] if "@" in source else source.rsplit(":", 1)[0]
-        skopeo(
-            origin + "@" + digest,
-            REGISTRY + "/" + repo + ":" + tag,
-            auth=auth,
-            copy=True,
-        )
-    if skopeo(target, auth=auth) != digest:
-        raise SetupError("目标原始清单摘要不符")
-    return copied

@@ -143,36 +143,99 @@ def counts(records):
     )
 
 
+def pull_failure(a, files, proof, item, spec):
+    """Lite may fail while pulling DinD, before a guest or any model request exists."""
+    r = a["receipt"]
+    start, end = r.get("pull_started_ms"), r.get("answer_finished_ms")
+    if not (
+        item["state"] == proof["platform"] == "failed"
+        and spec.get("execution_env") == r.get("execution_env") == "dind"
+        and r.get("kill_ok") is True
+        and r.get("status") == "finished"
+        and r.get("stop_reason") == proof["stop"] == "unknown"
+        and type(start) is int
+        and type(end) is int
+        and end - start >= 600_000
+        and not any(
+            r.get(k)
+            for k in (
+                "pull_finished_ms",
+                "network",
+                "started_ms",
+                "budget_exhausted",
+                "step_limit_reached",
+                "required_artifact",
+                "archive_verified",
+            )
+        )
+        and all(
+            r.get(k) and r[k] == spec.get(k)
+            for k in ("image", "instance_id", "prompt_sha256")
+        )
+        and r.get("system_prompt_sha256") == spec.get("system_prompt_sha256")
+        and proof["usage"].get("calls") == 0
+        and not files
+        and not proof["files"]
+        and not a["answer"]
+        and not any(
+            a[k]
+            for k in (
+                "ready_matches",
+                "ready_conflict",
+                "wire",
+                "stops",
+                "assistants",
+                "http_attempts",
+                "calls",
+            )
+        )
+    ):
+        return None
+    return "image_pull_timeout"
+
+
 def classify(root, s, rec, meta, attempt):
     folder = root / "runs" / rec["run_id"]
     answer = root / s.path / "answer.json"
     incident = root / "quarantine" / s.path / "incident.json"
-    if (
-        not answer.exists()
-        or not incident.exists()
-        or not (folder / "settled.json").exists()
-    ):
+    if not incident.exists() or not (folder / "settled.json").exists():
         return None
     problem = read(incident)
-    if problem["incident"]["stage"] != "grade" or problem["incident"].get(
-        "verifier_failure"
-    ):
+    stage = problem["incident"]["stage"]
+    if stage not in ("grade", "audit") or problem["incident"].get("verifier_failure"):
         return None
-    doc = read(answer)
-    proof = doc["artifacts"]
-    if proof["stop"] != "error" or proof["platform"] != "failed":
-        return None
-    ident = doc["identity"]
-    require(
-        problem["sample"] == doc["sample"] == vars(s)
-        and ident == proof["identity"]
-        and doc["termination"] == "error"
-    )
-    require(ident["run"] == rec["run_id"] and rec["kind"] == "answer")
     (cid,) = [cid for cid, r in rec["inputs"].items() if r["sample"] == vars(s)]
+    validated = folder / (cid + ".validated.json")
+    if stage == "audit":
+        if answer.exists() or validated.exists() or meta["backend"] != "dind":
+            return None
+        require(
+            problem["incident"]["key"]
+            == ["audit", rec["run_id"] + "/" + cid, s.dataset]
+        )
+        answer = folder / (cid + ".archive.json")
+        proof = read(answer)
+        if proof["stop"] != "unknown" or proof["platform"] != "failed":
+            return None
+    else:
+        if not answer.exists():
+            return None
+        doc = read(answer)
+        proof = doc["artifacts"]
+        if proof["stop"] != "error" or proof["platform"] != "failed":
+            return None
+        require(
+            doc["sample"] == vars(s)
+            and doc["identity"] == proof["identity"]
+            and doc["termination"] == "error"
+            and read(validated) == proof
+        )
+    ident = proof["identity"]
+    require(ident["run"] == rec["run_id"] and rec["kind"] == "answer")
+    require(problem["sample"] == vars(s))
     require(
         rec["inputs"][cid]["files"] == meta["files"]
-        and read(folder / (cid + ".validated.json")) == proof
+        and rec["inputs"][cid]["backend"] == meta["backend"]
     )
     if any(
         (root / s.path / p).exists()
@@ -192,7 +255,12 @@ def classify(root, s, rec, meta, attempt):
     (item,) = [x for x in state["cases"] if x["id"] == cid]
     require(item["sessionId"] == ident["session"] and item["taskId"] == ident["task"])
     a, files = grade.original(root, s, proof, "answer")
-    why = cause(a, files, item)
+    if stage == "audit":
+        spec = archive.inputs(root, s, "answer") / "task_spec.json"
+        require(digest(spec) == meta["files"]["task_spec.json"])
+        why = pull_failure(a, files, proof, item, read(spec))
+    else:
+        why = cause(a, files, item)
     if not why:
         return None
     return dict(
@@ -216,6 +284,7 @@ def classify(root, s, rec, meta, attempt):
 def commit(root, plan):
     """The controller lock excludes submitting, certifying and concurrent recovery."""
     row = read(plan)
+    require(plan.stem == sha(encoded(row)) and row["failure"] != "image_pull_timeout")
     s = ledger.Sample(**row["sample"])
     rid, cid = row["run"], row["id"]
     folder = root / "runs" / rid
@@ -264,7 +333,9 @@ def commit(root, plan):
     }
     hold = root / "answer-holds" / s.dataset
     if hold.exists() and read(hold)["sample"] == vars(s):
-        keep[hold] = (folder / (cid + ".hold.json"), digest(hold))
+        # A trigger may contain unrelated failures. Preserve the pause until
+        # all its members have been independently accounted for.
+        freeze(root / "recovery" / (digest(hold) + ".trigger.json"), row)
     for path in (root / "incidents").glob("*.json"):
         if read(path).get("key") == ["grade", str(s.path)]:
             keep[path] = (folder / (cid + ".incidents") / path.name, digest(path))
@@ -287,6 +358,142 @@ def pending(root):
         commit(root, plan)
 
 
+def isolated_trigger(root, s, rec, cid):
+    """Classify a trigger without releasing it or changing its run ownership."""
+    folder = root / "runs" / rec["run_id"]
+    incident = root / "quarantine" / s.path / "incident.json"
+    answer = root / s.path / "answer.json"
+    if not incident.exists() or not answer.exists():
+        return None
+    row = read(incident)
+    doc = read(answer)
+    proof = doc["artifacts"]
+    ident = doc["identity"]
+    if not (
+        row["incident"]["stage"] == "grade"
+        and row["sample"] == doc["sample"] == vars(s)
+        and ident == proof["identity"]
+        and ident["run"] == rec["run_id"]
+        and proof["stop"] == doc["termination"]
+        and proof == read(folder / (cid + ".validated.json"))
+        and not (answer.parent / "score.json").exists()
+    ):
+        return None
+    if row["incident"].get("error") in (
+        "JudgeExhausted",
+        "TransportExhausted",
+    ) and proof["stop"] in (
+        "stop",
+        "end_turn",
+    ):
+        kind = (
+            "judge_format"
+            if row["incident"]["error"] == "JudgeExhausted"
+            else "judge_transport"
+        )
+    elif (
+        proof["stop"] == "error"
+        and proof["platform"] == "failed"
+        and not (folder / "settled.json").exists()
+    ):
+        (item,) = [x for x in read(folder / "observed.json")["cases"] if x["id"] == cid]
+        if not (
+            item.get("finished")
+            and item["sessionId"] == ident["session"]
+            and item["taskId"] == ident["task"]
+        ):
+            return None
+        a, files = grade.original(root, s, proof, "answer")
+        kind = cause(a, files, item)
+        if not kind:
+            return None
+    else:
+        return None
+    return dict(
+        issue=kind, run=ident["run"], incident=digest(incident), answer=digest(answer)
+    )
+
+
+def resume_verified_retries(root, waiting, used, records, attempts):
+    """Only restore proven retries after every trigger has an independent explanation."""
+    eligible = {}
+    for hold in (root / "answer-holds").glob("*"):
+        queue = {s for s in waiting[hold.name] if 0 < attempts[s] < MAX_ATTEMPTS}
+        if not queue:
+            continue
+        # A manual release, a fresh question or an unknown trigger stays held.
+        proven = {}
+        for rid, rec in records.items():
+            if rec["kind"] != "answer":
+                continue
+            for cid, meta in rec["inputs"].items():
+                s = ledger.Sample(**meta["sample"])
+                if s not in queue:
+                    continue
+                path = root / "runs" / rid / (cid + ".released.json")
+                if path.exists():
+                    info = read(path)
+                    if (
+                        info.get("attempt") == attempts[s]
+                        and info.get("sample") == vars(s)
+                        and info.get("infra_confirmed") is True
+                        and info.get("no_valid_answer") is True
+                        and info["sha256"]
+                        == digest(path.with_name(cid + ".infra.json"))
+                    ):
+                        proven[s] = info["sha256"]
+        if proven.keys() != queue:
+            continue
+        trigger = read(hold)["trigger"]
+        evidence, other = [], []
+        for item in trigger["isolated"]:
+            s = ledger.Sample(**item)
+            rid = used.get(("answer", s))
+            if s.dataset != hold.name:
+                break
+            if not rid and s in proven:
+                other.append(dict(released=proven[s]))
+                continue
+            if not rid:
+                break
+            (cid,) = [
+                k for k, v in records[rid]["inputs"].items() if v["sample"] == item
+            ]
+            path = root / "runs" / rid / (cid + ".exhausted.json")
+            if attempts[s] != MAX_ATTEMPTS or not path.exists():
+                try:
+                    detail = isolated_trigger(root, s, records[rid], cid)
+                except (OSError, RuntimeError, ValueError, KeyError, IndexError):
+                    detail = None
+                if not detail:
+                    break
+                other.append(detail)
+                continue
+            incident = root / "quarantine" / s.path / "incident.json"
+            proof = read(path)
+            require(
+                proof["sample"] == item
+                and proof["run"] == rid
+                and proof["attempt"] == MAX_ATTEMPTS
+                and proof["infra_confirmed"]
+                and proof["incident"] == digest(incident)
+                and proof["answer"] == digest(root / s.path / "answer.json")
+            )
+            evidence.append(digest(path))
+        else:
+            require(len(evidence) + len(other) >= trigger["threshold"] > 0)
+            if queue != waiting[hold.name].keys():
+                # Allow only confirmed retries through this sample-level hold.
+                eligible[hold.name] = queue
+                continue
+            freeze(
+                root / "recovery" / (digest(hold) + ".hold.json"),
+                dict(hold=read(hold), exhausted=evidence, verified=other),
+            )
+            hold.unlink()
+    return eligible
+
+
 def recover(root, rows, records, used, progress, checked, config):
     """Check each terminal failure once. Reuse the ordinary pending queue and capacity."""
     released = []
@@ -297,9 +504,6 @@ def recover(root, rows, records, used, progress, checked, config):
             continue
         if attempts is None:
             attempts = counts(records)
-        if attempts[s] >= MAX_ATTEMPTS:
-            checked.add((s, rid))
-            continue
         try:
             row = classify(root, s, records[rid], rows[s], attempts[s])
         except (OSError, RuntimeError, ValueError, KeyError, IndexError) as exc:
@@ -314,6 +518,14 @@ def recover(root, rows, records, used, progress, checked, config):
             continue
         checked.add((s, rid))
         if row is None:
+            continue
+        require(0 < attempts[s] <= MAX_ATTEMPTS)
+        if row["failure"] == "image_pull_timeout":
+            # Preserve diagnostic evidence only. A pull timeout never releases an answer.
+            freeze(root / "runs" / rid / (row["id"] + ".pull-timeout.json"), row)
+            continue
+        if attempts[s] == MAX_ATTEMPTS:
+            freeze(root / "runs" / rid / (row["id"] + ".exhausted.json"), row)
             continue
         plan = root / "recovery" / (sha(encoded(row)) + ".pending")
         freeze(plan, row)
@@ -332,6 +544,10 @@ def recover(root, rows, records, used, progress, checked, config):
         )
         progress.journal = journal
         progress.scores = journal.scores
-        progress.count = journal.count
         progress.quarantine = journal.quarantine
+    progress.eligible = {}
+    if any((root / "answer-holds").glob("*")):
+        progress.eligible = resume_verified_retries(
+            root, progress.waiting, used, records, attempts or counts(records)
+        )
     return released

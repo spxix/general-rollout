@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from general_rollout.abra import checks, registry
-from general_rollout.data.recipe import Recipe
 from general_rollout.engine.files import sha
 from general_rollout.paths import EXAMPLE, SetupError
 
@@ -237,37 +236,11 @@ class Setup(unittest.TestCase):
                     with self.assertRaisesRegex(SetupError, "构建凭证"):
                         cli.perform(args)
 
-    def test_registry_does_not_send_auth_to_source(self):
-        with (
-            patch.object(registry, "connect") as connect,
-            patch.object(registry, "skopeo") as tool,
-            patch.object(registry, "token", return_value=("user", "key")),
-            patch.object(registry, "tags", return_value={}) as tags,
-        ):
+    def test_non_recipe_registry_rejected_before_auth(self):
+        with patch.object(registry, "connect") as connect:
             with self.assertRaises(SetupError):
                 registry.verify(["example.invalid/repo@sha256:" + "a" * 64], {})
             connect.assert_not_called()
-            (target,) = checks.images(
-                Recipe("general_eval_v2", selected=["apex_2025"], repo="abralite")
-            )
-            _, digest = registry.split(target)
-            source = "source.example/repo/image:release"
-            tool.return_value = "wrong"
-            with self.assertRaises(SetupError):
-                registry.sync(source, target)
-            connect.assert_not_called()
-            tool.reset_mock()
-            tool.return_value = digest
-            self.assertTrue(registry.sync(source, target))
-            probe, copy, verify = tool.call_args_list
-            self.assertEqual(probe.kwargs, {"source": True})
-            self.assertTrue(copy.kwargs["copy"])
-            self.assertTrue(copy.args[0].endswith("@" + digest))
-            self.assertEqual(verify.args, (target,))
-            tags.return_value = {"present": digest}
-            tool.reset_mock()
-            self.assertFalse(registry.sync(source, target))
-            self.assertFalse(any(c.kwargs.get("copy") for c in tool.call_args_list))
 
     def test_raw_digest_and_protected_auth(self):
         ref = registry.REGISTRY + "/a/b@sha256:" + sha(b"{}")

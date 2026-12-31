@@ -22,7 +22,6 @@ from general_rollout.engine.quota import exhausted, payment_required
 from . import platform
 
 OFFLINE = "http://127.0.0.1:1/v1"
-VM = dict(cpuMillis=4000, memoryMiB=12288)
 RESOURCE_LIMITS = {
     "cpuMillis": (250, 16000),
     "memoryMiB": (256, 65536),
@@ -190,39 +189,59 @@ def entry(c, *, tools, native=None):
     return model
 
 
-def _check_resources(spec):
-    # CPU and memory remain a pair. Disk can be set independently.
-    if not isinstance(spec, dict) or spec.keys() not in (
-        VM.keys(),
-        {"ephemeralStorageGiB"},
-        RESOURCE_LIMITS.keys(),
-    ):
-        raise RolloutError("invalid_config", "preflight", field="resources")
-    for key, value in spec.items():
-        low, high = RESOURCE_LIMITS[key]
-        if type(value) is not int or not low <= value <= high:
-            raise RolloutError("invalid_config", "preflight", field="resources")
+def dind(c, dataset):
+    """Resolve complete native settings, without modifying the shared recipe."""
+    plan = c["dind"]
+    override = plan.get("overrides", {}).get(dataset, {})
+    return {
+        key: plan[key] | override.get(key, {})
+        for key in ("outer_sandbox", "inner_container")
+    }
 
 
-def resource_options(c):
-    """Validate the whole configuration before reserving work."""
-    by_dataset = c.get("resources_by_dataset", {})
-    if not isinstance(by_dataset, dict):
-        raise RolloutError("invalid_config", "preflight", field="resources")
-    _check_resources(c.get("resources", VM))
-    for spec in by_dataset.values():
-        _check_resources(spec)
-    return {k: c[k] for k in ("resources", "resources_by_dataset") if k in c}
+def validate_dind(plan, datasets):
+    def check(valid):
+        if not valid:
+            raise RolloutError("invalid_config", "preflight", field="dind")
 
-
-def resources(c, dataset):
-    options = resource_options(c)
-    # Highest priority first preserves the serialized key order of old requests.
-    vm = dict(options.get("resources_by_dataset", {}).get(dataset, {}))
-    for source in (options.get("resources", {}), VM):
-        for key, value in source.items():
-            vm.setdefault(key, value)
-    return vm
+    sections = {
+        "outer_sandbox": set(RESOURCE_LIMITS),
+        "inner_container": {"cpu", "memory_mib"},
+    }
+    check(
+        isinstance(plan, dict)
+        and sections.keys() <= plan.keys() <= sections.keys() | {"overrides"}
+    )
+    overrides = plan.get("overrides", {})
+    check(isinstance(overrides, dict) and overrides.keys() <= datasets)
+    for part in [plan, *overrides.values()]:
+        check(
+            isinstance(part, dict)
+            and part
+            and (part is plan or part.keys() <= sections.keys())
+        )
+        for key, names in sections.items():
+            if key not in part:
+                continue
+            spec = part[key]
+            check(
+                isinstance(spec, dict)
+                and spec
+                and spec.keys() <= names
+                and (part is not plan or spec.keys() == names)
+            )
+            for name, value in spec.items():
+                check(type(value) is int and value > 0)
+                if key == "outer_sandbox":
+                    low, high = RESOURCE_LIMITS[name]
+                    check(low <= value <= high)
+    for name in (None, *overrides):
+        config = dind({"dind": plan}, name)
+        outer, inner = config["outer_sandbox"], config["inner_container"]
+        check(
+            inner["cpu"] * 1000 <= outer["cpuMillis"]
+            and inner["memory_mib"] <= outer["memoryMiB"]
+        )
 
 
 def payload(c, clear, dataset, backend, inputs, verify=False):
@@ -232,6 +251,7 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
         and all(v is None for m in clear.values() for v in m.values())
     )
     require(inputs and (not verify or backend == "dind"))
+    sandbox = dind(c, dataset) if backend == "dind" else None
     cases = []
     modes = set()
     durations = []
@@ -251,6 +271,8 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
             spec["execution_env"] == backend
             and spec["mode"] == ("verify" if verify else "solve")
         )
+        if sandbox:
+            require(spec["limits"] == sandbox["inner_container"])
         modes.add(agentic(spec))
         durations.append(
             spec["timeout_sec"] + spec.get("post_verify", {}).get("timeout_sec", 0)
@@ -292,7 +314,7 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
             env["ABRA_GENERAL_RESERVE_TOKENS"] = str(opts["reserveTokens"])
     config = dict(agentConfig=clear)
     if backend == "dind":
-        config.update(dind=True, resources=resources(c, dataset))
+        config.update(dind=True, resources=sandbox["outer_sandbox"])
     else:
         require(backend == "local")
     timeout = max(2400 if verify else 0, max(durations) + 1200)

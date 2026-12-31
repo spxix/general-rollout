@@ -10,7 +10,7 @@ from general_rollout.data.fetch import Fetch
 from general_rollout.data.recipe import Recipe
 from general_rollout.paths import BASE, RUNS, SetupError, secure
 
-from . import controller, decisions, ledger, prepare, reconcile
+from . import allocation, controller, decisions, ledger, prepare, reconcile
 from .files import encoded, freeze, read, sha, write
 
 
@@ -65,6 +65,7 @@ def config(recipe, request):
             "lite_defaults",
             "lite_settings",
             "tool_limits",
+            "dind",
             "single_turn_context_window",
             "single_turn_max_tokens",
             "thinking_level",
@@ -206,7 +207,7 @@ def execute(root, request=None, recipe=None):
                 )
             preflight = checks.online(
                 recipe,
-                c,
+                c | allocation.current(root, c),
                 controller.receipts(root),
             )
             write(root / "preflight.json", encoded(preflight), replace=True)
@@ -242,6 +243,7 @@ def status(root):
         "free",
         "dispatchable",
         "reserved_by_dataset",
+        "applied_capacity",
     )
     return dict(
         name=root.name,
@@ -250,6 +252,11 @@ def status(root):
         model=c["model"],
         repo=abra.recorded_repo(c),
         commit=c["commit"],
+        **(
+            {"target_capacity": allocation.current(root, c)}
+            if (root / "scaling").exists()
+            else {}
+        ),
         prepared=(root / "manifest.sha256").exists(),
         certified=(root / "decisions.sha256").exists(),
         retired=(root / "retirement.json").exists(),

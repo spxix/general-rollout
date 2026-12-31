@@ -3,7 +3,7 @@
 import json
 from importlib import import_module
 
-from general_rollout.abra import checks
+from general_rollout.abra import abra, checks
 from general_rollout.benchmarks import adapter, benchmark_id, describe, directory
 from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.engine.ledger import Sample, locked
@@ -48,6 +48,19 @@ class Recipe:
             raise ValueError("invalid recipe")
         if not set(self.protocol["image_inputs"]) <= set(order):
             raise ValueError("invalid image input requirements")
+        if any(
+            k in self.protocol
+            for k in (
+                "resources",
+                "resources_by_dataset",
+                "limits",
+                "limits_by_dataset",
+            )
+        ):
+            raise SetupError("沙盒资源只能在配方 dind 中声明")
+        tools = {n for n in order if adapter(n)[2] == "dind"}
+        if tools or "dind" in self.config:
+            abra.validate_dind(self.config.get("dind"), tools)
         self.order = [n for n in order if not selected or n in selected]
         if not self.order or selected and set(selected) != set(self.order):
             raise SetupError("配方中没有指定的基准")

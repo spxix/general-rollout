@@ -49,21 +49,27 @@ def build(recipe):
     return b
 
 
-def images(recipe):
-    refs = {build(recipe)["image"]}
+def tool_images(recipe):
+    """Keep all source bindings until the synchronization queue groups by digest."""
     for name in recipe.order:
         mod, lock, backend = adapter(name)
         if backend != "dind":
             continue
-        pins = (
-            [mod.image(lock, cid) for cid in lock["cases"]]
-            if hasattr(mod, "image")
-            else [lock["image"]]
-        )
-        for image in pins:
-            require(re.fullmatch(r"sha256:[0-9a-f]{64}", image["digest"]))
-            refs.add(f"{REGISTRY}/{image['repo']}@{image['digest']}")
-    return sorted(refs)
+        if hasattr(mod, "image"):
+            pins = (
+                (mod.image(lock, cid), row.get("source"))
+                for cid, row in lock["cases"].items()
+            )
+        else:
+            pins = [(lock["image"], lock["image"].get("source"))]
+        for image, source in pins:
+            ref = f"{REGISTRY}/{image['repo']}@{image['digest']}"
+            registry.split(ref)
+            yield source, ref
+
+
+def images(recipe):
+    return sorted({build(recipe)["image"], *(ref for _, ref in tool_images(recipe))})
 
 
 def route(c):

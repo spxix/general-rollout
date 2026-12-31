@@ -116,6 +116,13 @@ def generate(root, baseline=None):
     final = decisions.effective(root, rows)
     if final is None:
         raise SetupError("复核完成后才能生成报告")
+    from general_rollout.engine import accounting
+
+    verified = accounting.audit(root, rows, final)
+    if (root / "accounting.sha256").is_file() and sha(encoded(verified)) != read(
+        root / "accounting.sha256"
+    ):
+        raise SetupError("提交与重试记录在复核后发生变化")
     c = read(root / "config.json")
     schedule = read(root / "schedule.json")
     order = schedule["order"]
@@ -166,6 +173,7 @@ def generate(root, baseline=None):
         scored=sum(g["scored"] for g in groups.values()),
         groups=groups,
         capacity=timing.timeline(root),
+        accounting=verified,
         lengths=lengths([x["output_tokens"] for x in samples]),
     )
     if "judge" in schedule:

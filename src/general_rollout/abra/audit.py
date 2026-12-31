@@ -6,7 +6,7 @@ from functools import lru_cache
 from general_rollout.abra.service import is_gateway
 
 from . import abra
-from .abra import OFFLINE, VM, require
+from .abra import OFFLINE, require
 
 
 def fingerprint(value):
@@ -145,15 +145,10 @@ def check_users(a, spec):
 
 
 def resources_ok(actual, expected):
-    if not isinstance(actual, dict) or not all(
-        type(actual.get(k)) is int and actual[k] == v for k, v in expected.items()
-    ):
-        return False
-    extra = actual.keys() - expected.keys()
-    return not extra or (
-        extra == {"ephemeralStorageGiB"}
-        and type(actual["ephemeralStorageGiB"]) is int
-        and actual["ephemeralStorageGiB"] > 0
+    return (
+        isinstance(actual, dict)
+        and actual == expected
+        and all(type(v) is int for v in actual.values())
     )
 
 
@@ -221,7 +216,7 @@ def runtime(c, spec, a, model, tools):
     ), tools
 
 
-def audit(a, spec, inputs, profile, entry, url, clear, allowed, resources=VM):
+def audit(a, spec, inputs, profile, entry, url, clear, allowed, sandbox):
     r = a["receipt"]
     backend = spec["execution_env"]
     require(
@@ -254,7 +249,8 @@ def audit(a, spec, inputs, profile, entry, url, clear, allowed, resources=VM):
     require(a["inputs"] is None or a["inputs"] == inputs)
     if backend == "dind":
         require(
-            resources_ok(profile.get("resources"), resources)
+            resources_ok(profile.get("resources"), sandbox["outer_sandbox"])
+            and spec["limits"] == sandbox["inner_container"]
             and r["image"] == spec["image"]
             and r["network"]
             == ("host" if spec.get("allow_internet", True) is True else "none")

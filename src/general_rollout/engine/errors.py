@@ -65,7 +65,7 @@ class RolloutError(ValueError):
         "image",
         "slots",
         "limits",
-        "resources",
+        "dind",
         "thinking_level",
         "sampling_params",
         "samples_per_case",

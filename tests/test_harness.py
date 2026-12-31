@@ -77,6 +77,8 @@ class Harness(unittest.TestCase):
                     timeout_sec=cfg["solve_timeout_sec"],
                     mode="verify" if verify else "solve",
                 )
+                if backend == "dind":
+                    spec["limits"] = cfg["dind"]["inner_container"]
                 if guest:
                     spec["guest"] = {"custom_tools": True}
                 if images:
@@ -96,6 +98,12 @@ class Harness(unittest.TestCase):
                 body = json.loads(planned if verify else abra.authorize(planned, cfg))
                 self.assertEqual((body["repo"], body["commit"]), (repo, cfg["commit"]))
                 self.assertEqual("buildFlags" in body, repo == "abranext")
+                if backend == "local":
+                    self.assertTrue({"resources", "dind"}.isdisjoint(body["config"]))
+                else:
+                    self.assertEqual(
+                        body["config"]["resources"], cfg["dind"]["outer_sandbox"]
+                    )
                 env = body["env"]
                 self.assertNotIn("ABRA_MEMORY_ENABLED", env)
                 self.assertNotIn("ABRA_GENERAL_RESERVE_TOKENS", env)

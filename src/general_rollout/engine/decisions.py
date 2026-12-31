@@ -384,6 +384,10 @@ def assess(root, cache, *, historical=False):
         write(cache / (root.name + "-errors.json"), encoded(errors), replace=True)
         raise ValueError("audit incomplete", len(errors))
     if not historical:
+        from . import accounting
+
+        verified = accounting.audit(root, rows, dict(zip(rows, values, strict=True)))
+        freeze(root / "accounting.sha256", sha(encoded(verified)))
         freeze(root / "decisions.json", values)
         freeze(root / "decisions.sha256", sha(encoded(values)))
     return dict(zip(rows, values, strict=True))

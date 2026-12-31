@@ -67,10 +67,17 @@ def baseline(r):
     return f"{r['baseline']}（{model}{ref['repo']}@{ref['commit'][:12]}）"
 
 
+def concurrency(r):
+    proof = r["accounting"]["answer"]
+    label = "作答并发峰值" if not proof["open"] else "作答并发峰值上界"
+    return f"作答提交 {proof['submitted']:,} 次，{label} {proof['peak']:,}，结束时间缺测 {proof['open']:,} 次。"
+
+
 def analysis(r):
     lines = [
         f"# {r['provider']} / {r['model']} · {r['recipe']} · {r['repo']}@{r['commit'][:12]}",
         "",
+        concurrency(r),
         f"共 {r['planned']} 题，已判 {r['scored']} 题。各项分开计分，未决项保留原分母并暂缓公布分数。",
         "",
     ]
@@ -153,7 +160,7 @@ def page(r):
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>{esc(r["name"])} · 通用评测</title><style>{css}</style>
     <main><header><small>GENERAL ROLLOUT &nbsp; / &nbsp; {esc(r["recipe"])}</small>
-    <h1>{esc(r["provider"])} / {esc(r["model"])}</h1>{esc(r["name"])} · {len(r["order"])} 项 · 已判 {r["scored"]:,} / {r["planned"]:,} 题 · 未决 {r["planned"] - r["scored"]:,} 题{stamp}</header>
+    <h1>{esc(r["provider"])} / {esc(r["model"])}</h1>{esc(r["name"])} · {len(r["order"])} 项 · 已判 {r["scored"]:,} / {r["planned"]:,} 题 · 未决 {r["planned"] - r["scored"]:,} 题{stamp}<br>{esc(concurrency(r))}</header>
     <h2>分项得分</h2><div><table><thead><tr><th>基准</th><th>已判 / 计划</th><th>未决</th><th>主指标</th>
     {"<th>变化</th>" if comparison else ""}<th>补充指标</th></tr></thead><tbody>{"".join(scores)}</tbody></table></div>
     <p>各项独立计分。未决项保留原分母，结果待定。{score_notes}{note}</p>

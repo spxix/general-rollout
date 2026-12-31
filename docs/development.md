@@ -53,19 +53,37 @@
 | `inventory.json` | 发布版本、抽样规则、样本数、来源锁及题单、顺序、材料摘要 |
 | `builds/abralite.json` | 经过验证的 AbraLite 提交、运行镜像摘要和构建凭证 |
 
+在 `recipe.json` 的 `order` 中登记基准，含图题也登记到 `image_inputs`。在 `inventory.json` 的 `sources`、`public`、`datasets` 中分别记录来源、选题依据、计数与摘要。独立核对题单、题序和材料后再锁定全套摘要。变更镜像后重新核对工具行为和材料摘要。`data prepare --recipe "$RECIPE" --runtime` 可额外获取工具语料和索引。
+
+### 沙盒资源
+
+在 `recipe.json` 的 `dind` 中声明工具题资源。作答和独立验证共用同一基准的规格。闭卷题不提交 DinD 资源。
+
+| 配置 | 字段与单位 |
+|---|---|
+| `outer_sandbox` | Abra 平台分配的 `cpuMillis`（毫核）、`memoryMiB`（MiB）、`ephemeralStorageGiB`（GiB） |
+| `inner_container` | 执行工具的容器使用 `cpu`（核）、`memory_mib`（MiB） |
+
+公共字段必须完整。仅特殊基准在 `dind.overrides.<基准 ID>` 中填写有变化的字段，例如 `outer_sandbox.ephemeralStorageGiB`。其余字段逐项继承，无例外时省略 `overrides`。调整内层规格会改变任务材料，须重新核验材料摘要。提交前核对容器限制，归档时核对平台模板与容器回执。
+
 ### AbraLite 构建
 
-`setup` 和 `data` 只选择配方。`run` 和 `images` 必须显式传入 `--recipe` 和 `--repo abralite`，可选的 `--commit` 须与配方锁定的提交一致。
+普通评测直接使用已验证的版本锁。`--commit` 如显式指定，须与锁定提交一致。升级时准备 AbraLite 源码读取权限、Node.js 24、npm 和下文的 ACR 读取环境。将 `COMMIT` 设为待验证的 40 位小写提交 SHA。
 
-使用原生 Abra 验证 AbraLite 的 40 位小写提交和 Linux amd64 外层镜像。记录已核验作答的 Run、Session、Task 和镜像摘要。将工具题回执中的 `runtime.contextWindow`、`runtime.maxTokens` 和 `compaction.reserveTokens` 记入构建凭证的 `lite_defaults`，核对配方的 `tool_limits`。将凭证原始字节的 SHA-256 写入 `recipe.json` 的 `builds.abralite`。
+**以下命令会通过 Abra 触发构建并提交一个合成算术用例，调用指定模型。**
 
-[Abra 适配层](../src/general_rollout/abra/abra.py) 在请求顶层指定 `repo` 和 `commit`，保留原生记忆开关。采集与复判共用[运行时校验](../src/general_rollout/abra/audit.py)。基准适配器只描述任务、数据、工具和判分规则。
+```bash
+uv run rollout build --recipe general_eval_v2 --repo abralite --commit "$COMMIT" \
+  --provider simplex_gateway --model deepseek-v4.1-flash-1214
+```
 
-在 `recipe.json` 的 `order` 中登记基准，含图题也登记到 `image_inputs`。在 `inventory.json` 的 `sources`、`public`、`datasets` 中分别记录来源、选题依据、计数与摘要。独立核对题单、题序和材料后再锁定全套摘要。变更镜像后重新核对工具行为和材料摘要。`data prepare --recipe "$RECIPE" --runtime` 可额外获取工具语料和索引。
+程序在临时目录检出指定提交，运行原生会话解析器，核对 `tool_limits`。随后核对平台镜像、Linux amd64 架构、OCI 源码标签和 AgenticFS 中的合成回答。核验通过后，检查并一起提交 `builds/abralite.json` 和 `recipe.json`。中断后用原命令读取已有 Run，保留 `.local/builds/` 下的回执。提交状态不明时先核对原 Run。
+
+[Abra 适配层](../src/general_rollout/abra/abra.py) 在请求顶层指定 `repo` 和 `commit`，沿用原生记忆开关。采集与复判共用[运行时校验](../src/general_rollout/abra/audit.py)。
 
 ## 镜像维护
 
-`uv run rollout images --recipe general_eval_v2 --repo abralite` 从配方和各项来源锁生成去重的 `仓库/路径@sha256:摘要` 清单，保存在 `.local/images/`。生成清单无需凭据。只有访问仓库的维护命令需要在 `.private/config.yaml` 的 `registry` 中填写 ACR 实例 `instance`、`access_key_id` 和 `access_key_secret`。
+`uv run rollout images --recipe general_eval_v2 --repo abralite` 将去重清单写入 `.local/images/`。只有仓库维护操作读取 `.private/config.yaml` 的 `registry.instance`、`access_key_id` 和 `access_key_secret`。请使用配方对应的上海 ACR 实例和最小授权。
 
 ```bash
 uv sync --locked --extra registry
@@ -73,18 +91,29 @@ uv run rollout images --recipe general_eval_v2 --repo abralite --check
 uv run rollout images --recipe general_eval_v2 --repo abralite --inspect
 ```
 
-`--check` 通过 SSH 使用分析机已有的 crane 读取原始清单，逐项计算 SHA-256。分析机只接收短期仓库授权，凭据文件放在内存目录并随进程清理。也可以在具备仓库访问权限的本机使用 `--inspect`。两种核验都比对外层镜像的源码提交标签和 Linux amd64 架构。本机核验与同步需要 skopeo，同步还需支持 `copy --preserve-digests`。仓库临时授权只供目标端使用。来源私有时先为 skopeo 配置来源读取权限。
+两种只读核验任选其一。`--check` 在 AgenticFS 主机上临时调用 crane，`--inspect` 在能访问仓库的本机调用 skopeo。两者都核对原始清单 SHA-256 和 AbraLite 镜像的架构与源码提交。
 
-### 同步一个镜像
+### 同步锁定镜像
 
-1. 确认来源版本、许可证、架构和原始清单摘要。DeepSWE v1.1 的来源在各题来源锁的 `source`。自建运行镜像应先构建并验证，再按锁定摘要同步。
-2. 在新配方的来源锁或 `builds/abralite.json` 写入目标仓库和摘要。对应更新 `inventory.json` 的 `source_lock` 或 `recipe.json` 的 `builds` 项，使用相应文件原始字节的 SHA-256。检查 `images --recipe "$RECIPE" --repo abralite` 输出。
-3. 指定来源完整地址、配方名和清单中的一条目标地址。下列命令会写入仓库。多架构来源选取唯一的 Linux amd64 清单。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
+**同步会创建私有仓库、写入镜像，按需创建或更新本工作目录管理的制品订阅规则并启动订阅任务。** 先核实来源、授权、平台和完整摘要，更新来源锁及 `inventory.json` 的 `source_lock`，检查清单，再执行以下任一命令。
 
 ```bash
-uv run rollout images --recipe "$RECIPE" --repo abralite --sync "$SOURCE" "$TARGET"
-uv run rollout images --recipe "$RECIPE" --repo abralite --inspect
+uv run rollout images --recipe general_eval_v2 --repo abralite --dataset deepswe_v1_1 --sync-locked
+uv run rollout images --recipe general_eval_v2 --repo abralite --sync "$SOURCE" "$TARGET"
 ```
+
+`--sync-locked` 按来源锁同步工具镜像。可重复使用 `--sync` 指定来源与目标，目标必须是配方锁定的完整 `仓库/路径@sha256:摘要`。正式仓库须为私有，新增标签要求不可变。缺少来源且没有可复用摘要时停止。
+
+1. 按完整摘要合并任务。先查目标和指定 ACR 库，再查同命名空间下的私有不可变仓库。已有摘要直接核验，同实例跨仓只挂载缺少的层并发布原始清单。配置了 AgenticFS 时通过 SSH 临时执行挂载，否则在能访问 VPC 的本机执行。
+2. Docker Hub 来源使用 `docker.io/命名空间/镜像:精确标签`。ACR 加速订阅锁定 Linux amd64，最多四路并行，按基础版五条规则总额度扣除已有占用。每条规则使用独立中转仓，只复用有本地归属回执的规则。任务和标签明细成功且摘要匹配后才发布。
+3. 对公共 ECR 等外部源，在可访问源和目标的机器上用 skopeo 核对架构和摘要，按摘要保真复制。ACR 临时授权只交给目标端。
+4. 逐项核对配置、层、清单摘要、目标标签与原有标签。保留 `.local/images/<实例>/` 下的存量快照、规则和任务回执。中断后执行原命令复查并继续。缺少提交确认或出现归属、摘要冲突时，先核实已有资源，禁止重复提交或覆盖。
+
+## 并发和重试核验
+
+初始并发随评测参数冻结，`scale` 将每次调整前后的值写入 `runs/<name>/scaling/`。调度器按现有在途量补位，提交状态未知时保留占用，已确认结束的任务在异步归档期间释放并发。状态查询失败时沿用已确认的结束证据。
+
+复核和报告按提交回执核对每次尝试、冻结输入、原件摘要、故障释放及最终归属。`report.json` 的 `accounting` 记录重试、隔离和并发统计。作答峰值从提交预约到回执结束时间计算，缺少结束时间时保留占用并标记为上界。作答服务故障最多尝试三次，耗尽后单题隔离。裁判异常保留原作答，镜像拉取超时只留证，未知故障保持暂停。
 
 ## 会话归档
 

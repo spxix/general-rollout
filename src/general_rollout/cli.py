@@ -9,7 +9,7 @@ from . import config
 from .abra import abra, agenticfs, checks
 from .data.fetch import Fetch
 from .data.recipe import Recipe
-from .engine import ledger, prepare, reconcile, run
+from .engine import allocation, ledger, prepare, reconcile, run
 from .engine.errors import public
 from .engine.files import encoded, read, sha
 from .paths import BASE, SetupError, initialize
@@ -46,6 +46,13 @@ def parser():
 
     cmds.add_parser("init", help="仅创建 .private/config.yaml，已存在则跳过")
     cmds.add_parser("models", help="列出已登记的原始模型 ID 和 provider")
+    p = cmds.add_parser(
+        "build",
+        allow_abbrev=False,
+        help="开发维护：提交一次合成验证，核验 AbraLite 构建后更新配方锁",
+    )
+    for name in ("recipe", "repo", "commit", "provider", "model"):
+        p.add_argument("--" + name, required=True)
     p = cmds.add_parser("images", help="导出、核验或同步锁定镜像")
     selection(p)
     mode = p.add_mutually_exclusive_group()
@@ -57,9 +64,15 @@ def parser():
     )
     mode.add_argument(
         "--sync",
+        action="append",
         nargs=2,
         metavar=("SOURCE", "TARGET"),
-        help="将来源镜像同步至锁定的目标地址",
+        help="同步到配方锁定的目标，可重复指定来源和目标",
+    )
+    mode.add_argument(
+        "--sync-locked",
+        action="store_true",
+        help="按来源锁去重、复用并同步所选工具镜像",
     )
     p = cmds.add_parser("data", help="准备与核对评测数据")
     p.add_argument("operation", choices=["prepare", "verify"])
@@ -90,6 +103,16 @@ def parser():
         help="独立沙盒验证并发，所选基准需要独立验证时必填",
     )
     p.add_argument("--offline-data", action="store_true")
+    p = cmds.add_parser(
+        "scale", allow_abbrev=False, help="调整运行中的评测并发，缩容时保留在途任务"
+    )
+    p.add_argument("name", help="评测名称")
+    for lane, label in zip(
+        allocation.LANES, ("作答", "模型裁判", "独立验证"), strict=True
+    ):
+        p.add_argument(
+            "--" + lane.replace("_", "-"), type=slot_count, help=label + "并发"
+        )
     for sub, desc in [
         ("resume", "使用原评测名称和已保存的参数恢复评测"),
         ("status", "查看本地进度"),
@@ -120,9 +143,7 @@ def prepare_data(recipe, fetch, verify, runtime=False):
     )
     if verify:
         schedule = recipe.schedule(idx)
-        cases = prepare.assemble(
-            dict(solve_timeout_sec=recipe.config["solve_timeout_sec"]), schedule
-        )
+        cases = prepare.assemble(recipe.config, schedule)
         result.update(recipe.verify(cases, schedule))
     return result
 
@@ -142,6 +163,12 @@ def perform(args):
         if missing:
             raise SetupError("缺少或无法运行的工具：" + "、".join(missing))
     initialize()
+    if action == "build":
+        from .abra.build import build
+
+        return build(
+            Recipe(args.recipe), args.repo, args.commit, args.provider, args.model
+        )
     if action == "models":
         models = config.registered(config.load())
         return dict(
@@ -189,11 +216,11 @@ def perform(args):
         from .paths import LOCAL, secure
 
         refs = checks.images(recipe)
-        if args.sync:
-            source, target = args.sync
-            if target not in refs:
-                raise SetupError("目标必须是当前配方中锁定的完整镜像地址")
-            return dict(copied=registry.sync(source, target), verified=target)
+        if args.sync or args.sync_locked:
+            from .abra.native_queue import synchronize
+
+            pairs = checks.tool_images(recipe) if args.sync_locked else args.sync
+            return dict(**target, **synchronize(pairs, refs, checks.build(recipe)))
         if args.check:
             registry.verify(refs, checks.build(recipe))
         if args.inspect:
@@ -209,6 +236,8 @@ def perform(args):
     root = run.directory(args.name)
     if not (root / "request.json").is_file():
         raise SetupError("运行目录不存在")
+    if action == "scale":
+        return allocation.scale(root, **{k: getattr(args, k) for k in allocation.LANES})
     if action == "status":
         return run.status(root)
     if action == "resume":

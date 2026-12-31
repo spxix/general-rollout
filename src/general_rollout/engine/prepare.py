@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from general_rollout.abra.abra import dind
 from general_rollout.abra.registry import REGISTRY
 from general_rollout.benchmarks import adapter
 from general_rollout.data.environments import worker
@@ -129,12 +130,6 @@ def prepare_one(
 ):
     if type(solve_timeout_sec) is not int or solve_timeout_sec <= 0:
         raise ValueError("invalid solve timeout")
-    if limits is None:
-        limits = dict(cpu=2, memory_mib=8192)
-    if set(limits) != {"cpu", "memory_mib"} or not all(
-        type(v) is int and v > 0 for v in limits.values()
-    ):
-        raise ValueError("invalid guest limits")
     mod, lock, backend = adapter(name, binding)
     cases = {}
     wanted = None if ids is None else set(ids)
@@ -206,10 +201,7 @@ def prepare_one(
 
 
 def prepare(root):
-    from general_rollout.abra import abra
-
     config = read(root / "config.json")
-    abra.resource_options(config)
     schedule = read(root / "schedule.json")
     return assemble(config, schedule, artifacts(root))
 
@@ -217,12 +209,12 @@ def prepare(root):
 def assemble(config, schedule, folder=None):
     result = {}
     for name in schedule["order"]:
-        mod, _, _ = adapter(name)
+        mod, _, backend = adapter(name)
         args = [
             name,
             str(folder) if folder else None,
             schedule.get("ids", {}).get(name),
-            config.get("limits_by_dataset", {}).get(name, config.get("limits")),
+            dind(config, name)["inner_container"] if backend == "dind" else None,
             config["solve_timeout_sec"],
             schedule.get("bindings", {}).get(name),
         ]

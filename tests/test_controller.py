@@ -205,6 +205,29 @@ class Run(unittest.TestCase):
             reconcile.resume(self.root, rid)
             self.assertEqual(send.call_args.args[1:3], (rec, data))
 
+    def test_controller_uses_last_scale_on_restart(self):
+        from general_rollout.engine import allocation
+
+        original = (self.root / "config.json").read_bytes()
+        allocation.scale(self.root, slots=200)
+        allocation.scale(self.root, slots=1000)
+        submitted = {}
+        self.pipeline(False, full_concurrency_out=submitted)
+        self.assertEqual(len(submitted), 1)
+        self.assertEqual(len(next(iter(submitted.values()))["ids"]), 2)
+        self.assertEqual(
+            read(self.root / "status.json")["applied_capacity"]["slots"], 1000
+        )
+        self.assertEqual((self.root / "config.json").read_bytes(), original)
+
+    def test_live_scale_after_first_submission(self):
+        from general_rollout.engine import allocation
+
+        self.pipeline(False, scale=lambda: allocation.scale(self.root, slots=200))
+        self.assertEqual(
+            read(self.root / "status.json")["applied_capacity"]["slots"], 200
+        )
+
     def test_full_concurrency(self):
         self.c.update(slots=4)
         write(self.root / "config.json", encoded(self.c), replace=True)
@@ -237,7 +260,7 @@ class Run(unittest.TestCase):
         )
         self.pipeline(True)
 
-    def pipeline(self, isolate, *, full_concurrency_out=None):
+    def pipeline(self, isolate, *, full_concurrency_out=None, scale=None):
         submitted = {} if full_concurrency_out is None else full_concurrency_out
         inventories = []
         original = ctl.validate
@@ -252,6 +275,8 @@ class Run(unittest.TestCase):
             self.assertEqual(json.loads(data)["repo"], self.repo)
             self.assertEqual(read(root / "runs" / r["run_id"] / "receipt.json"), r)
             submitted[r["run_id"]] = r
+            if scale and len(submitted) == 1:
+                scale()
 
         def cli(cmd, *args):
             if cmd == "list":
@@ -383,7 +408,16 @@ class Run(unittest.TestCase):
         self.assertFalse(run.ready_for_review(self.root, self.rows))
 
     def test_independent_verifier_has_no_model_access(self):
-        spec = dict(self.spec, mode="verify", execution_env="dind", tools=[])
+        from general_rollout.data.recipe import Recipe
+
+        self.c["dind"] = Recipe("general_eval_v2").config["dind"]
+        spec = dict(
+            self.spec,
+            mode="verify",
+            execution_env="dind",
+            tools=[],
+            limits=self.c["dind"]["inner_container"],
+        )
         folder = self.root / "synthetic"
         files = {"task_spec.json": encoded(spec), "model.patch": b"test patch"}
         for name, data in files.items():

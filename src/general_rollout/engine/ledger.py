@@ -1,6 +1,7 @@
 """One immutable experiment identity for dispatch, reporting and retirement."""
 
 import fcntl
+import os
 import re
 from collections import Counter
 from contextlib import contextmanager
@@ -34,7 +35,8 @@ class Sample:
 @contextmanager
 def locked(root):
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (root / "lock").open("a") as lock:
+    fd = os.open(root / "lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
 

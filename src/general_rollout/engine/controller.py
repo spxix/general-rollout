@@ -13,7 +13,7 @@ from general_rollout.abra import abra, agenticfs
 from general_rollout.benchmarks import adapter
 from general_rollout.paths import BASE, SetupError
 
-from . import ledger
+from . import accounting, allocation, ledger
 from .archive import capture, stop_session, validate
 from .archive import inputs as input_folder
 from .dispatch import TERMINAL, capacities, dispatch, service_capacity
@@ -26,6 +26,35 @@ from .quota import EXHAUSTED, QuotaPaused, exhausted, payment_required
 from .workers import LOCAL_GRADERS, pools
 
 MAX_UNACCEPTED_RETRIES = 2
+
+
+CASE_ENDS = {"completed", "failed", "canceled", "cancelled", "timed_out"}
+
+
+def case_finished(item, terminal):
+    return item.get("state") in CASE_ENDS and (terminal or bool(item.get("stats")))
+
+
+def previously_finished(folder, cid, observed):
+    """Do not reclaim a released slot on a failed poll while audit is pending."""
+    row = observed.get(cid, {})
+    if row.get("state") not in CASE_ENDS:
+        return False
+    if row.get("finished") is True:
+        return True
+    path = folder / (cid + ".archive.json")
+    if not path.is_file():
+        return False
+    proof = read(path)
+    identity = proof["identity"]
+    return (
+        identity["run"] == folder.name
+        and proof["platform"] == row["state"]
+        and bool(row.get("sessionId"))
+        and row["sessionId"] == identity["session"]
+        and bool(row.get("taskId"))
+        and row["taskId"] == identity["task"]
+    )
 
 
 def judge_backoff(exc):
@@ -149,7 +178,9 @@ def receipts(root):
         abra.require(
             str(uuid.UUID(rid)) == p.parent.name
             and r["experiment"] == root.name
+            and len(r["ids"]) == len(r["inputs"]) > 0
             and set(r["ids"]) == r["inputs"].keys()
+            and all(x and Path(x).name == x for x in r["ids"])
         )
         result[rid] = r
     return result
@@ -168,6 +199,7 @@ def owners(root, records, rows):
             k = (r["kind"], s)
             abra.require(s in rows and m["backend"] == run_backend(r["kind"], rows[s]))
             if (root / "runs" / rid / (cid + ".released.json")).exists():
+                accounting.validate_release(root / "runs" / rid, cid, s, r["kind"])
                 continue
             abra.require(k not in used)
             used[k] = rid
@@ -298,8 +330,7 @@ def run(root):
     sample_mode = not strict(c)
     modules = {b: adapter(b)[0] for b in order}
     by_path = {str(s.path): s for s in rows}
-    limits = capacities(c)
-    shared, service_cap = service_capacity(c, schedule.get("judge"))
+    capacity = allocation.current(root, c)
     backoff_until = 0
     dirty = dict(progress.unfinished)
     queues = {k: {} for k in ("fast_grade", "judge", "verify")}
@@ -338,13 +369,19 @@ def run(root):
             jobs[key].add_done_callback(lambda _: finished.append(key))
 
     with (
-        pools(c) as workers,
+        pools(capacity) as (workers, resize),
         ThreadPoolExecutor(12) as poll,
         ThreadPoolExecutor(1) as scans,
     ):
         inventory = Inventory(root, c, scans)
         snapshot = None
         while True:
+            requested = allocation.current(root, c)
+            if requested["judge_slots"] != capacity["judge_slots"]:
+                resize(requested["judge_slots"])
+            capacity = requested
+            limits = capacities(capacity)
+            shared, service_cap = service_capacity(c | capacity, schedule.get("judge"))
             # Settle scores and incidents together in completion order.
             while finished:
                 key = finished.popleft()
@@ -518,6 +555,7 @@ def run(root):
                                     )
                                 }
                                 | recovery.failure_code(x)
+                                | {"finished": case_finished(x, terminal)}
                                 for x in items
                             ],
                         ),
@@ -573,11 +611,17 @@ def run(root):
                                 payload,
                                 q,
                             )
+                    last = folder / "observed.json"
+                    observed = (
+                        {x["id"]: x for x in read(last)["cases"]}
+                        if last.exists()
+                        else {}
+                    )
                     for cid, m in r["inputs"].items():
                         if any(
                             (folder / (cid + suffix)).exists()
                             for suffix in (".released.json", ".validated.json")
-                        ):
+                        ) or previously_finished(folder, cid, observed):
                             continue
                         retained[kind] += 1
                         reserved_runs.add(rid)
@@ -602,13 +646,7 @@ def run(root):
                     states_by_lane[kind][state] += 1
                     if state == "unknown":
                         unobserved += 1
-                    done = state in (
-                        "completed",
-                        "failed",
-                        "canceled",
-                        "cancelled",
-                        "timed_out",
-                    ) and (terminal or item.get("stats"))
+                    done = case_finished(item, terminal)
                     proof = folder / (cid + ".archive.json")
                     if not done:
                         retained[kind] += 1
@@ -663,7 +701,11 @@ def run(root):
                     max(0, sum(retained.values()) - len(sessions)),
                 )
                 last_activity = time.monotonic()
-            if sample_mode and not q.paused() and progress.quarantine:
+            if (
+                sample_mode
+                and not q.paused()
+                and (progress.quarantine or any((root / "answer-holds").glob("*")))
+            ):
                 for recovered in recovery.recover(
                     root, rows, recs, used, progress, recovered_checks, c
                 ):
@@ -695,7 +737,7 @@ def run(root):
                 and hasattr(modules[by_path[key[1]].dataset], "judge_payload")
                 for key in jobs
             )
-            judge_limit = c["judge_slots"] if judge_quota else 0
+            judge_limit = capacity["judge_slots"] if judge_quota else 0
             if time.monotonic() < backoff_until:
                 judge_limit = min(judge_limit, 1)
             for s in dirty:
@@ -747,7 +789,11 @@ def run(root):
             groups = []
             blocked = set()
             for b in order:
-                if isolation[b]["paused"] or b in held or q.paused():
+                if (
+                    (isolation[b]["paused"] and b not in progress.eligible)
+                    or b in held
+                    or q.paused()
+                ):
                     blocked.add(b)
                     continue
                 ready = progress.take(b, limits[0])
@@ -856,6 +902,7 @@ def run(root):
                 idle_reason=idle_reason,
                 at=abra.now(),
                 limits=limits,
+                applied_capacity=capacity,
                 reserved=dict(retained),
                 reserved_runs=sorted(reserved_runs),
                 tool_reserved=tool_busy,

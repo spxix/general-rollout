@@ -107,6 +107,7 @@ def verification(root, s, meta, mod, ref, a, files):
         spec = dict(
             mod.verification_env(RAW / s.dataset, s.case, ref),
             instance_id=spec["instance_id"],
+            limits=spec["limits"],
         )
     elif spec["execution_env"] == "dind":
         spec["allow_internet"] = getattr(mod, "verify_internet", False)

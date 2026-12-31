@@ -18,6 +18,17 @@
     "model": "deepseek-v4.1-flash-1214",
     "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a"
   },
+  "dind": {
+    "outer_sandbox": {
+      "cpuMillis": 4000,
+      "memoryMiB": 12288,
+      "ephemeralStorageGiB": 50
+    },
+    "inner_container": {
+      "cpu": 2,
+      "memory_mib": 8192
+    }
+  },
   "solve_timeout_sec": 10800,
   "tool_limits": {
     "contextWindow": 360000,

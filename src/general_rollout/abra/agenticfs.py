@@ -1,4 +1,4 @@
-"""Run short, read-only Python programs at the authenticated Sessions mount."""
+"""Run short-lived Python programs on the authenticated AgenticFS host."""
 
 import atexit
 import json
