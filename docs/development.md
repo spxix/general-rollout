@@ -2,21 +2,40 @@
 
 [首页](../README.md) · [标准横评 v2](../recipes/general_eval_v2/README.md)
 
-## 基准目录
+## 代码边界
 
-在 [benchmarks/](../src/general_rollout/benchmarks/) 下创建与基准 ID 同名的 Python 包。闭卷题参考 [AA](../src/general_rollout/benchmarks/aa/)，工具题参考 [OfficeQA](../src/general_rollout/benchmarks/office/)，独立测试参考 [DeepSWE](../src/general_rollout/benchmarks/deepswe/)。
+评测分支只保留独立评测。完整功能在 `main` 维护。沿用 `uv run rollout` 和现有目录，按职责放置功能。
 
-| 文件 | 职责 |
+| 位置 | 职责 |
 |---|---|
-| `README.md` | 来源、授权、选题范围、主指标及对公开标准的差异 |
-| `source.lock.json` | 固定发布版本、文件摘要、评分来源、工具镜像 |
-| `prepare.py` | 使用统一获取器校验授权文件，产生稳定、唯一、按最终顺序排列的 ID，必要时另备运行材料 |
-| `adapter.py` | 消费已校验的本地材料，生成可见输入、任务描述和隔离参考，定义判分和指标 |
-| `runtime/` | 只在需要时添加桥接程序、依赖锁、检索资产等 |
+| [cli.py](../src/general_rollout/cli.py)、[config.py](../src/general_rollout/config.py)、[paths.py](../src/general_rollout/paths.py) | 解析显式运行参数、私有配置、权限和工作路径 |
+| [abra/](../src/general_rollout/abra/) | 复用原生登录，绑定模型和裁判，处理 Harness 请求、平台身份、AgenticFS 采集和参数核验。镜像维护按需读取凭据 |
+| [data/](../src/general_rollout/data/) | 按配方加载基准，校验下载、隔离环境、题序和材料 |
+| [engine/](../src/general_rollout/engine/) | 编排批次、并发与额度，按固定 UUID 派发，通过账本续跑、归档、复判和封存 |
+| [grading/](../src/general_rollout/grading/) | 共享数学判分、隔离校验器、裁判请求和轨迹复核 |
+| [reporting/](../src/general_rollout/reporting/) | 读取封存裁决，按固定分母汇总得分、用量与缺测，离线生成报告 |
 
-数据下载统一通过 [Fetch](../src/general_rollout/data/fetch.py) 完成。`prepare(fetch, lock, info)` 返回固定顺序的题号。适配器的 `prepare(src, lock, wanted)` 按相同顺序产出题号、输入文件、任务描述和参考材料。将通用判分器放在 [grading/](../src/general_rollout/grading/)。
+服务配置遵循[原生模型格式](models.md)。配方仅锁定裁判的原始模型 ID、地址摘要和判分并发。启动时解析对应 provider，与同一服务上的作答模型共享额度。批次只冻结非敏感身份和摘要。凭据只在实际调用时交给对应服务，独立验证使用离线配置。
 
-参考答案和隐藏测试须通过[输入隔离检查](../src/general_rollout/engine/prepare.py)。主指标默认取 0 或 1。多指标在适配器中声明名称和范围，连续分数应附带可复核的依据。为准备、判分、异常终止和证据重放添加合成测试。
+## 新增基准
+
+在 [benchmarks/](../src/general_rollout/benchmarks/) 下按基准 ID 新建 Python 包并登记配方。目录名使用不以下划线开头的 ASCII 标识符。沿用现有判分方式时，无需改 CLI、调度器、Harness 或报告模板。
+
+| 文件 | 接入约定 |
+|---|---|
+| `__init__.py` | 声明报告的 `title` 和 `ability`。需要时用 `metric`、`secondary` 标注主指标和补充指标，参考 [OfficeQA](../src/general_rollout/benchmarks/office/__init__.py) |
+| `README.md`、`source.lock.json` | 说明来源、授权、选题和评分口径，锁定上游版本、文件摘要及工具镜像 |
+| `prepare.py` | `prepare(fetch, lock, info)` 使用 [Fetch](../src/general_rollout/data/fetch.py) 获取并校验材料，返回稳定、唯一的题号列表。仅镜像构建需要的额外材料由 `runtime(fetch, lock)` 准备 |
+| `adapter.py` | `prepare(src, lock, wanted)` 依次产出 `(题号, (可见文件, 任务描述, 参考材料字节))`，遵守指定子集。闭卷可用 [material.local](../src/general_rollout/benchmarks/material.py)，工具题声明 `backend = "dind"`、工具、网络和镜像 |
+| `runtime/` 或 `validator.py` | 仅在需要专用依赖或官方校验器时加入。依赖及上游实现必须锁定版本 |
+
+按需实现下面一种判分方式。主指标为 `score`，二值取 0 或 1。返回可汇总的 `label`。非二值或多指标由 `metrics` 声明，连续值还需实现 `valid_metric`。
+
+- 闭卷判分使用 `score_answer`。共享数学判分参考 [Apex](../src/general_rollout/benchmarks/apex/)。隔离官方判分参考 [IFBench](../src/general_rollout/benchmarks/ifbench/)，将文件摘要写入同目录的 `validator.lock.json`。
+- 模型裁判由 `judge_payload` 和 `verdict` 定义请求与解析，参考 [AA](../src/general_rollout/benchmarks/aa/)。裁判调用、重试和证据重放由框架管理。
+- 工具产物判分使用 `grade`，参考 [OfficeQA](../src/general_rollout/benchmarks/office/)。独立测试按 [DeepSWE](../src/general_rollout/benchmarks/deepswe/) 的验证输入和结果解析接口接入，隐藏测试只交给验证阶段。
+
+专用 Python 环境在基准的准备阶段调用 [environment](../src/general_rollout/data/environments.py)，参考 [AutomationBench](../src/general_rollout/benchmarks/automation/)。需要运行预检时在适配器提供 `check_runtime()`，返回非敏感检查结果。失败直接抛错。多个基准复用同一检查函数时只检查一次。
 
 ## 配方版本
 
@@ -30,11 +49,11 @@
 
 ### Harness 构建
 
-使用原生 Abra 在 `eval-pre` 验证对应仓库的 40 位小写提交和 Linux amd64 外层镜像。记录已核验作答的 Run、Session、Task 和镜像摘要。Lite 还要核对该版本多轮回执中的窗口、输出上限和压缩预留，写入构建凭证的 `lite_defaults`。将凭证原始字节的 SHA-256 写入新配方 `builds` 下对应的仓库名。评测只复用已验证构建，无需本地检出 Harness。
+默认使用 AbraLite。使用原生 Abra 在 `eval-pre` 验证对应仓库的 40 位小写提交和 Linux amd64 外层镜像。记录已核验作答的 Run、Session、Task 和镜像摘要。Lite 还要核对该版本多轮回执中的窗口、输出上限和压缩预留，写入构建凭证的 `lite_defaults`。将凭证原始字节的 SHA-256 写入新配方 `builds` 下对应的仓库名。评测只复用已验证构建，无需本地检出 Harness。
 
 提交请求在 [Abra 适配层](../src/general_rollout/abra/abra.py)指定顶层 `repo` 和 `commit`。只有 Next 设置 `disable-dag-filter` 和图片模型环境变量。Lite 工具题继承构建预算并保留原生记忆开关。采集与复判共用[运行时校验](../src/general_rollout/abra/audit.py)。适配器只描述任务、数据、工具和判分规则。
 
-从独立核对过的来源建立对照。变更镜像后重新核对工具行为和材料摘要。`data prepare --runtime` 可额外获取工具语料和索引。
+在 `recipe.json` 的 `order` 中登记基准，含图题也登记到 `image_inputs`。在 `inventory.json` 的 `sources`、`public`、`datasets` 中分别记录来源、选题依据、计数与摘要。独立核对题单、题序和材料后再锁定全套摘要。变更镜像后重新核对工具行为和材料摘要。`data prepare --runtime` 可额外获取工具语料和索引。
 
 ## 镜像维护
 
@@ -43,7 +62,7 @@
 ```bash
 uv sync --locked --extra registry
 uv run rollout images --check
-uv run rollout images --repo abralite --check
+uv run rollout images --repo abranext --check
 uv run rollout images --inspect
 ```
 
@@ -77,4 +96,4 @@ uv run rollout data verify general_eval_v2 --offline
 uv run rollout images --recipe general_eval_v2
 ```
 
-更新[基准目录](../README.md#基准目录)和对应配方说明。提交前确认 Git 中没有题库、运行结果或凭据。
+测试覆盖两种 Harness 的相同任务输入、[参考隔离](../src/general_rollout/engine/prepare.py)、异常终止与判分重放。验证协议时分别记录真实运行证据和离线请求检查的范围。更新[基准目录](../README.md#基准目录)和对应配方说明。提交前确认 Git 中没有题库、运行结果或凭据。

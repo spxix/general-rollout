@@ -1,6 +1,5 @@
 """Isolated Python 3.12 worker for pinned, publisher-supplied validators."""
 
-import ast
 import contextlib
 import hashlib
 import io
@@ -9,8 +8,10 @@ import os
 import resource
 import signal
 import sys
+from importlib import import_module
 from pathlib import Path
-from types import SimpleNamespace
+
+from general_rollout.benchmarks import directory
 
 HERE = Path(__file__).resolve().parent
 ENV = Path(sys.prefix)
@@ -27,63 +28,31 @@ def setup(kind):
         package, pinned = requirement.split("==")
         if version(package) != pinned:
             raise RuntimeError("validator dependency mismatch")
-    lock = json.loads((HERE / "validators.json").read_text())
-    for name in lock["uses"].get(kind, []):
-        for rel, sha in lock["files"][name].items():
-            if hashlib.sha256((OFFICIAL / name / rel).read_bytes()).hexdigest() != sha:
-                raise ValueError("changed validator")
-        sys.path.insert(0, str(OFFICIAL / name))
+    lock = json.loads((directory(kind) / "validator.lock.json").read_bytes())
+    folder = OFFICIAL / lock["repo"].split("/")[-1]
+    for rel, digest in lock["files"].items():
+        if hashlib.sha256((folder / rel).read_bytes()).hexdigest() != digest:
+            raise ValueError("changed validator")
+    sys.path.insert(0, str(folder))
 
 
-def definitions(path, names, scope):
-    """Load only named definitions from the checked upstream file, without server startup."""
-    tree = ast.parse((OFFICIAL / path).read_text())
-    tree.body = [n for n in tree.body if getattr(n, "name", None) in names]
-    if {n.name for n in tree.body} != set(names):
-        raise ValueError("missing official definitions")
-    exec(compile(tree, path, "exec"), scope)
-    return scope
+def score_answer(src, lock, ref, answer):
+    import subprocess
 
+    from general_rollout.data.environments import worker
+    from general_rollout.engine.files import encoded
 
-def mmmu(ref, answer):
-    import numpy as np
-
-    # A failed extraction scores zero. Suppress only the publisher's random guess.
-    api = definitions(
-        "MMMU/mmmu-pro/evaluate.py",
-        {"parse_multi_choice_response", "get_multi_choice_info"},
-        dict(np=np, random=SimpleNamespace(choice=lambda _: None)),
+    p = subprocess.run(
+        worker("validators/bin/python", "general_rollout.grading.validators"),
+        input=encoded([lock["kind"], ref, answer]),
+        capture_output=True,
+        timeout=90,
     )
-    options, letters = api["get_multi_choice_info"](ref["options"])
-    if not 2 <= len(letters) <= 12 or ref["answer"] not in letters:
-        raise ValueError("invalid options")
-    pred = api["parse_multi_choice_response"](answer, letters, options)
-    return dict(score=int(pred == ref["answer"]), label=pred or "extraction_failed")
-
-
-def instructions(kind, ref, answer):
-    from langdetect import DetectorFactory
-
-    DetectorFactory.seed = 0
-    ids = ref["instruction_id_list"]
-    if not ids or len(ids) != len(ref["kwargs"]):
-        raise ValueError("invalid constraints")
-    if kind == "ifbench":
-        import evaluation_lib as official
-
-        row = official.InputExample(**ref)
-        responses = {row.prompt: answer}
-        strict = official.test_instruction_following_strict(row, responses)
-        loose = official.test_instruction_following_loose(row, responses)
-        return dict(
-            score=int(loose.follow_all_instructions),
-            strict=int(strict.follow_all_instructions),
-        )
-    raise ValueError("unknown validator")
-
-
-def validate(kind, ref, answer):
-    return mmmu(ref, answer) if kind == "mmmu_pro" else instructions(kind, ref, answer)
+    if p.returncode:
+        raise RuntimeError("isolated validator failed")
+    result = json.loads(p.stdout)
+    result.setdefault("label", "pass" if result["score"] else "fail")
+    return result
 
 
 if __name__ == "__main__":
@@ -93,5 +62,6 @@ if __name__ == "__main__":
     kind, ref, answer = json.load(sys.stdin)
     with contextlib.redirect_stdout(io.StringIO()):
         setup(kind)
-        result = validate(kind, ref, answer)
+        validator = import_module(f"general_rollout.benchmarks.{kind}.validator")
+        result = validator.validate(ref, answer)
     print(json.dumps(result))

@@ -3,6 +3,7 @@
 import subprocess
 import zipfile
 
+from general_rollout.benchmarks import directory
 from general_rollout.engine.files import encoded, read, sha, write
 from general_rollout.paths import BASE, LOCAL, SetupError, secure
 
@@ -38,18 +39,8 @@ def environment(name, version, lock, offline=False):
     return interpreter
 
 
-def setup(name, offline=False):
-    requirements = {
-        "math": ("3.12", "grading/math.txt"),
-        "validators": ("3.12", "grading/validators.txt"),
-        "automation": ("3.13", "benchmarks/automation/runtime/requirements.txt"),
-    }
-    version, file = requirements[name]
-    return environment(name, version, BASE / file, offline)
-
-
 def math(fetch):
-    setup("math", fetch.offline)
+    environment("math", "3.12", BASE / "grading/math.txt", fetch.offline)
     pins = read(BASE / "grading/matharena.json")
     fetch.many(
         (LOCAL / "math" / "sources" / k, m["sha256"], m["url"]) for k, m in pins.items()
@@ -57,31 +48,29 @@ def math(fetch):
 
 
 def validator(fetch, kind):
-    setup("validators", fetch.offline)
+    environment("validators", "3.12", BASE / "grading/validators.txt", fetch.offline)
     root = LOCAL / "validators"
-    lock = read(BASE / "grading/validators.json")
-    for repo, rev in lock["revisions"].items():
-        name = repo.split("/")[-1]
-        if name in lock["uses"][kind]:
-            fetch.many(
-                (root / "official" / name / k, h, github(repo, rev, k))
-                for k, h in lock["files"][name].items()
-            )
-    if kind == "ifbench":
-        for name, digest in lock["nltk"].items():
-            path = fetch.get(
-                root / "nltk" / name,
-                digest,
-                github("nltk/nltk_data", "gh-pages", "packages/" + name),
-            )
-            with zipfile.ZipFile(path) as archive:
-                for member in archive.infolist():
-                    if member.is_dir():
-                        continue
-                    target = path.parent / member.filename
-                    if not target.resolve().is_relative_to(path.parent):
-                        raise ValueError("resource path")
-                    write(target, archive.read(member))
+    lock = read(directory(kind) / "validator.lock.json")
+    repo = lock["repo"]
+    name = repo.split("/")[-1]
+    fetch.many(
+        (root / "official" / name / k, h, github(repo, lock["revision"], k))
+        for k, h in lock["files"].items()
+    )
+    for name, digest in lock.get("nltk", {}).items():
+        path = fetch.get(
+            root / "nltk" / name,
+            digest,
+            github("nltk/nltk_data", "gh-pages", "packages/" + name),
+        )
+        with zipfile.ZipFile(path) as archive:
+            for member in archive.infolist():
+                if member.is_dir():
+                    continue
+                target = path.parent / member.filename
+                if not target.resolve().is_relative_to(path.parent):
+                    raise ValueError("resource path")
+                write(target, archive.read(member))
 
 
 def worker(interpreter, module):

@@ -12,6 +12,7 @@ from general_rollout.paths import SetupError
 
 from . import abra, agenticfs, platform, registry
 from .abra import require
+from .service import judge_config
 
 REGISTRY = registry.REGISTRY
 
@@ -148,13 +149,8 @@ def local(recipe, selected):
     return result
 
 
-def judge(cfg):
-    p = abra.provider(cfg)
-    require(
-        sha(p["baseUrl"].encode()) == cfg["endpoint_sha256"]
-        and [m["id"] for m in p["models"]] == [cfg["model"]]
-    )
-    return route(cfg)
+def judge(lock):
+    return route(judge_config(lock))
 
 
 def online(recipe, c, own):
@@ -167,21 +163,17 @@ def online(recipe, c, own):
 def environment(recipe, c, own):
     """Check the active user and locked references without registry access."""
     abra.preflight(c)
-    math = {}
-    if {"arxivmath", "apex"}.intersection(recipe.order):
-        from general_rollout.grading.matharena import grade_batch
-
-        try:
-            grade_batch([])
-        except Exception:
-            raise SetupError(
-                "本地数学判分环境不可用，请执行 uv run rollout setup"
-            ) from None
-        math["local_math"] = "ready"
+    runtime = {}
+    checks = dict.fromkeys(
+        getattr(adapter(n)[0], "check_runtime", None) for n in recipe.order
+    )
+    for check in checks:
+        if check is not None:
+            runtime.update(check())
     refs = images(recipe)
     other = [r for r in inventory.scan() if r["runId"] not in own]
     return dict(
-        **math,
+        **runtime,
         agenticfs="ready",
         locked_images=len(refs),
         outside_active=len(other),

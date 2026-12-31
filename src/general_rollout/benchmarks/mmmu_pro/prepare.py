@@ -8,7 +8,7 @@ from general_rollout.engine.files import read
 
 
 def prepare(fetch, lock, info):
-    validator(fetch, "mmmu_pro")
+    validator(fetch, lock["kind"])
     groups = defaultdict(list)
     subjects = {}
     for path in fetch.hub(lock):

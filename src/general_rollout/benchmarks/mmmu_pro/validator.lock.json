@@ -1,0 +1,9 @@
+{
+  "repo": "MMMU-Benchmark/MMMU",
+  "revision": "b26bdefc7e5e007962fde8f93b2bb53c99c8d13d",
+  "files": {
+    "mmmu-pro/evaluate.py": "4c825ed353774658a1a8bc9966e4c52c0c59227e4c5fe5f480b7549817027c2c",
+    "mmmu-pro/infer/infer_gpt.py": "cb5ee3775e42a1740bacba430f0cf0f7d893521f9e257c3b246c3aa4e358d6e8",
+    "mmmu-pro/prompts.yaml": "bc50ae312cbb94677b8c6e2c04f54f906741ebe20b9bbdd10c2debba18d9bc64"
+  }
+}

@@ -10,7 +10,7 @@ from unittest.mock import patch
 import yaml
 
 from general_rollout.abra import abra, checks
-from general_rollout.benchmarks import adapter
+from general_rollout.benchmarks import adapter, describe
 from general_rollout.data import fetch
 from general_rollout.data.recipe import Recipe
 from general_rollout.engine import prepare, run
@@ -27,6 +27,12 @@ class RecipeTests(unittest.TestCase):
         for n in recipe.order:
             with self.subTest(benchmark=n):
                 mod, lock, backend = adapter(n)
+                info = describe(n)
+                self.assertTrue(info.title and info.ability)
+                self.assertTrue(
+                    set(getattr(info, "secondary", {}))
+                    <= set(getattr(mod, "metrics", {}))
+                )
                 self.assertTrue(lock)
                 self.assertTrue(callable(mod.prepare))
                 self.assertTrue(
@@ -41,6 +47,41 @@ class RecipeTests(unittest.TestCase):
         self.assertFalse(Recipe(selected=["apex"]).needs_judge)
         self.assertTrue(Recipe(selected=["aa"]).needs_judge)
 
+    def test_new_package_needs_no_framework_registration(self):
+        from general_rollout import benchmarks
+        from general_rollout.reporting import render
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "demo_eval"
+            folder.mkdir()
+            (folder / "__init__.py").write_text('title="Demo"\nability="Other"\n')
+            (folder / "source.lock.json").write_text('{"version":1}')
+            (folder / "adapter.py").write_text(
+                "from ..material import local\n"
+                "def prepare(src,lock,wanted):\n"
+                '    yield "item",local("item",b"fixture",{"answer":1})\n'
+                "def score_answer(src,lock,ref,answer):\n"
+                '    return {"label":"ok","score":int(answer==str(ref["answer"]))}\n'
+            )
+            with (
+                patch.object(benchmarks, "ROOT", Path(tmp)),
+                patch.object(benchmarks, "__path__", [tmp, *benchmarks.__path__]),
+                patch.dict(sys.modules),
+            ):
+                mod, lock, backend = adapter("demo_eval")
+                self.assertEqual(backend, "local")
+                plan = {"order": ["demo_eval"], "ids": {"demo_eval": ["item"]}}
+                data = prepare.assemble({}, plan)
+                self.assertEqual(list(data["demo_eval"]), ["item"])
+                self.assertEqual(
+                    mod.score_answer(None, lock, {"answer": 1}, "1")["score"], 1
+                )
+                self.assertEqual(render.title("demo_eval"), "Demo")
+                self.assertEqual(render.by_ability(plan["order"]), plan["order"])
+                self.assertEqual(
+                    render.score("demo_eval", {"percent": {"score": 100}}), "100.00%"
+                )
+
     def test_order_and_invalid_selection(self):
         self.assertEqual(Recipe(selected=["aa", "office"]).order, ["office", "aa"])
         for name in ["../aa", "other", ""]:
@@ -51,9 +92,9 @@ class RecipeTests(unittest.TestCase):
                 run.directory(name)
 
     def test_profile_cannot_expand_tool_budget(self):
-        r = Recipe()
+        r = Recipe(repo="abranext")
         cfg = yaml.safe_load((ROOT / "config.example.yaml").read_bytes())["providers"][
-            r.config["judge"]["service"]
+            "simplex_gateway"
         ]
         with patch.object(abra, "provider", return_value=cfg):
             for tools, expected in [(True, (320000, 65536)), (False, (400000, 262144))]:

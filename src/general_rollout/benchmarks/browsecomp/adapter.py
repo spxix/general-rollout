@@ -9,7 +9,6 @@ from pathlib import Path
 from general_rollout.engine.files import encoded, read, sha
 
 from .._closed import LOCAL, digest
-from .._closed import clean_answer as clean_answer
 
 allow_internet = False
 backend = "dind"
@@ -121,9 +120,7 @@ def prepare(src, lock, wanted=None):
 
 
 def judge_payload(ref, answer, model):
-    prompt = official()["create_judge_prompt"](
-        ref["question"], clean_answer(answer), ref["answer"]
-    )
+    prompt = official()["create_judge_prompt"](ref["question"], answer, ref["answer"])
     return dict(
         model=model,
         messages=[dict(role="user", content=prompt)],

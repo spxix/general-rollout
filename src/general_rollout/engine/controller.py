@@ -27,8 +27,8 @@ from .workers import pools
 MAX_UNACCEPTED_RETRIES = 2
 
 
-def judge_backoff(root, sample, exc):
-    # Reference disputes and failures before a teacher delivered an answer
+def judge_backoff(exc):
+    # Reference disputes and failures before a model delivered an answer
     # are local audit outcomes. Neither signals pressure on the judge.
     from general_rollout.grading.judge import JudgeExhausted, TransportExhausted
 
@@ -155,7 +155,6 @@ def receipts(root):
 
 
 def run_backend(kind, row):
-    # FC verification is handled directly, outside the Abra Run ledger.
     abra.require(kind in ("answer", "verify"))
     return "dind" if kind == "verify" else row["backend"]
 
@@ -446,7 +445,7 @@ def run(root, limit=None):
                         if (
                             key[0] == "grade"
                             and hasattr(modules[sample.dataset], "judge_payload")
-                            and judge_backoff(root, sample, exc)
+                            and judge_backoff(exc)
                         ):
                             backoff_until = time.monotonic() + 90
                         if (

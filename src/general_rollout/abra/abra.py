@@ -9,7 +9,7 @@ import uuid
 
 from general_rollout.abra.service import (
     DIGEST_HEADER,
-    GATEWAY_URL,
+    is_gateway,
 )
 from general_rollout.abra.service import (
     provider as provider,
@@ -359,7 +359,7 @@ def authorize(data, c):
     env["ABRA_MODELS_JSON"] = json.dumps(
         {"providers": {c["service"]: wire}}, separators=(",", ":"), allow_nan=False
     )
-    if native["baseUrl"] == GATEWAY_URL:
+    if is_gateway(native["baseUrl"]):
         env["ABRA_SESSION_AFFINITY_HEADER"] = DIGEST_HEADER
     return encoded(body)
 

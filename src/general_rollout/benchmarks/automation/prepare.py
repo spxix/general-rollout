@@ -1,13 +1,19 @@
 from collections import defaultdict
+from pathlib import Path
 
-from general_rollout.data.environments import setup
+from general_rollout.data.environments import environment
 from general_rollout.data.fetch import github
 from general_rollout.data.selection import draw
 from general_rollout.paths import RAW
 
 
 def prepare(fetch, lock, info):
-    setup("automation", fetch.offline)
+    environment(
+        "automation",
+        "3.13",
+        Path(__file__).parent / "runtime/requirements.txt",
+        fetch.offline,
+    )
     fetch.many(
         (
             RAW / "automation" / file,

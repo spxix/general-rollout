@@ -15,9 +15,7 @@
   ],
   "image_inputs": ["hle_diamond", "mmmu_pro"],
   "judge": {
-    "service": "ds_flash_1214_gateway",
     "model": "deepseek-v4.1-flash-1214",
-    "quota": "ds_flash_1214_gateway",
     "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a",
     "shared_workers": 16
   },
@@ -36,7 +34,7 @@
     "temperature": 1.0,
     "top_p": 1.0
   },
-  "repo": "abranext",
+  "repo": "abralite",
   "builds": {
     "abranext": "fe9f9bbe493b5e4e6d84944fbcde468584e3969cb64f1d582c05581773881272",
     "abralite": "6298501d29ee0d22bad64d84a379c809063bbe0b89f719d2763644cf995bf6dc"

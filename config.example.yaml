@@ -7,7 +7,7 @@ data:
   hf_token: ""
 
 providers:
-  ds_flash_1214_gateway:
+  simplex_gateway:
     baseUrl: https://llm-gw-pre.simplexfoundry.com/v1
     apiKey: ""
     api: openai-completions

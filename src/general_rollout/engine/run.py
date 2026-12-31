@@ -4,6 +4,7 @@ import re
 
 from general_rollout.abra import abra, checks
 from general_rollout.abra.abra import require
+from general_rollout.abra.service import judge_config
 from general_rollout.benchmarks import adapter
 from general_rollout.config import load, registered, select
 from general_rollout.data.fetch import Fetch
@@ -88,6 +89,8 @@ def config(recipe, model_id, slots):
 def initialize(root, recipe, request, offline):
     idx = recipe.prepare(Fetch(offline=offline))
     schedule = recipe.schedule(idx)
+    if recipe.needs_judge:
+        schedule["judge"] = judge_config(recipe.config["judge"])
     c = config(recipe, request["model"], request["slots"])
     c["index_sha256"] = sha(encoded(idx))
     freeze(root / "config.json", c)
@@ -161,6 +164,11 @@ def execute(root, request=None, offline=False):
             # No version change may launch model calls against a frozen batch.
             ledger.manifest(root, BASE)
             checks.validate_model(recipe, c)
+            if recipe.needs_judge:
+                require(
+                    read(root / "schedule.json")["judge"]
+                    == judge_config(recipe.config["judge"])
+                )
             preflight = checks.online(
                 recipe,
                 c,

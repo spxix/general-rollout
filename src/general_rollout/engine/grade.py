@@ -161,10 +161,12 @@ def evaluate(root, s, meta, *, verify, replay_judge=None, scoring=None):
     strict = scoring.get("require_complete", False)
     reason = stop(a, require_complete=strict)
     incomplete = strict and reason in ("length", "step_limit", "timeout")
-    if not reason and hasattr(mod, "clean_answer"):
-        a = dict(a, answer=mod.clean_answer(a["answer"]))
-        if not a["answer"].strip():
-            reason = "empty"
+    if (
+        not reason
+        and not a["answer"].strip()
+        and (hasattr(mod, "score_answer") or hasattr(mod, "judge_payload"))
+    ):
+        reason = "empty"
     if reason:
         result = dict.fromkeys(getattr(mod, "metrics", {"score": ()}), 0) | dict(
             label=reason

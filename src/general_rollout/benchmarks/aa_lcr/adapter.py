@@ -4,7 +4,6 @@ import re
 import unicodedata
 import zipfile
 
-from .._closed import clean_answer as clean_answer
 from .._closed import payload, source
 from .._closed import verdict as verdict
 from ..material import local
@@ -77,7 +76,6 @@ def prepare(src, lock, wanted=None):
 
 
 def judge_payload(ref, answer, model):
-    answer = clean_answer(answer)
     if not answer.strip():
         raise ValueError("missing final answer")
     user = ref["user"].format(

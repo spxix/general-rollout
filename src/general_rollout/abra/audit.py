@@ -3,7 +3,7 @@ import json
 import warnings
 from functools import lru_cache
 
-from general_rollout.abra.service import GATEWAY_URL
+from general_rollout.abra.service import is_gateway
 
 from . import abra
 from .abra import OFFLINE, VM, require
@@ -236,7 +236,6 @@ def audit(a, spec, inputs, profile, entry, url, clear, allowed, resources=VM):
             (agent.get(k) or {}).get(name) is None
             for k, names in clear.items()
             for name in names
-            if not (backend == "fc" and name == "E2B_SANDBOX_API_KEY")
         )
     )
     require(r["uid"] == 1001 and set(r["active_tools"]) == set(allowed))
@@ -358,7 +357,7 @@ def audit(a, spec, inputs, profile, entry, url, clear, allowed, resources=VM):
         and rejected == [(t["id"], t["name"]) for t in errors]
     )
     require(not rejected or not a["tool_events"])
-    if url.rstrip("/") == GATEWAY_URL:
+    if is_gateway(url):
         attempts = a["http_attempts"]
         require(
             attempts and len({x.get("digest_session_sha256") for x in attempts}) == 1

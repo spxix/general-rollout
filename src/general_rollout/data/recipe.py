@@ -131,7 +131,6 @@ class Recipe:
             ids=groups,
             bindings=bindings,
             units={n: dict(dataset=n, ids=v) for n, v in groups.items()},
-            **({"judge": self.config["judge"]} if self.needs_judge else {}),
         )
 
     def verify(self, cases, schedule):

@@ -1,8 +1,8 @@
 import ast
 
+from general_rollout.grading.validators import score_answer as score_answer
+
 from .._closed import ENV, digest, image, source
-from .._closed import clean_answer as clean_answer
-from .._closed import score_answer as score_answer
 from ..material import local
 
 

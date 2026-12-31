@@ -1,6 +1,6 @@
 # General Rollout
 
-用 Abra `eval-pre` 评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。作答模型和并发数由每次运行显式指定。运行结束后打开 `runs/<批次名>/summary.html` 查看结果。
+用 Abra `eval-pre` 评测模型，默认使用 AbraLite。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。作答模型和并发数由每次运行显式指定。运行结束后打开 `runs/<批次名>/summary.html` 查看结果。
 
 [首次使用](#首次使用) · [填写配置](#填写配置) · [切换模型](#切换模型) · [运行评测](#运行评测) · [中断恢复](#中断恢复) · [查看结果](#查看结果) · [基准目录](#基准目录)
 
@@ -34,7 +34,7 @@ uv run rollout run --name my-eval \
 |---|---|
 | `agenticfs.host`、`agenticfs.user`、`agenticfs.password` | 分析机主机名、SSH 用户名和密码。远端需要 Python 3.11 以上，`~/MOUNTS.txt` 中应有当前账号的 `eval-pre` Sessions 挂载 |
 | `data.hf_token` | 具有受限数据集访问权的 Hugging Face 令牌 |
-| `providers.ds_flash_1214_gateway.apiKey` | 网关令牌。四个基准固定用它判分，示例命令也选择该服务作答 |
+| `providers.simplex_gateway.apiKey` | 网关令牌。保留固定裁判模型。同一网关的其他模型追加到该 provider 的 `models` 数组，共用地址和令牌 |
 | `providers` 下的其他服务 | 直接使用原生 `models.json` 中的 provider 和 `models` 数组，按需[登记更多模型](docs/models.md) |
 
 <details>
@@ -68,12 +68,12 @@ uv run rollout run --name my-aa --model deepseek-v4.1-flash-1214 --slots 32 --da
 
 ### 选择 Harness
 
-Harness 是沙盒内执行评测任务的程序。省略 `--repo` 时使用 v2 配方指定的 `abranext`。选择 `abralite` 时复用同一份数据、模型配置和判分环境。程序自动使用[已验证构建](recipes/general_eval_v2/builds/)中的提交及镜像。要指定确切版本，可同时传入 `--repo` 和 `--commit`，不匹配时在派发前退出。
+Harness 是沙盒内执行评测任务的程序。省略 `--repo` 时，v2 使用 AbraLite（`c3532280db9ecc7c5e259faed59a33feb907f58c`）。切换到 AbraNext 时复用同一份数据、模型配置和判分环境。程序自动使用[已验证构建](recipes/general_eval_v2/builds/)中的提交及镜像。要指定确切版本，可同时传入 `--repo` 和 `--commit`，不匹配时在派发前退出。
 
 ```bash
-uv run rollout doctor --repo abralite --online
-uv run rollout run --name my-lite --model deepseek-v4.1-flash-1214 --slots 400 \
-  --repo abralite --commit c3532280db9ecc7c5e259faed59a33feb907f58c
+uv run rollout doctor --repo abranext --online
+uv run rollout run --name my-next --model deepseek-v4.1-flash-1214 --slots 400 \
+  --repo abranext --commit dfed971a449e83620d13d2982086f9894b70b789
 ```
 
 `setup`、`doctor` 和 `run` 支持相同的版本选择参数。切换时使用新批次名，`resume` 始终沿用原批次的版本。两者的工具题上下文窗口、压缩预留和记忆行为见[配方说明](recipes/general_eval_v2/README.md)。

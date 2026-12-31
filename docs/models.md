@@ -4,7 +4,7 @@
 
 ## 新增服务
 
-在已有的 `providers` 下加入下例的 `lab` 项，与 `ds_flash_1214_gateway` 同级。将地址、密钥和模型信息换成服务实际提供的值。已有服务新增模型时，直接在该服务的 `models` 数组中追加对象。
+在已有的 `providers` 下加入下例的 `lab` 项，与 `simplex_gateway` 同级。将地址、密钥和模型信息换成服务实际提供的值。已有服务新增模型时，直接在该服务的 `models` 数组中追加对象。
 
 ```yaml
   lab:
@@ -26,9 +26,15 @@
 
 - `baseUrl` 填开发机和沙盒都能访问的完整 HTTPS 服务根地址。程序原样使用该地址，不会补路径。请把凭据放在原生凭据字段中，避免写入 URL。
 - `id` 使用服务提供的原始模型 ID。所有 provider 中只能有一项与本次 `--model` 完全匹配，区分大小写。框架按 provider 管理共享额度。
-- 请求只包含命中的 provider 和模型。原生扩展字段随模型传递。v2 依[配方](../recipes/general_eval_v2/recipe.json)指定推理等级 `max`、temperature 和 top_p 为 1。闭卷上下文和最大输出分别为 400,000 和 262,144，工具题的最大输出为 65,536。AbraNext 工具题上下文为 320,000，AbraLite 由锁定构建提供 360,000 的窗口。请按服务实际能力填写 `thinkingLevelMap`。
+- 请求只包含命中的 provider 和模型。原生扩展字段随模型传递。v2 依[配方](../recipes/general_eval_v2/recipe.json)指定推理等级 `max`、temperature 和 top_p 为 1。闭卷上下文和最大输出分别为 400,000 和 262,144，工具题的最大输出为 65,536。默认的 AbraLite 工具题由锁定构建提供 360,000 的窗口，AbraNext 的窗口为 320,000。请按服务实际能力填写 `thinkingLevelMap`。
 - 含图的 HLE-Diamond 和 MMMU-Pro 要求模型支持图片。如果声明了 `input`，请确认包含 `image`。Lite 在图片任务中为未声明 `input` 的模型补充文本和图片输入能力。
-- BrowseComp-Plus、HLE-Diamond、AA-LCR 和 AA-Omniscience 固定使用 `ds_flash_1214_gateway` 的 `deepseek-v4.1-flash-1214` 判分。更换作答模型时保留该项及其令牌。
+- BrowseComp-Plus、HLE-Diamond、AA-LCR 和 AA-Omniscience 固定使用 Simplex 网关的 `deepseek-v4.1-flash-1214` 判分。更换作答模型时保留该项及其令牌。
+
+## 同一网关的多个模型
+
+在 `providers.simplex_gateway.models` 数组中保留裁判模型，并追加网关实际提供的其他模型对象。每个对象分别声明原始 `id` 和模型能力。地址、密钥和 provider 级参数只填写一次，同一 provider 下的模型共享额度。运行时只发送被选中的模型及其所属 provider。
+
+固定裁判按配方中的原始 ID 和服务地址摘要匹配。provider 名称可以自定，改名后须开新批次。更换被测模型无需改名。网关专用请求头仅对匹配的网关地址生效。
 
 ## 选择模型
 

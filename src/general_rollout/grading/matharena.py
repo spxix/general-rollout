@@ -1,39 +1,11 @@
-import io
 from pathlib import Path
 from threading import BoundedSemaphore
 
-from general_rollout.benchmarks.material import checked, local
+from general_rollout.benchmarks.material import checked
 from general_rollout.engine.batch import Batch
 from general_rollout.engine.files import read
 
 _math_workers = BoundedSemaphore(2)
-
-
-def prepare(src, lock, wanted=None):
-    import pyarrow.parquet as pq
-    import yaml
-
-    for name, meta in lock.items():
-        if not name.endswith(".yaml"):
-            continue
-        stem = name[:-5]
-        cfg = yaml.safe_load(checked(src / name, meta["sha256"]))
-        file = stem + ".parquet"
-        rows = (
-            pq.ParquetFile(io.BytesIO(checked(src / file, lock[file]["sha256"])))
-            .read(use_threads=False)
-            .to_pylist()
-        )
-        for i, row in enumerate(rows, 1):
-            cid = str(i) if stem == "apex" else stem.replace("_", "-") + f"-{i:04}"
-            if wanted is not None and cid not in wanted:
-                continue
-            prompt = (
-                (cfg["instruction"] + "\n\n{problem}")
-                .format(problem=row["problem"])
-                .encode()
-            )
-            yield cid, local(cid, prompt, dict(config=cfg, truth=str(row["answer"])))
 
 
 def grade(ref, answer):
@@ -69,7 +41,16 @@ def grade(ref, answer):
     )
 
 
-dependencies = ("matharena.json",)
+def check_runtime():
+    from general_rollout.paths import SetupError
+
+    try:
+        grade_batch([])
+    except Exception:
+        raise SetupError(
+            "本地数学判分环境不可用，请执行 uv run rollout setup"
+        ) from None
+    return {"local_math": "ready"}
 
 
 _batch = Batch(8)

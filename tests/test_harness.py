@@ -27,6 +27,8 @@ class Harness(unittest.TestCase):
     def test_build_selection_and_protocol(self):
         a = Recipe(repo="abranext")
         b = Recipe(repo="abralite")
+        self.assertEqual(Recipe().config, b.config)
+        self.assertEqual(checks.images(Recipe()), checks.images(b))
         self.assertEqual(run.signature(a), run.signature(b))
         self.assertEqual(a.order, b.order)
         self.assertEqual(len(set(checks.images(a)) & set(checks.images(b))), 109)

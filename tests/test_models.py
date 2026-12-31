@@ -42,7 +42,9 @@ class Registration(unittest.TestCase):
         config["providers"].update(example)
         for service in config["providers"].values():
             service["apiKey"] = "synthetic-private-value"
-        self.path.write_text("# custom configuration\n" + yaml.safe_dump(config))
+        self.path.write_text(
+            "# custom configuration\n" + yaml.safe_dump(config, sort_keys=False)
+        )
 
     def command(self, *args, expected=0):
         proc = subprocess.run(
@@ -64,7 +66,7 @@ class Registration(unittest.TestCase):
             registered,
             {
                 "models": [
-                    {"id": GATEWAY_ID, "provider": "ds_flash_1214_gateway"},
+                    {"id": GATEWAY_ID, "provider": "simplex_gateway"},
                     {"id": "reasoner-v1", "provider": "lab"},
                 ]
             },
@@ -94,7 +96,8 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}),patch.objec
         )
         self.assertEqual(result["id"], "reasoner-v1")
         self.assertEqual(result["thinkingLevelMap"], {"max": "high"})
-        self.assertEqual(result["maxTokens"], 65536)
+        self.assertNotIn("maxTokens", result)
+        self.assertNotIn("contextWindow", result)
         self.assertEqual(result["samplingParams"], {"temperature": 1, "top_p": 1})
 
     def reject(self, args, message, code=1):
@@ -124,7 +127,7 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}),patch.objec
     def test_duplicate_ids_and_non_native_layout_rejected(self):
         original = yaml.safe_load(self.path.read_bytes())
         args = ["--name", "test", "--model", GATEWAY_ID, "--slots", "400"]
-        for name in ("lab", "ds_flash_1214_gateway"):
+        for name in ("lab", "simplex_gateway"):
             data = json.loads(json.dumps(original))
             data["providers"][name]["models"].append({"id": GATEWAY_ID})
             self.path.write_text(yaml.safe_dump(data))
@@ -151,7 +154,73 @@ with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effec
 """,
         )
         self.assertEqual((got["model"], got["slots"]), (GATEWAY_ID, 400))
+        self.assertEqual(got["repo"], "abralite")
+        self.assertEqual(got["commit"], "c3532280db9ecc7c5e259faed59a33feb907f58c")
         self.assertFalse(any((self.root / "runs").iterdir()))
+
+    def test_shared_gateway_uses_model_id_and_endpoint_not_provider_name(self):
+        from general_rollout.abra import service
+        from general_rollout.engine.grade import quota
+        from general_rollout.paths import SetupError
+
+        cfg = yaml.safe_load(self.path.read_bytes())
+        services = cfg["providers"]
+        gateway = services.pop("simplex_gateway")
+        services["renamed"] = gateway
+        services["lab"]["apiKey"] = "unrelated-secret"
+        other = dict(gateway["models"][0], id="vendor/second-id", newField={"x": 1})
+        gateway["models"].append(other)
+        recipe = Recipe()
+        lock = recipe.config["judge"]
+        self.assertTrue({"quota", "service"}.isdisjoint(lock))
+        self.path.write_text(yaml.safe_dump(cfg))
+        spec = self.root / "task_spec.json"
+        spec.write_bytes(encoded(dict(tools=[], mode="solve", execution_env="local")))
+        inputs = {"item": (self.root, {spec.name: sha(spec.read_bytes())})}
+        with (
+            patch.object(settings, "CONFIG", self.path),
+            patch.object(
+                checks, "identity", return_value={"owner": "demo", "email": "me"}
+            ),
+            patch.object(abra, "cli", return_value={"revision": "test"}),
+            patch("general_rollout.engine.grade.RUNS", self.root),
+        ):
+            judge = service.judge_config(lock)
+            self.assertEqual(judge["service"], "renamed")
+            self.assertEqual(judge["model"], GATEWAY_ID)
+            for mid in (GATEWAY_ID, other["id"]):
+                c = run.config(recipe, mid, 32)
+                self.assertEqual(c["service"], "renamed")
+                self.assertEqual(quota(c).path, quota(judge).path)
+                self.assertEqual(c["judge_route"], checks.route(judge))
+                planned = abra.payload(
+                    c, dict(env={}, secretEnv={}), "example", "local", inputs
+                )
+                self.assertNotIn(
+                    b"synthetic-private-value", planned + encoded(c) + encoded(judge)
+                )
+                data = abra.authorize(planned, c)
+                self.assertNotIn(b"unrelated-secret", data)
+                env = json.loads(data)["env"]
+                self.assertEqual(
+                    env["ABRA_SESSION_AFFINITY_HEADER"], service.DIGEST_HEADER
+                )
+                sent = json.loads(env["ABRA_MODELS_JSON"])["providers"]
+                self.assertEqual(list(sent), ["renamed"])
+                self.assertEqual([m["id"] for m in sent["renamed"]["models"]], [mid])
+                self.assertEqual(sent["renamed"]["apiKey"], gateway["apiKey"])
+                self.assertTrue(service.gateway_headers(abra.provider(judge)))
+            gateway["baseUrl"] = "https://other.invalid/v1"
+            self.path.write_text(yaml.safe_dump(cfg))
+            self.assertFalse(service.gateway_headers(gateway))
+            with self.assertRaises(SetupError):
+                service.judge_config(lock)
+            with self.assertRaises(SetupError):
+                abra.provider(judge)
+            gateway["models"] = [other]
+            self.path.write_text(yaml.safe_dump(cfg))
+            with self.assertRaises(SetupError):
+                service.judge_config(lock)
 
     def test_native_json_round_trip_and_transport_isolation(self):
         cfg = yaml.safe_load(self.path.read_bytes())
@@ -177,7 +246,7 @@ with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effec
         cfg.update(json.loads(native_json))
         self.path.write_text(yaml.safe_dump(cfg, sort_keys=False))
         expected = dict(spec, models=[model])
-        recipe = Recipe()
+        recipe = Recipe(repo="abranext")
         with (
             patch.object(settings, "CONFIG", self.path),
             patch.object(

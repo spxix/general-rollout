@@ -1,4 +1,4 @@
-"""Share one campaign's judge slots across current and archived answers."""
+"""Share one batch's judge slots across current and archived answers."""
 
 import fcntl
 import json
@@ -7,19 +7,18 @@ import uuid
 from contextlib import contextmanager
 
 from general_rollout.abra.abra import provider, require
+from general_rollout.paths import SetupError
 
-from .files import freeze, sha
+from .files import freeze
 from .quota import QuotaPaused
 
 
 def checked_provider(cfg, pool):
-    p = provider(cfg)
-    if sha(p["baseUrl"].encode()) != cfg["endpoint_sha256"] or [
-        m["id"] for m in p["models"]
-    ] != [cfg["model"]]:
+    try:
+        return provider(cfg)
+    except (ValueError, SetupError):
         freeze(pool / "identity-error", True)
-        raise ValueError("judge identity")
-    return p
+        raise
 
 
 def waiting(pool):

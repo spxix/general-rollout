@@ -17,6 +17,12 @@ def directory(name):
     return path
 
 
+def describe(name):
+    """Report metadata lives in each package, independent of grading dependencies."""
+    directory(name)
+    return import_module(f".{name}", __name__)
+
+
 def adapter(name, binding=None):
     folder = directory(name)
     lock = read(folder / "source.lock.json")
