@@ -73,10 +73,7 @@ def resolve(root, s, meta, journal, unit, c, schedule):
     abra.require(
         rec["inputs"][cid]["files"] == meta["files"]
         and read(run / (cid + ".validated.json")) == proof
-        and all(
-            rec[k] == c[k]
-            for k in ("repo", "commit", "image", "owner", "tenant", "revision")
-        )
+        and all(rec[k] == c[k] for k in ("repo", "commit", "image", "revision"))
     )
     raw = (
         archive.packet(root, s, "answer") / identity["run"] / "archive.json"

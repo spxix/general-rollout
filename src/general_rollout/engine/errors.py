@@ -60,7 +60,6 @@ class RolloutError(ValueError):
     fields = {
         "mode",
         "isolation_mode",
-        "owner",
         "revision",
         "commit",
         "image",
@@ -70,7 +69,6 @@ class RolloutError(ValueError):
         "thinking_level",
         "sampling_params",
         "samples_per_case",
-        "service_slots",
         "schedule",
         "manifest",
         "credential",

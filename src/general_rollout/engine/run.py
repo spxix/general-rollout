@@ -29,13 +29,35 @@ def signature(recipe):
     return sha(encoded([recipe.protocol, recipe.inventory]))
 
 
-def config(recipe, model_id, slots):
+def concurrency(recipe, slots, judge_slots, verification_slots):
+    needs = {
+        "slots": True,
+        "judge_slots": recipe.needs_judge,
+        "verification_slots": recipe.needs_verification,
+    }
+    values = dict(
+        slots=slots, judge_slots=judge_slots, verification_slots=verification_slots
+    )
+    missing = [
+        "--" + k.replace("_", "-")
+        for k, needed in needs.items()
+        if needed and values[k] is None
+    ]
+    if missing:
+        raise SetupError("所选基准还需指定 " + "、".join(missing))
+    for k, v in values.items():
+        if v is not None and (type(v) is not int or v < 1):
+            raise SetupError("--" + k.replace("_", "-") + " 必须是正整数")
+    return {k: values[k] if needed else None for k, needed in needs.items()}
+
+
+def config(recipe, request):
     p = recipe.config
-    limits = p["limits"]
-    if type(slots) is not int or not 1 <= slots <= limits["slots"]:
-        raise SetupError("作答并发必须在配方范围内")
-    selected = select(registered(load()), model_id)
-    profile = dict(**checks.identity(), **selected, quota=selected["service"])
+    selected = select(registered(load()), request["model"])
+    slots = concurrency(
+        recipe, request["slots"], request["judge_slots"], request["verification_slots"]
+    )
+    profile = dict(selected, quota=selected["service"])
     options = {
         k: p[k]
         for k in (
@@ -60,15 +82,7 @@ def config(recipe, model_id, slots):
         image=checks.build(recipe)["image"],
         build_sha256=p["builds"][p["repo"]],
         route=checks.route(profile),
-        slots=slots,
-        verification_slots=limits["verification_slots"],
-        service_slots=min(slots + limits["judge_workers"], limits["service_slots"]),
-        sandbox_slots=min(
-            slots + limits["verification_slots"], limits["sandbox_slots"]
-        ),
-        grading_workers=16,
-        judge_workers=limits["judge_workers"],
-        busy_judge_workers=limits["judge_workers"],
+        **slots,
         min_batch=1,
         max_batch=4,
         merge_seconds=0,
@@ -91,7 +105,7 @@ def initialize(root, recipe, request, offline):
     schedule = recipe.schedule(idx)
     if recipe.needs_judge:
         schedule["judge"] = judge_config(recipe.config["judge"])
-    c = config(recipe, request["model"], request["slots"])
+    c = config(recipe, request)
     c["index_sha256"] = sha(encoded(idx))
     freeze(root / "config.json", c)
     freeze(root / "schedule.json", schedule)
@@ -149,7 +163,17 @@ def execute(root, request=None, offline=False):
         c = read(root / "config.json")
         require(
             signature(recipe) == c["protocol_sha256"]
-            and all(c[k] == request[k] for k in ("slots", "model", "repo", "commit"))
+            and all(
+                c[k] == request[k]
+                for k in (
+                    "slots",
+                    "judge_slots",
+                    "verification_slots",
+                    "model",
+                    "repo",
+                    "commit",
+                )
+            )
             and c["build_sha256"] == recipe.config["builds"][c["repo"]]
             and c["image"] == checks.build(recipe)["image"]
         )

@@ -5,10 +5,10 @@ import json
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import tempfile
 import threading
+from functools import cache
 from pathlib import Path
 
 from general_rollout import config
@@ -23,13 +23,10 @@ import json, sys
 from pathlib import Path
 if sys.version_info < (3, 11):
     sys.exit(1)
-env = None
 paths = []
 for line in (Path.home() / "MOUNTS.txt").read_text().splitlines():
     key, _, value = line.strip().partition(":")
-    if key == "Environment":
-        env = value.strip()
-    if key == "Sessions" and env == "eval-pre":
+    if key == "Sessions":
         p = Path(value.strip())
         if p.is_absolute() and p.resolve() == p and p.is_dir():
             paths.append(str(p))
@@ -47,46 +44,12 @@ def settings():
     return cfg
 
 
-def resolve(owner):
+@cache
+def sessions():
     paths = json.loads(python(MOUNTS, timeout=45))
-    matches = {
-        Path(p)
-        for p in paths
-        if Path(p).is_absolute()
-        and len(Path(p).parts) >= 4
-        and Path(p).parts[-2:] == (owner, "sessions")
-    }
-    if len(matches) != 1:
-        raise SetupError(
-            "无法从分析机 MOUNTS.txt 唯一匹配当前 eval-pre 账号的 Sessions 目录"
-        )
-    path = matches.pop()
-    public = settings()
-    public.pop("password")
-    result = dict(
-        tenant=path.parents[1].name, agenticfs=dict(public, mount=str(path.parents[2]))
-    )
-    if sessions(dict(result, owner=owner)) != str(path):
-        raise SetupError("分析机会话目录与当前账号不一致")
-    return result
-
-
-def check(c):
-    identity = resolve(c["owner"])
-    if any(c.get(k) != v for k, v in identity.items()):
-        raise SetupError("当前分析机、挂载或租户与批次记录不符")
-
-
-def sessions(config):
-    root = config["agenticfs"]["mount"]
-    parts = [config["tenant"], config["owner"]]
-    if (
-        not Path(root).is_absolute()
-        or ".." in Path(root).parts
-        or not all(re.fullmatch(r"[a-zA-Z0-9_-]+", v) for v in parts)
-    ):
-        raise ValueError("analysis identity")
-    return str(Path(root, *parts, "sessions"))
+    if not paths:
+        raise SetupError("分析机 MOUNTS.txt 中没有可用的 Sessions 挂载")
+    return sorted(set(paths))
 
 
 def python(code, payload=b"", timeout=2400):
@@ -115,8 +78,6 @@ def _close(control, login):
 def ssh(command, payload=b"", timeout=2400):
     global _bound, _control
     cfg = settings()
-    if not shutil.which("ssh"):
-        raise SetupError("请先安装 OpenSSH 客户端")
     host, user, password = (cfg[k] for k in ("host", "user", "password"))
     login = f"{user}@{host}"
     with _bind_lock:

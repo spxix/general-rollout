@@ -3,6 +3,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 
+LOCAL_GRADERS = 16
+
 
 @contextmanager
 def pools(config):
@@ -13,8 +15,9 @@ def pools(config):
             )
             for name, count in dict(
                 submit=4,
-                archive=config.get("archive_workers", 16),
-                fast_grade=config.get("grading_workers", 16),
-                judge=config.get("judge_workers", 8),
+                archive=16,
+                fast_grade=LOCAL_GRADERS,
+                judge=config["judge_slots"],
             ).items()
+            if count is not None
         }

@@ -45,10 +45,11 @@ uv run rollout models
 uv run rollout doctor --model reasoner-v1 --online
 ```
 
-每个新批次都要显式指定三个参数。以下命令会提交正式评测，按本批获准额度填写并发数。
+以下命令会提交全套评测。按[所选基准](../README.md#运行评测)和可用额度填写并发数。
 
 ```bash
-uv run rollout run --name lab-eval --model reasoner-v1 --slots 32
+uv run rollout run --name lab-eval --model reasoner-v1 --slots 32 \
+  --judge-slots 4 --verification-slots 4
 ```
 
 恢复已有批次时保持服务、模型和配方不变，按[中断恢复](../README.md#中断恢复)执行。

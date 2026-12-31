@@ -22,9 +22,6 @@ class Run(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "experiment"
         self.c = dict(
-            owner="owner",
-            tenant="tenant",
-            agenticfs={"mount": "/synthetic"},
             repo=self.repo,
             single_turn_context_window=400000,
             single_turn_max_tokens=131072,
@@ -32,6 +29,8 @@ class Run(unittest.TestCase):
             image="image",
             revision="revision",
             slots=1,
+            judge_slots=None,
+            verification_slots=None,
             thinking_level="max",
             service="fixture",
             model="test",
@@ -116,7 +115,7 @@ class Run(unittest.TestCase):
         log = self.root / "ses_test/state/pi.jsonl"
 
         def fetch(request):
-            return collect(dict(request, root=str(self.root)))
+            return collect(dict(request, roots=[str(self.root)]))
 
         with patch("general_rollout.engine.archive.fetch", fetch):
             for message, expected in [
@@ -146,7 +145,7 @@ class Run(unittest.TestCase):
         row = collect(
             dict(
                 item,
-                root=str(self.root),
+                roots=[str(self.root)],
                 files={},
                 spec=self.spec,
                 quota_pattern=ctl.EXHAUSTED,

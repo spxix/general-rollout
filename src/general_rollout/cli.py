@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import config
-from .abra import abra, checks, platform
+from .abra import abra, checks
 from .data.fetch import Fetch
 from .data.recipe import DEFAULT, Recipe
 from .engine import ledger, prepare, reconcile, run
@@ -16,13 +16,13 @@ from .paths import BASE, SetupError, initialize
 
 
 def slot_count(value):
-    if not value.isascii() or not value.isdecimal():
-        raise argparse.ArgumentTypeError("请为 --slots 指定正整数")
+    if not value.isascii() or not value.isdecimal() or int(value) < 1:
+        raise argparse.ArgumentTypeError("必须是正整数")
     return int(value)
 
 
 def parser():
-    cli = argparse.ArgumentParser(prog="rollout", description="通用基准评测 · eval-pre")
+    cli = argparse.ArgumentParser(prog="rollout", description="通用基准评测")
     cmds = cli.add_subparsers(dest="action", required=True)
 
     def selection(p):
@@ -75,9 +75,19 @@ def parser():
     p.add_argument(
         "--slots", required=True, type=slot_count, help="本批可用的作答并发数"
     )
+    p.add_argument(
+        "--judge-slots",
+        type=slot_count,
+        help="模型裁判并发，所选基准使用模型裁判时必填",
+    )
+    p.add_argument(
+        "--verification-slots",
+        type=slot_count,
+        help="独立沙盒验证并发，所选基准需要独立验证时必填",
+    )
     p.add_argument("--offline-data", action="store_true")
     for sub, desc in [
-        ("resume", "按原账本继续"),
+        ("resume", "沿用原批次的并发和账本继续"),
         ("status", "查看本地进度"),
         ("report", "从已复核的结果生成报告"),
         ("recover", "处理已核实的运行故障"),
@@ -114,8 +124,16 @@ def prepare_data(recipe, fetch, verify, runtime=False):
 
 
 def perform(args):
-    initialize()
     action = args.action
+    if action in ("setup", "doctor"):
+        available = checks.tools()
+        missing = [name for name, ok in available.items() if not ok]
+        if missing:
+            message = "缺少或无法运行的工具：" + "、".join(missing)
+            if action == "setup":
+                raise SetupError(message)
+            return dict(ready=False, checks=available, hint=message)
+    initialize()
     if action == "models":
         models = config.registered(config.load())
         return dict(
@@ -167,26 +185,25 @@ def perform(args):
         if action == "doctor" and not config.CONFIG.exists():
             return dict(
                 ready=False,
-                checks={".private/config.yaml": False},
+                checks=available | {".private/config.yaml": False},
                 hint="请执行 uv run rollout setup",
             )
         if action == "run":
             root = run.directory(args.name)
-            if not 1 <= args.slots <= recipe.config["limits"]["slots"]:
-                raise SetupError(
-                    f"--slots 必须是 1 到 {recipe.config['limits']['slots']} 之间的整数"
-                )
+            slots = run.concurrency(
+                recipe, args.slots, args.judge_slots, args.verification_slots
+            )
         models = config.registered(config.load())
         if action == "run" or (action == "doctor" and args.model is not None):
             selected = [config.select(models, args.model)]
         else:
             selected = [config.select(models, mid) for mid in models]
         if action == "run":
-            platform.identity()
-        elif action == "setup" or args.online:
-            platform.session()
-        if action == "run":
-            missing = [k for k, v in checks.local(recipe, selected).items() if not v]
+            missing = [
+                k
+                for k, v in checks.local(recipe, selected, checks.tools()).items()
+                if not v
+            ]
             if missing:
                 raise SetupError(
                     "请执行 uv run rollout setup，缺少或无效的项目有 "
@@ -199,7 +216,7 @@ def perform(args):
                     **target,
                     datasets=recipe.order,
                     model=args.model,
-                    slots=args.slots,
+                    **slots,
                 ),
                 args.offline_data,
             )
@@ -209,7 +226,7 @@ def perform(args):
             count=recipe.count,
             models=[m["model"] for m in selected],
         )
-        result["checks"] = checks.local(recipe, selected)
+        result["checks"] = checks.local(recipe, selected, available)
         result["ready"] = all(result["checks"].values())
         if not result["ready"] and action == "setup":
             missing = [k for k, ok in result["checks"].items() if not ok]
@@ -217,19 +234,16 @@ def perform(args):
                 "请检查配置和本机环境，缺少或无效的项目有 " + ", ".join(missing)
             )
         if result["ready"] and (action == "setup" or args.online):
-            c = dict(
-                **checks.identity(), revision=abra.cli("profile", "--json")["revision"]
-            )
             if action == "setup":
                 result["data"] = prepare_data(
                     recipe, Fetch(args.source, args.offline_data), True
                 )
             print(
-                "检查账号、AgenticFS、本地判分、镜像版本锁和在途量",
+                "检查 AgenticFS、本地判分、镜像版本锁和在途量",
                 file=sys.stderr,
                 flush=True,
             )
-            result["online"] = checks.environment(recipe, c, set())
+            result["online"] = checks.environment(recipe, None, set())
         return result
     root = run.directory(args.name)
     if not (root / "request.json").is_file():

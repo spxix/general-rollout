@@ -10,34 +10,6 @@ from general_rollout.paths import SetupError
 
 
 class AgenticFS(unittest.TestCase):
-    def test_mount_must_match_exactly_one_owner(self):
-        public = dict(host="example.test", user="worker")
-        session = "/mount/tenant/user/sessions"
-        with (
-            patch.object(host, "python") as remote,
-            patch.object(
-                host.config,
-                "agenticfs",
-                side_effect=lambda: dict(public, password="private"),
-            ),
-        ):
-            remote.return_value = json.dumps([session, "/mount/tenant/other/sessions"])
-            result = host.resolve("user")
-            self.assertEqual(
-                result, dict(tenant="tenant", agenticfs=dict(public, mount="/mount"))
-            )
-            self.assertEqual(host.sessions(dict(result, owner="user")), session)
-            with self.assertRaises(SetupError):
-                host.check(dict(result, tenant="another", owner="user"))
-            for mounts in (
-                [],
-                ["/m/t/other/sessions"],
-                [session, "/other/t/user/sessions"],
-            ):
-                remote.return_value = json.dumps(mounts)
-                with self.assertRaises(SetupError):
-                    host.resolve("user")
-
     def test_three_fields_only(self):
         fields = dict(host="login.test", user="user", password="private")
         with patch.object(host.config, "load") as load:
@@ -68,7 +40,6 @@ class AgenticFS(unittest.TestCase):
             patch.object(host, "settings", return_value=private),
             patch.object(host, "_bound", private),
             patch.object(host, "_control") as control,
-            patch.object(host.shutil, "which", return_value="/usr/bin/ssh"),
             patch.object(host.subprocess, "run") as run,
         ):
             control.name = "/tmp/example"

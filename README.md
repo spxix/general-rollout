@@ -1,31 +1,34 @@
 # General Rollout
 
-在 Abra `eval-pre` 上评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**，默认使用 AbraLite。
+在 Abra 上评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**，默认使用 AbraLite。
 
 [首次使用](#首次使用) · [切换模型](#切换模型) · [运行评测](#运行评测) · [中断恢复](#中断恢复) · [查看结果](#查看结果) · [基准目录](#基准目录)
 
 ## 首次使用
 
-使用 **Linux x86_64**，自行安装 **Git、uv、OpenSSH 客户端和 Abra CLI**。Python 环境、项目依赖、数据集和判分环境由程序自动准备。
+在 **Linux x86_64** 上运行。先检查 Git 和 uv。
 
-开始前，确认本机能访问 GitHub、Python 包源、Hugging Face、Abra、分析机和模型服务，并备好以下账号和凭据。
+```bash
+git --version
+uv --version
+```
 
-| 准备项 | 所需权限或凭据 | 设置方式 |
+确认 OpenSSH 客户端可用、Abra CLI 已安装并登录。已有工具可直接使用，`setup` 会一次列出缺失或无法运行的工具。Python 解释器、项目依赖、数据集和判分环境由程序自动准备。
+
+确认本机能访问 GitHub、Python 包源、Hugging Face、Abra、分析机和模型服务。准备以下凭据，首次执行 `setup` 后填入 `.private/config.yaml`。
+
+| 准备项 | 所需权限或凭据 | 配置项 |
 |---|---|---|
-| Abra | 可在 `eval-pre` 提交任务、使用评测环境并读取会话原件的账号 | 用 CLI 登录 |
-| AgenticFS | 已挂载该账号评测会话的分析机地址、SSH 用户名和密码 | `agenticfs.host`、`agenticfs.user`、`agenticfs.password` |
+| AgenticFS | 已挂载评测会话的分析机地址、SSH 用户名和密码 | `agenticfs.host`、`agenticfs.user`、`agenticfs.password` |
 | 数据集 | 有受限数据集读取权限的 Hugging Face 令牌 | `data.hf_token` |
 | 模型服务 | 能调用示例模型和固定裁判的 Simplex 网关密钥 | `providers.simplex_gateway.apiKey` |
 
-首次执行 `setup` 后，只编辑 `.private/config.yaml`。首次 SSH 连接时，核对并确认主机指纹。
+首次 SSH 连接时，核对并确认主机指纹。
 
 ```bash
 git clone --single-branch --branch general-eval-v2 https://github.com/spxix/general-rollout.git
 cd general-rollout
 uv sync --locked
-
-# 已登录 eval-pre 可跳过此行
-abra login https://eval-pre.simplexfoundry.com
 
 # 首次执行生成配置文件
 uv run rollout setup
@@ -33,10 +36,12 @@ uv run rollout setup
 # 用编辑器打开 .private/config.yaml，按上表填写并保存，再执行
 uv run rollout setup
 
-# 确认 ready 为 true，把 400 换成获准的并发数，再提交全套评测
+# 确认 ready 为 true，按可用额度调整三项并发，再提交全套评测
 uv run rollout run --name my-eval \
   --model deepseek-v4.1-flash-1214 \
-  --slots 400
+  --slots 400 \
+  --judge-slots 16 \
+  --verification-slots 16
 ```
 
 重复执行 `setup` 会保留现有配置。评测结束后，用浏览器打开 `runs/my-eval/summary.html`。
@@ -52,13 +57,21 @@ uv run rollout doctor --model deepseek-v4.1-flash-1214 --online
 
 ## 运行评测
 
-每次新评测都要指定批次名 `--name`、唯一匹配的原始模型 ID `--model` 和并发数 `--slots`（1 至 700）。运行全套时，另为独立验证和模型裁判各预留最多 16 路并发。
+每个新批次都要指定 `--name` 和原始模型 ID `--model`。按所选基准填写并发数，所有并发参数均为正整数。
+
+| 参数 | 用途 | 必填范围 |
+|---|---|---|
+| `--slots` | 模型作答 | 所有评测 |
+| `--judge-slots` | 模型裁判 | BrowseComp-Plus、HLE-Diamond、AA-LCR v1.1、AA-Omniscience Public v1.1 中任一项 |
+| `--verification-slots` | 独立沙盒验证 | DeepSWE v1.1 |
+
+运行全套时三项都要填写。作答和裁判共用服务时，服务并发按两者之和计算。沙盒并发按作答与独立验证之和计算。
 
 默认运行全部基准。用 `--dataset` 选择[单项](#基准目录)，可重复指定。以下示例只测 AA-Omniscience Public v1.1。
 
 ```bash
 uv run rollout run --name my-omniscience \
-  --model deepseek-v4.1-flash-1214 --slots 32 \
+  --model deepseek-v4.1-flash-1214 --slots 32 --judge-slots 4 \
   --dataset aa_omniscience_public_v1_1
 ```
 
@@ -66,6 +79,7 @@ uv run rollout run --name my-omniscience \
 
 ```bash
 uv run rollout run --name my-next --model deepseek-v4.1-flash-1214 --slots 400 \
+  --judge-slots 16 --verification-slots 16 \
   --repo abranext --commit dfed971a449e83620d13d2982086f9894b70b789
 ```
 
@@ -93,7 +107,7 @@ uv run rollout setup --source "$SNAPSHOT" --offline-data
 
 ## 中断恢复
 
-在同一工作目录查看进度。若程序已退出，用原账号、代码版本、配置和批次名恢复运行。
+在同一工作目录查看进度。若程序已退出，使用原代码版本、配置和批次名恢复。并发沿用该批次的记录。
 
 ```bash
 uv run rollout status my-eval

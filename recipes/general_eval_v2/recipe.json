@@ -16,17 +16,9 @@
   "image_inputs": ["hle_diamond", "mmmu_pro_vision_only"],
   "judge": {
     "model": "deepseek-v4.1-flash-1214",
-    "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a",
-    "shared_workers": 16
+    "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a"
   },
   "solve_timeout_sec": 10800,
-  "limits": {
-    "slots": 700,
-    "service_slots": 716,
-    "verification_slots": 16,
-    "judge_workers": 16,
-    "sandbox_slots": 716
-  },
   "single_turn_context_window": 400000,
   "single_turn_max_tokens": 262144,
   "thinking_level": "max",

@@ -69,6 +69,10 @@ class Recipe:
     def needs_judge(self):
         return any(hasattr(adapter(n)[0], "judge_payload") for n in self.order)
 
+    @property
+    def needs_verification(self):
+        return any(hasattr(adapter(name)[0], "verification") for name in self.order)
+
     def prepare(self, fetch=None, runtime=False, progress=None):
         fetch = fetch or Fetch()
         sources = {

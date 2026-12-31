@@ -259,7 +259,7 @@ class Progress:
         self.journal.recover_scores(missing)
 
     def take(self, b, n):
-        return list(islice(self.waiting[b], n))
+        return list(islice(self.waiting[b], min(n, len(self.waiting[b]))))
 
     def reserve(self, r, used):
         rid = r["run_id"]

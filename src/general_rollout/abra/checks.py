@@ -2,7 +2,7 @@
 
 import json
 import re
-import shutil
+import subprocess
 
 from general_rollout import config
 from general_rollout.benchmarks import adapter
@@ -10,7 +10,7 @@ from general_rollout.engine import inventory
 from general_rollout.engine.files import sha
 from general_rollout.paths import SetupError
 
-from . import abra, agenticfs, platform, registry
+from . import abra, agenticfs, registry
 from .abra import require
 from .service import judge_config
 
@@ -56,11 +56,6 @@ def images(recipe):
             require(re.fullmatch(r"sha256:[0-9a-f]{64}", image["digest"]))
             refs.add(f"{REGISTRY}/{image['repo']}@{image['digest']}")
     return sorted(refs)
-
-
-def identity():
-    who = platform.identity()
-    return dict(owner=who["id"], email=who["email"], **agenticfs.resolve(who["id"]))
 
 
 def route(c):
@@ -118,17 +113,35 @@ def validate_model(recipe, profile):
         )
 
 
-def local(recipe, selected):
+def tools():
+    result = {}
+    for command, flag in (
+        ("git", "--version"),
+        ("uv", "--version"),
+        ("ssh", "-V"),
+        ("abra", "--help"),
+    ):
+        try:
+            proc = subprocess.run(
+                [command, flag],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=10,
+            )
+            result[command] = proc.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            result[command] = False
+    return result
+
+
+def local(recipe, selected, available):
     def check_models():
         for model in selected:
             validate_model(recipe, recipe.config | model)
 
-    result = {}
-    for command in ("uv", "ssh"):
-        result[command] = shutil.which(command) is not None
+    result = available.copy()
     for name, fn in (
         (".private/config.yaml", config.load),
-        ("eval_pre_session", platform.session),
         ("agenticfs", agenticfs.settings),
         ("build", lambda: build(recipe)),
         ("model", check_models),
@@ -161,8 +174,9 @@ def online(recipe, c, own):
 
 
 def environment(recipe, c, own):
-    """Check the active user and locked references without registry access."""
+    """Check runtime dependencies and locked references without registry access."""
     abra.preflight(c)
+    agenticfs.sessions()
     runtime = {}
     checks = dict.fromkeys(
         getattr(adapter(n)[0], "check_runtime", None) for n in recipe.order

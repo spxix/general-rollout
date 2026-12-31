@@ -207,43 +207,34 @@ def evaluate(root, s, meta, *, verify, replay_judge=None, scoring=None):
             a["answer"],
             cfg,
             proof,
-            root / "judge-slots" if "shared_workers" in cfg else None,
         )
     if incomplete:
         return dict(result, incomplete=reason)
     return result
 
 
-def routed_judge(folder, s, ref, answer, cfg, proof, pool, *, archived=False):
-    from contextlib import nullcontext
-
+def routed_judge(folder, s, ref, answer, cfg, proof):
     from general_rollout.grading.judge import judge
 
-    from .judge_slots import slot
-
-    with slot(pool, cfg, archived) if pool else nullcontext(provider(cfg)) as route:
-        q = quota(cfg)
-        return judge(
-            folder,
-            s.dataset,
-            ref,
-            answer,
-            cfg["model"],
-            dict(
-                route,
-                identity_error=(lambda: freeze(pool / "identity-error", True))
-                if pool
-                else None,
-                stream_recovery=True,
-                auth_failure=q.auth_failure,
-                audit=dict(
-                    service=cfg["service"],
-                    **{k: proof["identity"][k] for k in ("run", "session", "task")},
-                ),
+    q = quota(cfg)
+    return judge(
+        folder,
+        s.dataset,
+        ref,
+        answer,
+        cfg["model"],
+        dict(
+            provider(cfg),
+            stream_recovery=True,
+            auth_failure=q.auth_failure,
+            audit=dict(
+                service=cfg["service"],
+                **{k: proof["identity"][k] for k in ("run", "session", "task")},
             ),
-            q.paused,
-            lambda: q.stop(proof["identity"]["run"], "judge"),
-        )
+        ),
+        q.paused,
+        lambda: q.stop(proof["identity"]["run"], "judge"),
+    )
 
 
 def grade(root, s, meta):

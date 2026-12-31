@@ -19,7 +19,7 @@ from general_rollout.engine.errors import RolloutError
 from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.engine.quota import exhausted, payment_required
 
-from . import agenticfs, platform
+from . import platform
 
 OFFLINE = "http://127.0.0.1:1/v1"
 VM = dict(cpuMillis=4000, memoryMiB=12288)
@@ -36,7 +36,7 @@ def now():
 
 def require(ok):
     if not ok:
-        raise ValueError("platform identity or request mismatch")
+        raise ValueError("platform request or evidence mismatch")
 
 
 def cli(*args):
@@ -46,19 +46,16 @@ def cli(*args):
         return platform.get(platform.run_path(args[1]))
     if len(args) == 4 and args[:2] == ("profile", "--run") and args[3] == "--json":
         return platform.get(platform.run_path(args[2]) + "/template")
-    platform.session()
     p = subprocess.run(["abra", *args], capture_output=True, timeout=120)
     require(p.returncode == 0)
     return json.loads(p.stdout)
 
 
 def preflight(config):
-    require(config.get("platform_url", platform.ENDPOINT) == platform.ENDPOINT)
-    who = platform.identity()
-    platform.match(who, config)
-    agenticfs.check(config)
     profile = cli("profile", "--json")
-    require(profile["revision"] == config["revision"] and not profile.get("startupEnv"))
+    require(not profile.get("startupEnv"))
+    if config is not None:
+        require(profile["revision"] == config["revision"])
     return {k: dict.fromkeys(profile["agentConfig"][k]) for k in ("env", "secretEnv")}
 
 
@@ -326,7 +323,7 @@ def reserve(root, c, kind, inputs, data):
         inputs=inputs,
         prepared=now(),
         payload_sha256=sha(data),
-        **{k: c[k] for k in ("owner", "tenant", "repo", "commit", "image", "revision")},
+        **{k: c[k] for k in ("repo", "commit", "image", "revision")},
     )
     if kind == "answer":
         url = provider(c)["baseUrl"]
@@ -378,16 +375,7 @@ def send(root, receipt, data, quota):
         and sha(data) == receipt["payload_sha256"]
     )
     c = read(root / "config.json")
-    require(
-        platform.session()["baseUrl"].rstrip("/")
-        == c.get("platform_url", platform.ENDPOINT)
-    )
-    require(
-        all(
-            receipt[k] == c[k]
-            for k in ("repo", "commit", "image", "owner", "tenant", "revision")
-        )
-    )
+    require(all(receipt[k] == c[k] for k in ("repo", "commit", "image", "revision")))
     if receipt["kind"] == "answer":
         if quota.paused():
             raise RuntimeError("quota paused")
@@ -443,10 +431,7 @@ def check_unaccepted(root, c, rid):
     require(
         receipt["run_id"] == rid
         and receipt["experiment"] == root.name
-        and all(
-            receipt[k] == c[k]
-            for k in ("owner", "tenant", "repo", "commit", "image", "revision")
-        )
+        and all(receipt[k] == c[k] for k in ("repo", "commit", "image", "revision"))
     )
     try:
         status = cli("status", rid, "--json")
@@ -469,10 +454,7 @@ def reconcile_absent(root, c, rid):
     require(
         receipt["run_id"] == rid
         and receipt["experiment"] == root.name
-        and all(
-            receipt[k] == c[k]
-            for k in ("owner", "tenant", "repo", "commit", "image", "revision")
-        )
+        and all(receipt[k] == c[k] for k in ("repo", "commit", "image", "revision"))
     )
     require(
         not (folder / "observed.json").exists()

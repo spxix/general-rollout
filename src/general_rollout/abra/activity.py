@@ -7,11 +7,11 @@ from datetime import datetime
 from pathlib import Path
 
 
-def scan(root, sid, state, pattern):
+def scan(roots, sid, state, pattern):
     if not re.fullmatch(r"ses_[A-Za-z0-9_-]+", sid):
         raise ValueError("session")
-    folder = root / sid
-    if folder.resolve() != root.resolve() / sid:
+    (folder,) = [Path(p) / sid for p in roots if (Path(p) / sid).is_dir()]
+    if folder.resolve() != folder:
         raise ValueError("session path")
     state.pop("guest_status", None)
     receipts = [
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     result = {}
     for sid, state in payload["sessions"].items():
         try:
-            result[sid] = scan(Path(payload["root"]), sid, state, payload["pattern"])
+            result[sid] = scan(payload["roots"], sid, state, payload["pattern"])
         except Exception as error:
             result[sid] = {"unavailable": type(error).__name__}
     print(json.dumps(result))

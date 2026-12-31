@@ -15,14 +15,14 @@ from general_rollout.paths import BASE, SetupError
 from . import ledger
 from .archive import capture, stop_session, validate
 from .archive import inputs as input_folder
-from .dispatch import TERMINAL, capacities, dispatch
+from .dispatch import TERMINAL, capacities, dispatch, service_capacity
 from .errors import InconclusiveVerifier, RolloutError
 from .files import encoded, freeze, read, sha, write
 from .grade import grade, quota
 from .inventory import Inventory, isolation_mode, strict
 from .progress import Merge, Progress
 from .quota import EXHAUSTED, QuotaPaused, exhausted, payment_required
-from .workers import pools
+from .workers import LOCAL_GRADERS, pools
 
 MAX_UNACCEPTED_RETRIES = 2
 
@@ -193,13 +193,13 @@ def request(root, rows, group, kind, c, clear):
     return metadata, abra.payload(c, clear, name, backend, inputs, kind == "verify")
 
 
-def activity(root, c, sessions, q, unidentified=0):
+def activity(root, sessions, q, unidentified=0):
     path = root / "activity.json"
     prior = read(path) if path.exists() else {}
     previous = prior.get("sessions", {})
 
     payload = dict(
-        root=agenticfs.sessions(c),
+        roots=agenticfs.sessions() if sessions else [],
         pattern=EXHAUSTED,
         sessions={sid: previous.get(sid, {}) for sid in sessions},
     )
@@ -266,7 +266,7 @@ def activity(root, c, sessions, q, unidentified=0):
     )
 
 
-def run(root, limit=None):
+def run(root):
     rows = ledger.manifest(root, BASE)
     c = read(root / "config.json")
     schedule = read(root / "schedule.json")
@@ -286,10 +286,7 @@ def run(root, limit=None):
     recs = receipts(root)
     for r in recs.values():
         abra.require(
-            all(
-                r.get(k) == c.get(k)
-                for k in ("owner", "tenant", "repo", "commit", "image", "revision")
-            )
+            all(r.get(k) == c.get(k) for k in ("repo", "commit", "image", "revision"))
         )
     from . import recovery
 
@@ -301,16 +298,8 @@ def run(root, limit=None):
     sample_mode = not strict(c)
     modules = {b: adapter(b)[0] for b in order}
     by_path = {str(s.path): s for s in rows}
-    shared = bool(
-        judge_quota
-        and (
-            schedule["judge"]["quota"] == c["quota"]
-            or schedule["judge"]["service"] == c["service"]
-        )
-    )
-    service_cap = c.get("service_slots", c["slots"])
-    if type(service_cap) is not int or service_cap < (1 if shared else 0):
-        raise ValueError("service slots")
+    limits = capacities(c)
+    shared, service_cap = service_capacity(c, schedule.get("judge"))
     backoff_until = 0
     dirty = dict(progress.unfinished)
     queues = {k: {} for k in ("fast_grade", "judge", "verify")}
@@ -465,13 +454,9 @@ def run(root, limit=None):
                     if (root / s.path / "score.json").exists():
                         remove(s)
                         progress.complete(s)
-            current = read(root / "schedule.json")
             abra.require(ledger.protocol(root) == frozen)
-            config = read(root / "config.json")
-            if isolation_mode(config) != isolation_mode(c):
+            if isolation_mode(read(root / "config.json")) != isolation_mode(c):
                 raise ValueError("pause before changing isolation_mode")
-            config["slots"] = current.get("generation_slots", config["slots"])
-            limits = capacities(config, limit)
             retained = collections.Counter()
             tool_busy = 0
             archive_wait = []
@@ -673,7 +658,6 @@ def run(root, limit=None):
                     poll,
                     activity,
                     root,
-                    c,
                     sessions,
                     q,
                     max(0, sum(retained.values()) - len(sessions)),
@@ -711,18 +695,9 @@ def run(root, limit=None):
                 and hasattr(modules[by_path[key[1]].dataset], "judge_payload")
                 for key in jobs
             )
-            judge_limit = config.get("judge_workers", 8)
+            judge_limit = c["judge_slots"] if judge_quota else 0
             if time.monotonic() < backoff_until:
                 judge_limit = min(judge_limit, 1)
-            if shared:
-                pressure = retained["answer"] or any(waiting.values())
-                judge_limit = min(judge_limit, max(0, service_cap - retained["answer"]))
-                if pressure:
-                    judge_limit = min(
-                        judge_limit,
-                        c.get("busy_judge_workers", 2),
-                        max(0, service_cap - retained["answer"]),
-                    )
             for s in dirty:
                 if s not in progress.unfinished:
                     continue
@@ -744,7 +719,7 @@ def run(root, limit=None):
             dirty.clear()
             grading_backlog = backlog.copy()
             for lane, cap in (
-                ("fast_grade", c.get("grading_workers", 16)),
+                ("fast_grade", LOCAL_GRADERS),
                 ("judge", judge_limit),
             ):
                 if lane == "judge" and (not judge_quota or judge_quota.paused()):
@@ -777,14 +752,8 @@ def run(root, limit=None):
                     continue
                 ready = progress.take(b, limits[0])
                 groups.append((b, ready))
-            effective = limits
-            if shared:
-                effective = (
-                    min(limits[0], max(0, service_cap - judge_jobs)),
-                    *limits[1:],
-                )
             waves, checks = dispatch(
-                groups, pending, effective, retained["answer"], retained["verify"]
+                groups, pending, limits, retained["answer"], retained["verify"]
             )
             batches = []
             for b in order:
@@ -869,14 +838,14 @@ def run(root, limit=None):
             free = max(
                 0,
                 min(
-                    effective[0] - retained["answer"],
+                    limits[0] - retained["answer"],
                     limits[2] - sum(retained.values()),
                 ),
             )
             dispatchable = 0
             if not (unknown or paused or q.paused() or inaccessible):
                 more, _ = dispatch(
-                    groups, [], effective, retained["answer"], retained["verify"]
+                    groups, [], limits, retained["answer"], retained["verify"]
                 )
                 dispatchable = sum(s in waiting[b] for b, group in more for s in group)
             idle_reason = (

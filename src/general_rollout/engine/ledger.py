@@ -63,7 +63,6 @@ def protocol(root):
         "sandbox_slots",
     ):
         config.pop(key, None)
-    schedule.pop("generation_slots", None)
     return dict(config=config, schedule=schedule)
 
 

@@ -36,7 +36,9 @@ _archives = Batch(6)
 
 def collect_batch(requests):
     code = (BASE / "abra/collect.py").read_text()
-    raw = agenticfs.python(code, encoded(requests), timeout=240)
+    roots = agenticfs.sessions()
+    payload = [dict(request, roots=roots) for request in requests]
+    raw = agenticfs.python(code, encoded(payload), timeout=240)
     return [json.loads(line) for line in gzip.decompress(raw).splitlines()]
 
 
@@ -63,15 +65,13 @@ def capture(root, rec, item, q=None):
     dest = src / rid
     path = dest / "archive.json"
     config = read(root / "config.json")
-    base = agenticfs.sessions(config)
     if kind == "answer":
         freeze(
             root / "runs" / rid / (item["id"] + ".origin.json"),
-            dict(**identity, execution=item.get("executionId"), root=base),
+            dict(**identity, execution=item.get("executionId")),
         )
     if not path.exists():
         request = dict(
-            root=base,
             audit_tools=kind == "answer"
             and hasattr(adapter(s.dataset)[0], "observations"),
             quota_pattern=EXHAUSTED if kind == "answer" else None,
@@ -305,12 +305,7 @@ def validate(root, rec, item, proof):
         profile["image"] == rec["image"]
         and item.get("revision") == profile.get("revision")
     )
-    abra.require(
-        all(
-            rec[k] == c[k]
-            for k in ("repo", "commit", "image", "owner", "tenant", "revision")
-        )
-    )
+    abra.require(all(rec[k] == c[k] for k in ("repo", "commit", "image", "revision")))
     model = abra.entry(c, tools=abra.agentic(spec))
     if kind == "verify":
         url = abra.OFFLINE
@@ -375,14 +370,13 @@ def validate(root, rec, item, proof):
 def _read_current(root, s, proof, archived):
     identity = proof["identity"]
     ref = proof["source"]
-    base = agenticfs.sessions(read(root / "config.json"))
-    expected = base + "/" + identity["session"]
+    suffix = "/" + identity["session"]
     if identity["layout"] == "attempt":
-        expected += "/.attempts/" + identity["execution"]
+        suffix += "/.attempts/" + identity["execution"]
     abra.require(
         ref
         and ref == archived["source"]
-        and ref["path"] == expected
+        and any(ref["path"] == root_path + suffix for root_path in agenticfs.sessions())
         and all(ref[k] == identity[k] for k in ("session", "task", "execution"))
     )
     rec = read(root / "runs" / identity["run"] / "receipt.json")
@@ -390,7 +384,6 @@ def _read_current(root, s, proof, archived):
     (meta,) = [v for v in rec["inputs"].values() if v["sample"] == vars(s)]
     spec = read(inputs(root, s, "answer") / "task_spec.json")
     request = dict(
-        root=base,
         sessionId=identity["session"],
         taskId=identity["task"],
         executionId=identity["execution"],

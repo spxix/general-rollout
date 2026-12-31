@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from general_rollout.abra import checks, platform, registry
+from general_rollout.abra import checks, registry
 from general_rollout.data.recipe import Recipe
 from general_rollout.engine.files import sha
 from general_rollout.paths import EXAMPLE, SetupError
@@ -19,6 +19,7 @@ class Setup(unittest.TestCase):
             root = Path(tmp)
             home = root / "home"
             work = root / "workspace"
+            (root / "abra").symlink_to(sys.executable)
 
             def cli(*args, expected=0):
                 proc = subprocess.run(
@@ -26,7 +27,7 @@ class Setup(unittest.TestCase):
                     env=dict(
                         os.environ,
                         HOME=str(home),
-                        XDG_CONFIG_HOME=str(home / ".config"),
+                        PATH=str(root) + os.pathsep + os.environ["PATH"],
                         ROLLOUT_HOME=str(work),
                     ),
                     cwd=root,
@@ -56,7 +57,6 @@ class Setup(unittest.TestCase):
             cli("setup", expected=1)
             self.assertEqual(target.stat().st_mode & 0o777, 0o644)
             target.chmod(0o600)
-            self.assertFalse(cli("doctor", expected=1)["checks"]["eval_pre_session"])
             self.assertEqual(
                 cli("models")["models"][0]["id"], "deepseek-v4.1-flash-1214"
             )
@@ -66,44 +66,22 @@ class Setup(unittest.TestCase):
             cli("setup", expected=1)
             self.assertEqual(alternate.read_bytes(), content)
 
-    def test_native_login_and_wrong_environment(self):
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            patch.dict(os.environ, XDG_CONFIG_HOME=tmp),
-            patch.object(platform, "_pinned", None),
-            patch.object(platform.shutil, "which") as which,
-        ):
-            path = Path(tmp) / "spx-lab-orchestrator/session.json"
-            path.parent.mkdir()
-            which.return_value = None
-            with self.assertRaisesRegex(SetupError, "安装"):
-                platform.session()
-            which.return_value = "abra"
-            with self.assertRaisesRegex(SetupError, "登录"):
-                platform.session()
-
-            def save(url, value):
-                path.write_text(json.dumps(dict(baseUrl=url, bearerToken=value)))
-                path.chmod(0o600)
-
-            save("https://wrong.invalid", "key")
-            with self.assertRaisesRegex(SetupError, "环境"):
-                platform.session()
-            save(platform.ENDPOINT, "key")
-            with patch.object(platform, "_request") as request:
-                request.side_effect = platform.RolloutError(
-                    "transport", "poll", status=401
+    def test_setup_and_doctor_list_all_missing_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("git", "uv"):
+                (root / name).symlink_to(sys.executable)
+            for command in ("setup", "doctor"):
+                p = subprocess.run(
+                    [sys.executable, "-B", "-m", "general_rollout.cli", command],
+                    cwd=root,
+                    env=dict(os.environ, PATH=tmp, ROLLOUT_HOME=tmp),
+                    capture_output=True,
+                    text=True,
                 )
-                with self.assertRaisesRegex(SetupError, "失效"):
-                    platform.identity()
-                request.side_effect = None
-                request.return_value = b'{"id":"one", "email":"me"}'
-                self.assertEqual(platform.identity(), {"id": "one", "email": "me"})
-                with self.assertRaisesRegex(SetupError, "归属"):
-                    platform.match(platform.identity(), dict(owner="other", email="me"))
-                save(platform.ENDPOINT, "other")
-                with self.assertRaisesRegex(SetupError, "切换"):
-                    platform.session()
+                self.assertEqual(p.returncode, 1)
+                self.assertIn("ssh、abra", p.stdout + p.stderr)
+            self.assertFalse((root / ".private").exists())
 
     def test_registry_does_not_send_auth_to_source(self):
         with (

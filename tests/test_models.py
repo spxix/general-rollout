@@ -30,6 +30,8 @@ class Registration(unittest.TestCase):
         self.root = Path(folder.name)
         self.private = self.root / ".private"
         self.env = dict(os.environ, HOME=folder.name, ROLLOUT_HOME=folder.name)
+        (self.root / "abra").symlink_to(sys.executable)
+        self.env["PATH"] = folder.name + os.pathsep + os.environ["PATH"]
         self.cli("setup")
         self.path = self.private / "config.yaml"
         instructions = DOC.read_text()
@@ -73,7 +75,6 @@ class Registration(unittest.TestCase):
         )
         checks = self.cli("doctor", "--model", "reasoner-v1", expected=1)["checks"]
         self.assertTrue(checks["model"] and checks["judge"])
-        self.assertFalse(checks["eval_pre_session"])
         result = self.command(
             "-c",
             """
@@ -84,10 +85,10 @@ from general_rollout.engine import run
 from general_rollout.data.recipe import Recipe
 from general_rollout.paths import initialize
 initialize()
-with patch.object(abra, "cli", return_value={"revision": "fixture"}),patch.object(run.checks,"identity",return_value={"owner":"demo","email":"me"}):
+with patch.object(abra, "cli", return_value={"revision": "fixture"}):
     recipe = Recipe()
-    cfg = run.config(recipe, "reasoner-v1", 30)
-    assert cfg["judge_route"] == run.config(recipe,"deepseek-v4.1-flash-1214",30)["judge_route"]
+    cfg = run.config(recipe, dict(model="reasoner-v1",slots=30,judge_slots=4,verification_slots=6))
+    assert cfg["judge_route"] == run.config(recipe,dict(model="deepseek-v4.1-flash-1214",slots=30,judge_slots=4,verification_slots=6))["judge_route"]
     assert cfg["route"] != cfg["judge_route"]
     assert cfg["quota"]=="lab"
     assert "synthetic-private-value" not in json.dumps(cfg)
@@ -112,21 +113,47 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}),patch.objec
         self.assertNotIn(b"synthetic-private-value", result.stdout + result.stderr)
         self.assertFalse(any((self.root / "runs").iterdir()))
 
-    def test_run_requires_all_three_arguments_before_setup(self):
-        flags = ["--name", "test", "--model", GATEWAY_ID, "--slots", "400"]
-        for i in (0, 2, 4):
-            self.reject(flags[:i] + flags[i + 2 :], flags[i], 2)
+    def test_run_checks_explicit_slots_before_setup(self):
+        flags = [
+            "--name",
+            "test",
+            "--model",
+            GATEWAY_ID,
+            "--slots",
+            "400",
+            "--judge-slots",
+            "7",
+            "--verification-slots",
+            "3",
+        ]
+        for i in range(0, len(flags), 2):
+            self.reject(flags[:i] + flags[i + 2 :], flags[i], 2 if i < 6 else 1)
         self.reject([], "--model", 2)
-        for value in ("0", "-1", "701", "1.5", "abc", "1_0"):
-            self.reject(
-                flags[:-1] + [value], "--slots", 1 if value in ("0", "701") else 2
-            )
+        for i in (4, 6, 8):
+            for value in ("0", "-1", "1.5", "abc", "1_0"):
+                self.reject(flags[: i + 1] + [value] + flags[i + 2 :], flags[i], 2)
         for value in ("flash", "DEEPSEEK-V4.1-FLASH-1214", "not-listed"):
             self.reject(flags[:3] + [value] + flags[4:], "未登记")
+        for name, flag in (
+            ("deepswe_v1_1", "--verification-slots"),
+            ("browsecomp_plus", "--judge-slots"),
+        ):
+            self.reject(flags[:6] + ["--dataset", name], flag)
 
     def test_duplicate_ids_and_non_native_layout_rejected(self):
         original = yaml.safe_load(self.path.read_bytes())
-        args = ["--name", "test", "--model", GATEWAY_ID, "--slots", "400"]
+        args = [
+            "--name",
+            "test",
+            "--model",
+            GATEWAY_ID,
+            "--slots",
+            "400",
+            "--judge-slots",
+            "7",
+            "--verification-slots",
+            "3",
+        ]
         for name in ("lab", "simplex_gateway"):
             data = json.loads(json.dumps(original))
             data["providers"][name]["models"].append({"id": GATEWAY_ID})
@@ -140,23 +167,135 @@ with patch.object(abra, "cli", return_value={"revision": "fixture"}),patch.objec
         self.path.write_text(yaml.safe_dump(original))
         self.reject(args, "数组")
 
-    def test_raw_id_and_slots_are_carried_into_request(self):
-        got = self.command(
-            "-c",
-            """
-import json
-from unittest.mock import patch
-from general_rollout import cli
-from general_rollout.engine import run
-with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effect=lambda path,request,offline: request),patch.object(cli.checks,"local",return_value={"ok":True}):
-    args=cli.parser().parse_args(["run","--name","my-eval","--model","deepseek-v4.1-flash-1214","--slots","400"])
-    print(json.dumps(cli.perform(args)))
-""",
+    def test_explicit_concurrency_reaches_dispatch(self):
+        from general_rollout import cli
+        from general_rollout.abra.service import judge_config
+        from general_rollout.engine.dispatch import (
+            capacities,
+            dispatch,
+            service_capacity,
         )
-        self.assertEqual((got["model"], got["slots"]), (GATEWAY_ID, 400))
-        self.assertEqual(got["repo"], "abralite")
-        self.assertEqual(got["commit"], "c3532280db9ecc7c5e259faed59a33feb907f58c")
+        from general_rollout.engine.workers import pools
+
+        def plan(model, n, *extra):
+            args = cli.parser().parse_args(
+                [
+                    "run",
+                    "--name",
+                    "example",
+                    "--model",
+                    model,
+                    "--slots",
+                    str(n),
+                    *extra,
+                ]
+            )
+            request = cli.perform(args)
+            recipe = Recipe(selected=request["datasets"])
+            self.assertEqual((request["model"], request["slots"]), (model, n))
+            self.assertEqual(request["repo"], "abralite")
+            self.assertEqual(
+                request["commit"], "c3532280db9ecc7c5e259faed59a33feb907f58c"
+            )
+            c = run.config(recipe, request)
+            judge = judge_config(recipe.config["judge"]) if recipe.needs_judge else None
+            return c, service_capacity(c, judge)[1]
+
+        with (
+            patch.object(settings, "CONFIG", self.path),
+            patch.object(abra, "cli", return_value={"revision": "fixture"}),
+            patch.object(
+                run, "execute", side_effect=lambda root, request, offline: request
+            ),
+            patch.object(cli, "initialize"),
+            patch.object(checks, "local", return_value={}),
+            patch.object(checks, "tools", return_value={}),
+        ):
+            for n, j, v in ((1, 1, 1), (400, 16, 16), (701, 23, 5), (1000, 1000, 701)):
+                c, service = plan(
+                    GATEWAY_ID,
+                    n,
+                    "--judge-slots",
+                    str(j),
+                    "--verification-slots",
+                    str(v),
+                )
+                self.assertEqual(capacities(c), (n, v, n + v))
+                self.assertEqual(service, n + j)
+                with pools(c) as workers:
+                    self.assertEqual(workers["judge"]._max_workers, j)
+                waves, ready = dispatch(
+                    [("demo", list(range(n + 1)))],
+                    list(range(v + 1)),
+                    capacities(c),
+                    0,
+                    0,
+                )
+                self.assertEqual((len(waves[0][1]), len(ready)), (n, v))
+            c, service = plan(GATEWAY_ID, 701, "--dataset", "apex_2025")
+            self.assertEqual((service, capacities(c)), (701, (701, 0, 701)))
+            with pools(c) as workers:
+                self.assertNotIn("judge", workers)
+            c, service = plan(
+                GATEWAY_ID,
+                701,
+                "--dataset",
+                "deepswe_v1_1",
+                "--verification-slots",
+                "9",
+            )
+            self.assertEqual((service, capacities(c)), (701, (701, 9, 710)))
+            for model, expected in ((GATEWAY_ID, 1005), ("reasoner-v1", 1000)):
+                c, service = plan(
+                    model, 1000, "--dataset", "hle_diamond", "--judge-slots", "5"
+                )
+                self.assertEqual((service, capacities(c)), (expected, (1000, 0, 1000)))
         self.assertFalse(any((self.root / "runs").iterdir()))
+
+    def test_resume_uses_frozen_concurrency(self):
+        from general_rollout.engine.files import freeze, read
+
+        root = self.root / "runs" / "resume-test"
+        recipe = Recipe()
+        request = dict(
+            recipe=recipe.name,
+            datasets=recipe.order,
+            repo=recipe.config["repo"],
+            commit=recipe.config["commit"],
+            model=GATEWAY_ID,
+            slots=1000,
+            judge_slots=9,
+            verification_slots=3,
+        )
+
+        def prepare(root, recipe, request, offline):
+            freeze(root / "config.json", run.config(recipe, request))
+            freeze(root / "schedule.json", dict(order=recipe.order))
+            (root / "manifest.sha256").touch()
+            (root / "pause-controller").touch()
+
+        with (
+            patch.object(settings, "CONFIG", self.path),
+            patch.object(abra, "cli", return_value={"revision": "fixture"}),
+            patch.object(run, "secure", return_value=root),
+            patch.object(run, "initialize", side_effect=prepare) as init,
+            patch.object(run.ledger, "manifest", return_value=range(recipe.count)),
+            patch.object(
+                run, "status", side_effect=lambda root: read(root / "config.json")
+            ),
+            patch.object(run.controller, "run", side_effect=AssertionError),
+        ):
+            run.execute(root, request)
+            cfg = run.execute(root)
+            init.assert_called_once()
+            self.assertEqual(
+                [cfg[k] for k in ("slots", "judge_slots", "verification_slots")],
+                [1000, 9, 3],
+            )
+            for k in ("slots", "judge_slots", "verification_slots"):
+                (root / "config.json").write_bytes(encoded(dict(cfg, **{k: 1})))
+                with self.assertRaises(ValueError):
+                    run.execute(root)
 
     def test_shared_gateway_uses_model_id_and_endpoint_not_provider_name(self):
         from general_rollout.abra import service
@@ -179,9 +318,6 @@ with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effec
         inputs = {"item": (self.root, {spec.name: sha(spec.read_bytes())})}
         with (
             patch.object(settings, "CONFIG", self.path),
-            patch.object(
-                checks, "identity", return_value={"owner": "demo", "email": "me"}
-            ),
             patch.object(abra, "cli", return_value={"revision": "test"}),
             patch("general_rollout.engine.grade.RUNS", self.root),
         ):
@@ -189,7 +325,10 @@ with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effec
             self.assertEqual(judge["service"], "renamed")
             self.assertEqual(judge["model"], GATEWAY_ID)
             for mid in (GATEWAY_ID, other["id"]):
-                c = run.config(recipe, mid, 32)
+                c = run.config(
+                    recipe,
+                    dict(model=mid, slots=32, judge_slots=4, verification_slots=6),
+                )
                 self.assertEqual(c["service"], "renamed")
                 self.assertEqual(quota(c).path, quota(judge).path)
                 self.assertEqual(c["judge_route"], checks.route(judge))
@@ -249,12 +388,11 @@ with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effec
         recipe = Recipe(repo="abranext")
         with (
             patch.object(settings, "CONFIG", self.path),
-            patch.object(
-                checks, "identity", return_value={"owner": "demo", "email": "me"}
-            ),
             patch.object(abra, "cli", return_value={"revision": "fixture"}),
         ):
-            c = run.config(recipe, mid, 400)
+            c = run.config(
+                recipe, dict(model=mid, slots=400, judge_slots=4, verification_slots=6)
+            )
             self.assertEqual(abra.provider(c), expected)
             self.assertEqual(c["judge_route"], checks.judge(recipe.config["judge"]))
             clear = dict(env={}, secretEnv={})
@@ -321,11 +459,11 @@ import json
 from unittest.mock import patch
 from general_rollout import cli
 from general_rollout.abra import abra
-with patch.object(cli.platform,"session"),patch.object(cli.checks,"identity",return_value={"owner":"demo","email":"me"}),patch.object(cli.checks,"local",return_value={"ok":True}),patch.object(abra,"cli",return_value={"revision":"test"}),patch.object(cli,"prepare_data",return_value={}) as prepare,patch.object(cli.checks,"environment",return_value={}) as online,patch.object(cli.run,"execute",side_effect=AssertionError):
+with patch.object(cli.checks,"local",return_value={"ok":True}),patch.object(abra,"cli",return_value={"revision":"test"}),patch.object(cli,"prepare_data",return_value={}) as prepare,patch.object(cli.checks,"environment",return_value={}) as online,patch.object(cli.run,"execute",side_effect=AssertionError):
     for _ in range(2):
         result=cli.perform(cli.parser().parse_args(["setup"]))
     assert prepare.call_count==online.call_count==2
-    assert not {"slots","model"}.intersection(online.call_args.args[1])
+    assert online.call_args.args[1] is None
     assert not {"slots","model"}.intersection(result)
     print(json.dumps(result))
 """,

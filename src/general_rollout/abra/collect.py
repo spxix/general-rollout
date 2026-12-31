@@ -361,7 +361,7 @@ def collect_attempt(c, signals):
         re.fullmatch("ses_[A-Za-z0-9_-]+", sid)
         and re.fullmatch("run_[A-Za-z0-9_-]+", tid)
     )
-    session = Path(c["root"]).resolve() / sid
+    (session,) = [Path(p) / sid for p in c["roots"] if (Path(p) / sid).is_dir()]
     require(session.resolve() == session)
     attempt = session
     eid = c.get("executionId")
