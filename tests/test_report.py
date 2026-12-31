@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from general_rollout.benchmarks.aa.adapter import verdict
+from general_rollout.benchmarks.aa_omniscience_public_v1_1.adapter import verdict
 from general_rollout.engine import archive, decisions, ledger
 from general_rollout.engine.files import encoded, freeze, read, sha, write
 from general_rollout.paths import BASE, SetupError
@@ -30,13 +30,17 @@ class Reports(unittest.TestCase):
                 commit="a" * 40,
             ),
         )
-        freeze(root / "schedule.json", dict(order=["aa"]))
+        freeze(root / "schedule.json", dict(order=["aa_omniscience_public_v1_1"]))
         freeze(root / "alignment.json", dict(count=len(labels)))
         ledger.check(
             root,
             BASE,
             [],
-            dict(aa={str(i): dict(backend="local") for i in range(len(labels))}),
+            dict(
+                aa_omniscience_public_v1_1={
+                    str(i): dict(backend="local") for i in range(len(labels))
+                }
+            ),
         )
         values = []
         for s, label in zip(ledger.manifest(root, BASE), labels, strict=True):
@@ -56,6 +60,24 @@ class Reports(unittest.TestCase):
         freeze(root / "decisions.json", values)
         freeze(root / "decisions.sha256", sha(encoded(values)))
 
+    def test_archived_dataset_is_identified_only_by_unique_materials(self):
+        sample = ledger.Sample("archived", "item", 1)
+        rows = {sample: {"reference": "synthetic", "files": {}}}
+        info = dict(materials_sha256=sha(encoded(list(rows.values()))))
+        name = "aa_omniscience_public_v1_1"
+        inv = {"datasets": {name: info}}
+        with patch.object(report, "read", return_value=inv):
+            self.assertEqual(
+                report.report_packages("demo", ["archived"], rows), {"archived": name}
+            )
+            with self.assertRaises(SetupError):
+                report.report_packages(
+                    "demo", ["archived"], {sample: {"reference": "other"}}
+                )
+            inv["datasets"]["another_version"] = info
+            with self.assertRaises(SetupError):
+                report.report_packages("demo", ["archived"], rows)
+
     def test_negative_scores_and_offline_comparison(self):
         self.seal("ABBCD")
         with patch("general_rollout.abra.abra.cli", side_effect=AssertionError):
@@ -66,10 +88,12 @@ class Reports(unittest.TestCase):
                 page = (self.root / name).read_text()
                 self.assertIn("abralite", page)
                 self.assertNotIn("AbraNext", page)
-            g = read(base)["groups"]["aa"]
+            g = read(base)["groups"]["aa_omniscience_public_v1_1"]
             self.assertEqual(g["percent"]["score"], -20)
             report.generate(self.root, base)
-            self.assertEqual(read(base)["groups"]["aa"]["delta"], 0)
+            self.assertEqual(
+                read(base)["groups"]["aa_omniscience_public_v1_1"]["delta"], 0
+            )
         self.assertIn(
             "synthetic &lt;test&gt;", (self.root / "summary.html").read_text()
         )
@@ -89,7 +113,7 @@ class Reports(unittest.TestCase):
     def test_pending_keeps_fixed_denominator(self):
         self.seal(["A", None])
         report.generate(self.root)
-        g = read(self.root / "report.json")["groups"]["aa"]
+        g = read(self.root / "report.json")["groups"]["aa_omniscience_public_v1_1"]
         self.assertEqual((g["planned"], g["pending"], g["scored"]), (2, 1, 1))
         self.assertIsNone(g["percent"])
         self.assertIn("待定", (self.root / "summary.html").read_text())
@@ -98,7 +122,7 @@ class Reports(unittest.TestCase):
             report.generate(self.root)
 
     def test_token_count_fallback_and_digest(self):
-        s = ledger.Sample("aa", "synthetic", 1)
+        s = ledger.Sample("aa_omniscience_public_v1_1", "synthetic", 1)
         record = dict(
             assistants=[dict(model="test", thinkingLevel="max", usage=dict(output=40))]
             * 2,
@@ -125,7 +149,7 @@ class Reports(unittest.TestCase):
             report.output_tokens(self.root, s, row)
 
     def test_selected_model_usage_and_unreported_turns(self):
-        sample = ledger.Sample("aa", "synthetic", 1)
+        sample = ledger.Sample("aa_omniscience_public_v1_1", "synthetic", 1)
         path = archive.packet(self.root, sample, "answer") / "r/archive.json"
 
         def count(wire, usage, model="candidate"):

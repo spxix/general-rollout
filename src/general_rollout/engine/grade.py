@@ -100,12 +100,13 @@ def stop(a, *, require_complete=False):
 def verification(root, s, meta, mod, ref, a, files):
     from .transport import pack_verification_files
 
-    data, v, timeout = mod.verify_input(RAW, s.case, ref, a, files)
+    data, v, timeout = mod.verify_input(RAW / s.dataset, s.case, ref, a, files)
     data, v = pack_verification_files(data, v)
     spec = read(input_folder(root, s, "answer") / "task_spec.json")
     if hasattr(mod, "verification_env"):
         spec = dict(
-            mod.verification_env(RAW, s.case, ref), instance_id=spec["instance_id"]
+            mod.verification_env(RAW / s.dataset, s.case, ref),
+            instance_id=spec["instance_id"],
         )
     elif spec["execution_env"] == "dind":
         spec["allow_internet"] = getattr(mod, "verify_internet", False)
@@ -190,11 +191,11 @@ def evaluate(root, s, meta, *, verify, replay_judge=None, scoring=None):
         require(proc.returncode == 0)
         result = json.loads(proc.stdout)
     elif meta["backend"] != "local" and not hasattr(mod, "judge_payload"):
-        result = mod.grade(ref, a, files, src=RAW, lock=lock)
+        result = mod.grade(ref, a, files, src=RAW / s.dataset, lock=lock)
     elif not a["answer"].strip():
         result = dict(score=0, label="empty")
     elif hasattr(mod, "score_answer"):
-        result = mod.score_answer(RAW, lock, ref, a["answer"])
+        result = mod.score_answer(RAW / s.dataset, lock, ref, a["answer"])
     elif replay_judge is not None:
         result = replay_judge(root, s, ref, a["answer"])
     else:
@@ -268,7 +269,7 @@ if __name__ == "__main__":
     name, ref, folder, hashes = json.load(sys.stdin)
     with contextlib.redirect_stdout(io.StringIO()):
         mod, lock, _ = adapter(name)
-        mod.load(RAW, lock)
+        mod.load(RAW / name, lock)
         files = {k: (Path(folder) / k).read_bytes() for k in hashes}
         require(all(sha(v) == hashes[k] for k, v in files.items()))
         result = mod.grade(ref, None, files)

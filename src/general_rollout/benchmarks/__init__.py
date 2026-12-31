@@ -1,5 +1,6 @@
 """Discover benchmark packages only when selected by a recipe."""
 
+import re
 from importlib import import_module
 from pathlib import Path
 
@@ -8,8 +9,12 @@ from general_rollout.engine.files import read
 ROOT = Path(__file__).parent
 
 
+def benchmark_id(name):
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
 def directory(name):
-    if not name.isascii() or not name.isidentifier() or name.startswith("_"):
+    if not name or benchmark_id(name) != name:
         raise ValueError("invalid benchmark")
     path = ROOT / name
     if path.resolve() != path or not (path / "source.lock.json").is_file():

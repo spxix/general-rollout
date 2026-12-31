@@ -70,7 +70,7 @@ class Run(unittest.TestCase):
         freeze(self.root / "config.json", self.c)
         freeze(
             self.root / "schedule.json",
-            dict(order=["apex"], samples_per_case=2),
+            dict(order=["apex_2025"], samples_per_case=2),
         )
         self.spec = dict(
             execution_env="local",
@@ -85,12 +85,12 @@ class Run(unittest.TestCase):
             "task_spec.json": encoded(self.spec),
         }
         ref = encoded(dict(gold="A"))
-        dest = archive.material(self.root, ledger.Sample("apex", "1", 1))
+        dest = archive.material(self.root, ledger.Sample("apex_2025", "1", 1))
         write(dest / "reference.json", ref)
         for n, v in self.files.items():
             write(dest / "inputs" / n, v)
         cases = {
-            "apex": {
+            "apex_2025": {
                 "1": dict(
                     backend="local",
                     reference=sha(ref),
@@ -213,7 +213,7 @@ class Run(unittest.TestCase):
             self.root,
             BASE,
             dependencies(),
-            {"apex": {"1": old["cases"][0]["inputs"]}},
+            {"apex_2025": {"1": old["cases"][0]["inputs"]}},
         )
         self.rows = ledger.manifest(self.root, BASE)
         submitted = {}
@@ -231,7 +231,7 @@ class Run(unittest.TestCase):
             self.root,
             BASE,
             dependencies(),
-            {"apex": {"1": old["cases"][0]["inputs"]}},
+            {"apex_2025": {"1": old["cases"][0]["inputs"]}},
         )
         self.pipeline(True)
 
@@ -343,7 +343,7 @@ class Run(unittest.TestCase):
             patch("general_rollout.engine.archive.fetch", fetch),
             patch.object(archive, "read_source", return_value="Answer: B"),
             patch(
-                "general_rollout.benchmarks.apex.adapter.score_answer",
+                "general_rollout.benchmarks.apex_2025.adapter.score_answer",
                 return_value=dict(score=0, label="incorrect"),
             ),
             patch("general_rollout.engine.controller.time.sleep", sleep),
@@ -353,23 +353,23 @@ class Run(unittest.TestCase):
                 ctl.run(self.root)
                 self.assertEqual(inventories, [])
                 self.assertEqual(len(submitted), 2)
-                metrics = {"apex": {"score": (0, 1)}}
+                metrics = {"apex_2025": {"score": (0, 1)}}
                 summary = ledger.summary(self.root, BASE, metrics)
                 self.assertFalse(summary["scored_all"])
                 self.assertFalse(run.ready_for_review(self.root, self.rows))
-                self.assertEqual(summary["groups"]["apex"]["pending"], 1)
+                self.assertEqual(summary["groups"]["apex_2025"]["pending"], 1)
                 with self.assertRaises(ValueError):
                     reconcile.retire(self.root, metrics)
                 return
             if full_concurrency_out is not None:
                 ctl.run(self.root)
-                reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
+                reconcile.retire(self.root, {"apex_2025": {"score": (0, 1)}})
                 return
 
             ctl.run(self.root)
             ctl.run(self.root)
             self.assertEqual(len(submitted), 2)
-            reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
+            reconcile.retire(self.root, {"apex_2025": {"score": (0, 1)}})
             self.assertEqual(
                 read(self.root / "retirement.json")["cloud_delete_calls"], 0
             )
@@ -391,7 +391,7 @@ class Run(unittest.TestCase):
         payload = abra.payload(
             self.c,
             self.clear,
-            "deepswe",
+            "deepswe_v1_1",
             "dind",
             {"synthetic": (folder, {k: sha(v) for k, v in files.items()})},
             verify=True,
@@ -409,20 +409,20 @@ class Run(unittest.TestCase):
         versions = {p.relative_to(BASE).as_posix() for p in dependencies()}
         self.assertIn("engine/grade.py", versions)
         self.assertIn("abra/abra.py", versions)
-        self.assertIn("benchmarks/aa/adapter.py", versions)
+        self.assertIn("benchmarks/aa_omniscience_public_v1_1/adapter.py", versions)
         self.assertFalse(any(p.startswith("reporting/") for p in versions))
 
     def test_frozen_schedule_cannot_change_on_resume(self):
         write(
             self.root / "schedule.json",
-            encoded(dict(order=["apex"], samples_per_case=1)),
+            encoded(dict(order=["apex_2025"], samples_per_case=1)),
             replace=True,
         )
         with self.assertRaises(ValueError):
             ledger.manifest(self.root, BASE)
 
     def test_truncation_and_missing_patch_are_not_retries(self):
-        from general_rollout.benchmarks.deepswe import adapter
+        from general_rollout.benchmarks.deepswe_v1_1 import adapter
         from general_rollout.engine import grade
 
         trace = dict(

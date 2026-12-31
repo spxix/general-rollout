@@ -1,19 +1,19 @@
 {
-  "index_sha256": "4a88705001c352846048a9654d4fc77e8c1c5ac4252034d8f62e162177588cde",
+  "index_sha256": "37f26fc1d947d740b287a4b57312c3ff6deed44bfa7804f2d13a67addabb0a1d",
   "order": [
-    "deepswe",
-    "office",
-    "browsecomp",
-    "automation",
-    "apex",
+    "deepswe_v1_1",
+    "officeqa_pro_v1",
+    "browsecomp_plus",
+    "automationbench_v1_0_6",
+    "apex_2025",
     "arxivmath",
     "hle_diamond",
-    "mmmu_pro",
+    "mmmu_pro_vision_only",
     "ifbench",
-    "aa_lcr",
-    "aa"
+    "aa_lcr_v1_1",
+    "aa_omniscience_public_v1_1"
   ],
-  "image_inputs": ["hle_diamond", "mmmu_pro"],
+  "image_inputs": ["hle_diamond", "mmmu_pro_vision_only"],
   "judge": {
     "model": "deepseek-v4.1-flash-1214",
     "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a",

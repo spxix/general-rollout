@@ -38,7 +38,8 @@ def hf(repo, rev, file):
 
 
 class Fetch:
-    def __init__(self, source=None, offline=False):
+    def __init__(self, source=None, offline=False, *, raw=RAW):
+        self.raw = raw
         self.source = Path(source).resolve() if source else None
         self.offline = offline
 
@@ -121,7 +122,7 @@ class Fetch:
     def hub(self, lock):
         repo, rev = lock["repo"], lock["revision"]
         return self.many(
-            (RAW / repo / n, h, hf(repo, rev, n))
+            (self.raw / repo / n, h, hf(repo, rev, n))
             for n, h in sorted(lock["files"].items())
         )
 
@@ -130,7 +131,7 @@ class Fetch:
         for n, x in lock.items():
             make = github if n.endswith((".py", ".yaml")) else hf
             jobs.append(
-                (RAW / n, x["sha256"], make(x["source"], x["revision"], x["path"]))
+                (self.raw / n, x["sha256"], make(x["source"], x["revision"], x["path"]))
             )
         return self.many(jobs)
 

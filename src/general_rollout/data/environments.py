@@ -52,9 +52,8 @@ def validator(fetch, kind):
     root = LOCAL / "validators"
     lock = read(directory(kind) / "validator.lock.json")
     repo = lock["repo"]
-    name = repo.split("/")[-1]
     fetch.many(
-        (root / "official" / name / k, h, github(repo, lock["revision"], k))
+        (root / "official" / kind / k, h, github(repo, lock["revision"], k))
         for k, h in lock["files"].items()
     )
     for name, digest in lock.get("nltk", {}).items():

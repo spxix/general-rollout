@@ -14,7 +14,7 @@ class InitialWindow(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.sample = Sample("aa_lcr", "fixture", 1)
+        self.sample = Sample("aa_lcr_v1_1", "fixture", 1)
         # 560,001 UTF-16 code units, including one surrogate pair.
         prompt = ("A" * 559999 + "😀").encode()
         self.path = self.root / "instruction.md"

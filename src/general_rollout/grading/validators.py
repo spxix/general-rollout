@@ -29,7 +29,7 @@ def setup(kind):
         if version(package) != pinned:
             raise RuntimeError("validator dependency mismatch")
     lock = json.loads((directory(kind) / "validator.lock.json").read_bytes())
-    folder = OFFICIAL / lock["repo"].split("/")[-1]
+    folder = OFFICIAL / kind
     for rel, digest in lock["files"].items():
         if hashlib.sha256((folder / rel).read_bytes()).hexdigest() != digest:
             raise ValueError("changed validator")

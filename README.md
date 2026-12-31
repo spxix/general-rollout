@@ -40,7 +40,7 @@ uv run rollout run --name my-eval \
 <details>
 <summary>网络和其他工作目录</summary>
 
-- 首次安装需要访问 Python 包源。uv 管理 Python 3.12 和 AutomationBench 专用的 3.13。普通评测无需填写 `registry`，也无需安装镜像管理工具。
+- 首次安装需要访问 Python 包源。uv 管理 Python 3.12 和 AutomationBench v1.0.6 专用的 3.13。普通评测无需填写 `registry`，也无需安装镜像管理工具。
 - 默认工作目录为当前目录。使用独立数据盘时，将 `ROLLOUT_HOME` 设为其绝对路径。配置在 `.private/`，数据在 `.data/`，依赖与缓存在 `.local/`，运行记录与报告在 `runs/`。切换工作目录不会切换 Abra 账号。
 
 </details>
@@ -61,10 +61,10 @@ uv run rollout doctor --model deepseek-v4.1-flash-1214 --online
 `run` 必须同时指定新批次名 `--name`、原始模型 ID `--model` 和作答并发数 `--slots`。模型 ID 必须与一个 `models[].id` 完全一致。缺参、ID 未登记或匹配多次、并发超出范围都会在创建批次前报错。
 
 ```bash
-uv run rollout run --name my-aa --model deepseek-v4.1-flash-1214 --slots 32 --dataset aa
+uv run rollout run --name my-omniscience --model deepseek-v4.1-flash-1214 --slots 32 --dataset aa_omniscience_public_v1_1
 ```
 
-上例只测 AA-Omniscience。多项可重复使用 `--dataset`，`setup` 和 `doctor` 也支持该选项。作答并发为 1 至 700 的整数。全套另需为独立验证和模型裁判各留出最多 16 路并发。`run` 核对配方、题序和运行环境后自动派发、收集、判分、复核并生成报告。
+上例只测 AA-Omniscience Public v1.1。多项可重复使用 `--dataset`，`setup` 和 `doctor` 也支持该选项。作答并发为 1 至 700 的整数。全套另需为独立验证和模型裁判各留出最多 16 路并发。`run` 核对配方、题序和运行环境后自动派发、收集、判分、复核并生成报告。
 
 ### 选择 Harness
 
@@ -90,7 +90,7 @@ uv run rollout data verify --offline
 <details>
 <summary>离线导入与缓存</summary>
 
-将 `SNAPSHOT` 设为已授权的快照根目录。保留 `.data/raw/` 的原始目录结构，以及所需的 `.local/browsecomp/`、`.local/validators/official/`、`.local/validators/nltk/` 压缩包和 `.local/math/sources/`。离线机器需要缓存对应的 Python 解释器和 uv 依赖。程序在本机重建隔离环境、派生数据与题单。
+将 `SNAPSHOT` 设为已授权的快照根目录。按完整基准 ID 保留 `.data/raw/<基准 ID>/` 的目录结构，以及所需的 `.local/browsecomp_plus/`、`.local/validators/official/`、`.local/validators/nltk/` 压缩包和 `.local/math/sources/`。离线机器需要缓存对应的 Python 解释器和 uv 依赖。程序在本机重建隔离环境、派生数据与题单。
 
 ```bash
 uv run rollout setup --source "$SNAPSHOT" --offline-data
@@ -146,16 +146,16 @@ uv run rollout report my-eval --baseline runs/previous/report.json
 
 | 基准 | `--dataset` | 模式 | 题量 | 主指标与补充指标 |
 |---|---|---|---:|---|
-| [DeepSWE v1.1](src/general_rollout/benchmarks/deepswe/README.md) | `deepswe` | 工具 | 113 | 隐藏测试通过率 |
-| [OfficeQA Pro v1](src/general_rollout/benchmarks/office/README.md) | `office` | 工具 | 133 | 1% 容差、精确 |
-| [BrowseComp-Plus](src/general_rollout/benchmarks/browsecomp/README.md) | `browsecomp` | 工具 | 150 / 830 | 裁判正确率 |
-| [AutomationBench v1.0.6](src/general_rollout/benchmarks/automation/README.md) | `automation` | 工具 | 120 / 600 | 严格通过率 |
-| [Apex 2025](src/general_rollout/benchmarks/apex/README.md) | `apex` | 闭卷 | 12 | 数学等价正确率 |
+| [DeepSWE v1.1](src/general_rollout/benchmarks/deepswe_v1_1/README.md) | `deepswe_v1_1` | 工具 | 113 | 隐藏测试通过率 |
+| [OfficeQA Pro v1](src/general_rollout/benchmarks/officeqa_pro_v1/README.md) | `officeqa_pro_v1` | 工具 | 133 | 1% 容差、精确 |
+| [BrowseComp-Plus](src/general_rollout/benchmarks/browsecomp_plus/README.md) | `browsecomp_plus` | 工具 | 150 / 830 | 裁判正确率 |
+| [AutomationBench v1.0.6](src/general_rollout/benchmarks/automationbench_v1_0_6/README.md) | `automationbench_v1_0_6` | 工具 | 120 / 600 | 严格通过率 |
+| [Apex 2025](src/general_rollout/benchmarks/apex_2025/README.md) | `apex_2025` | 闭卷 | 12 | 数学等价正确率 |
 | [ArXivMath](src/general_rollout/benchmarks/arxivmath/README.md) | `arxivmath` | 闭卷 | 151 | 数学等价正确率 |
 | [HLE-Diamond](src/general_rollout/benchmarks/hle_diamond/README.md) | `hle_diamond` | 闭卷 | 1,000 | 裁判正确率 |
-| [MMMU-Pro Vision-only](src/general_rollout/benchmarks/mmmu_pro/README.md) | `mmmu_pro` | 闭卷 | 300 / 1,730 | 选项正确率 |
+| [MMMU-Pro Vision-only](src/general_rollout/benchmarks/mmmu_pro_vision_only/README.md) | `mmmu_pro_vision_only` | 闭卷 | 300 / 1,730 | 选项正确率 |
 | [IFBench](src/general_rollout/benchmarks/ifbench/README.md) | `ifbench` | 闭卷 | 300 | 宽松、严格 |
-| [AA-LCR v1.1](src/general_rollout/benchmarks/aa_lcr/README.md) | `aa_lcr` | 闭卷 | 100 | 裁判正确率 |
-| [AA-Omniscience Public v1.1](src/general_rollout/benchmarks/aa/README.md) | `aa` | 闭卷 | 300 | 每百题净分 |
+| [AA-LCR v1.1](src/general_rollout/benchmarks/aa_lcr_v1_1/README.md) | `aa_lcr_v1_1` | 闭卷 | 100 | 裁判正确率 |
+| [AA-Omniscience Public v1.1](src/general_rollout/benchmarks/aa_omniscience_public_v1_1/README.md) | `aa_omniscience_public_v1_1` | 闭卷 | 300 | 每百题净分 |
 
 [评测协议与版本](recipes/general_eval_v2/README.md) · [新增基准与维护配方](docs/development.md)

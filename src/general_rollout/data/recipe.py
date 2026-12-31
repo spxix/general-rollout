@@ -4,10 +4,10 @@ import json
 from importlib import import_module
 
 from general_rollout.abra import checks
-from general_rollout.benchmarks import adapter, directory
+from general_rollout.benchmarks import adapter, benchmark_id, describe, directory
 from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.engine.ledger import Sample, locked
-from general_rollout.paths import LOCAL, POOLS, RECIPES, SetupError, secure
+from general_rollout.paths import LOCAL, POOLS, RAW, RECIPES, SetupError, secure
 
 from .fetch import Fetch
 
@@ -55,6 +55,8 @@ class Recipe:
         if not self.order or selected and set(selected) != set(self.order):
             raise SetupError("配方中没有指定的基准")
         for n in self.order:
+            if benchmark_id(describe(n).title) != n:
+                raise SetupError("基准 ID 与完整数据集名称不匹配")
             lock = directory(n) / "source.lock.json"
             if sha(lock.read_bytes()) != self.inventory["datasets"][n]["source_lock"]:
                 raise SetupError(f"{n} 的版本清单与配方不符")
@@ -81,9 +83,10 @@ class Recipe:
                 lock = adapter(name)[1]
                 if progress:
                     progress(name)
-                ids = step.prepare(fetch, lock, info)
+                local = Fetch(fetch.source, fetch.offline, raw=RAW / name)
+                ids = step.prepare(local, lock, info)
                 if runtime and hasattr(step, "runtime"):
-                    step.runtime(fetch, lock)
+                    step.runtime(local, lock)
                 if (
                     len(set(ids)) != len(ids)
                     or len(ids) != self.inventory["datasets"][name]["count"]

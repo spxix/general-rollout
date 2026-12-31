@@ -10,7 +10,7 @@ from unittest.mock import patch
 import yaml
 
 from general_rollout.abra import abra, checks
-from general_rollout.benchmarks import adapter, describe
+from general_rollout.benchmarks import adapter, benchmark_id, describe
 from general_rollout.data import fetch
 from general_rollout.data.recipe import Recipe
 from general_rollout.engine import prepare, run
@@ -43,9 +43,46 @@ class RecipeTests(unittest.TestCase):
                 counts[backend] += Recipe(selected=[n]).count
         self.assertEqual(counts, dict(local=2163, dind=516))
         self.assertEqual(len(checks.images(recipe)), 110)
-        self.assertEqual(len(checks.images(Recipe(selected=["apex"]))), 1)
-        self.assertFalse(Recipe(selected=["apex"]).needs_judge)
-        self.assertTrue(Recipe(selected=["aa"]).needs_judge)
+        self.assertEqual(len(checks.images(Recipe(selected=["apex_2025"]))), 1)
+        self.assertFalse(Recipe(selected=["apex_2025"]).needs_judge)
+        self.assertTrue(Recipe(selected=["aa_omniscience_public_v1_1"]).needs_judge)
+
+    def test_canonical_versions(self):
+        names = [
+            "DeepSWE v1.1",
+            "OfficeQA Pro v1",
+            "BrowseComp-Plus",
+            "AutomationBench v1.0.6",
+            "Apex 2025",
+            "ArXivMath",
+            "HLE-Diamond",
+            "MMMU-Pro Vision-only",
+            "IFBench",
+            "AA-LCR v1.1",
+            "AA-Omniscience Public v1.1",
+        ]
+        self.assertEqual(Recipe().order, [benchmark_id(name) for name in names])
+        for label in names:
+            name = benchmark_id(label)
+            self.assertEqual(describe(name).title, label)
+            self.assertEqual(adapter(name)[1].get("kind", name), name)
+        self.assertEqual(benchmark_id("...DemoTask -- v1..2_"), "demotask_v1_2")
+        for name in (
+            "demo",
+            "aa_lcr",
+            "mmmu_pro",
+            "automation",
+            "office",
+            "aa",
+            "apex",
+            "deepswe",
+            "browsecomp",
+        ):
+            with self.assertRaises(SetupError):
+                Recipe(selected=[name])
+        self.assertNotEqual(
+            benchmark_id("DemoTask v1.2"), benchmark_id("DemoTask v1.3")
+        )
 
     def test_new_package_needs_no_framework_registration(self):
         from general_rollout import benchmarks
@@ -54,7 +91,7 @@ class RecipeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "demo_eval"
             folder.mkdir()
-            (folder / "__init__.py").write_text('title="Demo"\nability="Other"\n')
+            (folder / "__init__.py").write_text('title="Demo Eval"\nability="Other"\n')
             (folder / "source.lock.json").write_text('{"version":1}')
             (folder / "adapter.py").write_text(
                 "from ..material import local\n"
@@ -76,18 +113,21 @@ class RecipeTests(unittest.TestCase):
                 self.assertEqual(
                     mod.score_answer(None, lock, {"answer": 1}, "1")["score"], 1
                 )
-                self.assertEqual(render.title("demo_eval"), "Demo")
+                self.assertEqual(render.title("demo_eval"), "Demo Eval")
                 self.assertEqual(render.by_ability(plan["order"]), plan["order"])
                 self.assertEqual(
                     render.score("demo_eval", {"percent": {"score": 100}}), "100.00%"
                 )
 
     def test_order_and_invalid_selection(self):
-        self.assertEqual(Recipe(selected=["aa", "office"]).order, ["office", "aa"])
-        for name in ["../aa", "other", ""]:
+        self.assertEqual(
+            Recipe(selected=["aa_omniscience_public_v1_1", "officeqa_pro_v1"]).order,
+            ["officeqa_pro_v1", "aa_omniscience_public_v1_1"],
+        )
+        for name in ["../aa_omniscience_public_v1_1", "other", ""]:
             with self.assertRaises(SetupError):
                 Recipe(selected=[name])
-        for name in ["../aa", "two words", ""]:
+        for name in ["../aa_omniscience_public_v1_1", "two words", ""]:
             with self.assertRaises(SetupError):
                 run.directory(name)
 
@@ -103,7 +143,10 @@ class RecipeTests(unittest.TestCase):
 
     def test_bad_prepared_material_is_rejected(self):
         with self.assertRaises(SetupError):
-            Recipe(selected=["aa"]).verify({"aa": {"x": {}}}, {"ids": {"aa": ["x"]}})
+            Recipe(selected=["aa_omniscience_public_v1_1"]).verify(
+                {"aa_omniscience_public_v1_1": {"x": {}}},
+                {"ids": {"aa_omniscience_public_v1_1": ["x"]}},
+            )
 
     def test_reference_and_tools_are_isolated(self):
         files = {"instruction.md": b"synthetic"}
@@ -115,6 +158,36 @@ class RecipeTests(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             prepare.validate_material(files, dict(spec, tools=["bash"]), "local")
+
+    def test_two_releases_do_not_share_raw_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            snapshot = base / "snapshot"
+            with (
+                patch.object(fetch, "DATA", base / ".data"),
+                patch("general_rollout.paths.WORK", base),
+            ):
+                for version in (1, 2):
+                    name = benchmark_id(f"DemoTask v{version}")
+                    data = str(version).encode()
+                    raw = base / ".data/raw" / name
+                    path = Path("vendor/demo/items.csv")
+                    write(snapshot / ".data/raw" / name / path, data)
+                    local = fetch.Fetch(snapshot, offline=True, raw=raw)
+                    local.hub(
+                        dict(
+                            repo="vendor/demo",
+                            revision=str(version),
+                            files={"items.csv": sha(data)},
+                        )
+                    )
+            self.assertEqual(
+                [
+                    (base / ".data/raw" / name / path).read_bytes()
+                    for name in ("demotask_v1", "demotask_v2")
+                ],
+                [b"1", b"2"],
+            )
 
     def test_offline_and_cache_integrity(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -147,7 +220,7 @@ class RecipeTests(unittest.TestCase):
                     "general_rollout.cli",
                     "doctor",
                     "--dataset",
-                    "apex",
+                    "apex_2025",
                 ],
                 cwd=tmp,
                 capture_output=True,
@@ -177,7 +250,7 @@ class RecipeTests(unittest.TestCase):
             work = Path(d).resolve()
             processed = work / ".data/processed"
             runs = work / "runs"
-            s = ledger.Sample("aa", "fixture", 1)
+            s = ledger.Sample("aa_omniscience_public_v1_1", "fixture", 1)
             with (
                 patch.object(prepare, "PROCESSED", processed),
                 patch.object(prepare, "RUNS", runs),

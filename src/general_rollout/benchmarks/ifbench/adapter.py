@@ -9,7 +9,7 @@ metrics = {"score": (0, 1), "strict": (0, 1)}
 def prepare(src, lock, wanted=None):
     import pyarrow.parquet as pq
 
-    table = pq.ParquetFile(source(lock, "data/train-00000-of-00001.parquet")).read(
+    table = pq.ParquetFile(source(src, lock, "data/train-00000-of-00001.parquet")).read(
         use_threads=False
     )
     if len(table) != 300:

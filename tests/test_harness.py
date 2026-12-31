@@ -158,7 +158,7 @@ class Harness(unittest.TestCase):
 
     def test_vision_input_must_not_be_silently_enabled(self):
         self.native["models"][0]["input"] = ["text"]
-        for name in ("mmmu_pro", "hle_diamond"):
+        for name in ("mmmu_pro_vision_only", "hle_diamond"):
             recipe = Recipe(selected=[name], repo="abralite")
             with self.assertRaises(ValueError):
                 checks.validate_model(recipe, recipe.config)

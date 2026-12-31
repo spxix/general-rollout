@@ -140,7 +140,7 @@ def prepare_one(
     mod, lock, backend = adapter(name, binding)
     cases = {}
     wanted = None if ids is None else set(ids)
-    for cid, (files, spec, ref) in mod.prepare(RAW, lock, wanted):
+    for cid, (files, spec, ref) in mod.prepare(RAW / name, lock, wanted):
         Sample(name, cid, 1)
         if cid in cases:
             raise ValueError("duplicate source case")

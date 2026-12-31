@@ -115,7 +115,7 @@ class Setup(unittest.TestCase):
             with self.assertRaises(SetupError):
                 registry.verify(["example.invalid/repo@sha256:" + "a" * 64], {})
             connect.assert_not_called()
-            (target,) = checks.images(Recipe(selected=["apex"]))
+            (target,) = checks.images(Recipe(selected=["apex_2025"]))
             _, digest = registry.split(target)
             source = "source.example/repo/image:release"
             tool.return_value = "wrong"

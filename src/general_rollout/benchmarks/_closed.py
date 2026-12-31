@@ -3,7 +3,7 @@
 import hashlib
 import json
 
-from general_rollout.paths import LOCAL, RAW
+from general_rollout.paths import LOCAL
 
 ENV = LOCAL / "validators"
 
@@ -13,8 +13,8 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def source(lock, name):
-    path = RAW / lock["repo"] / name
+def source(src, lock, name):
+    path = src / lock["repo"] / name
     if digest(path) != lock["files"][name]:
         raise ValueError("source digest mismatch")
     return path

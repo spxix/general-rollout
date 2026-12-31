@@ -275,7 +275,11 @@ with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effec
                     "one": (folder, {"task_spec.json": sha(spec_file.read_bytes())})
                 }
                 planned = abra.payload(
-                    c, clear, "office" if tools else "aa", kind, inputs
+                    c,
+                    clear,
+                    "officeqa_pro_v1" if tools else "aa_omniscience_public_v1_1",
+                    kind,
+                    inputs,
                 )
                 for secret in (
                     "synthetic-private-value",

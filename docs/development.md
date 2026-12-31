@@ -19,11 +19,15 @@
 
 ## 新增基准
 
-在 [benchmarks/](../src/general_rollout/benchmarks/) 下按基准 ID 新建 Python 包并登记配方。目录名使用不以下划线开头的 ASCII 标识符。沿用现有判分方式时，无需改 CLI、调度器、Harness 或报告模板。
+在 [benchmarks/](../src/general_rollout/benchmarks/) 下按基准 ID 新建 Python 包并登记配方。沿用现有判分方式时，无需改 CLI、调度器、Harness 或报告模板。
+
+基准 ID 取完整官方名称，保留官方版本号、年份和区分子集的名称。未发布版本号时不补版本。统一用 [benchmark_id](../src/general_rollout/benchmarks/__init__.py) 计算 `re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")`，不缩写、不拆驼峰。比如 `AutomationBench v1.0.6` 对应 `automationbench_v1_0_6`，`MMMU-Pro Vision-only` 对应 `mmmu_pro_vision_only`。包名、配方键和 `--dataset` 必须相同。
+
+各版本独立建包并锁定来源。使用 `fetch.raw` 下载到 `.data/raw/<基准 ID>/`，适配器的 `src` 指向同一目录。保留题号和上游文件名。仅改基准 ID 时，重新计算题单与题序摘要，逐项核对材料摘要不变。历史报告保留封存时的 ID，目录变更后按逐题材料摘要唯一定位报告元数据和计分规则。
 
 | 文件 | 接入约定 |
 |---|---|
-| `__init__.py` | 声明报告的 `title` 和 `ability`。需要时用 `metric`、`secondary` 标注主指标和补充指标，参考 [OfficeQA](../src/general_rollout/benchmarks/office/__init__.py) |
+| `__init__.py` | 声明报告的 `title` 和 `ability`。需要时用 `metric`、`secondary` 标注主指标和补充指标，参考 [OfficeQA Pro v1](../src/general_rollout/benchmarks/officeqa_pro_v1/__init__.py) |
 | `README.md`、`source.lock.json` | 说明来源、授权、选题和评分口径，锁定上游版本、文件摘要及工具镜像 |
 | `prepare.py` | `prepare(fetch, lock, info)` 使用 [Fetch](../src/general_rollout/data/fetch.py) 获取并校验材料，返回稳定、唯一的题号列表。仅镜像构建需要的额外材料由 `runtime(fetch, lock)` 准备 |
 | `adapter.py` | `prepare(src, lock, wanted)` 依次产出 `(题号, (可见文件, 任务描述, 参考材料字节))`，遵守指定子集。闭卷可用 [material.local](../src/general_rollout/benchmarks/material.py)，工具题声明 `backend = "dind"`、工具、网络和镜像 |
@@ -31,11 +35,11 @@
 
 按需实现下面一种判分方式。主指标为 `score`，二值取 0 或 1。返回可汇总的 `label`。非二值或多指标由 `metrics` 声明，连续值还需实现 `valid_metric`。
 
-- 闭卷判分使用 `score_answer`。共享数学判分参考 [Apex](../src/general_rollout/benchmarks/apex/)。隔离官方判分参考 [IFBench](../src/general_rollout/benchmarks/ifbench/)，将文件摘要写入同目录的 `validator.lock.json`。
-- 模型裁判由 `judge_payload` 和 `verdict` 定义请求与解析，参考 [AA](../src/general_rollout/benchmarks/aa/)。裁判调用、重试和证据重放由框架管理。
-- 工具产物判分使用 `grade`，参考 [OfficeQA](../src/general_rollout/benchmarks/office/)。独立测试按 [DeepSWE](../src/general_rollout/benchmarks/deepswe/) 的验证输入和结果解析接口接入，隐藏测试只交给验证阶段。
+- 闭卷判分使用 `score_answer`。共享数学判分参考 [Apex 2025](../src/general_rollout/benchmarks/apex_2025/)。隔离官方判分参考 [IFBench](../src/general_rollout/benchmarks/ifbench/)，将文件摘要写入同目录的 `validator.lock.json`。
+- 模型裁判由 `judge_payload` 和 `verdict` 定义请求与解析，参考 [AA-Omniscience Public v1.1](../src/general_rollout/benchmarks/aa_omniscience_public_v1_1/)。裁判调用、重试和证据重放由框架管理。
+- 工具产物判分使用 `grade`，参考 [OfficeQA Pro v1](../src/general_rollout/benchmarks/officeqa_pro_v1/)。独立测试按 [DeepSWE v1.1](../src/general_rollout/benchmarks/deepswe_v1_1/) 的验证输入和结果解析接口接入，隐藏测试只交给验证阶段。
 
-专用 Python 环境在基准的准备阶段调用 [environment](../src/general_rollout/data/environments.py)，参考 [AutomationBench](../src/general_rollout/benchmarks/automation/)。需要运行预检时在适配器提供 `check_runtime()`，返回非敏感检查结果。失败直接抛错。多个基准复用同一检查函数时只检查一次。
+专用 Python 环境在基准的准备阶段调用 [environment](../src/general_rollout/data/environments.py)，参考 [AutomationBench v1.0.6](../src/general_rollout/benchmarks/automationbench_v1_0_6/)。需要运行预检时在适配器提供 `check_runtime()`，返回非敏感检查结果。失败直接抛错。多个基准复用同一检查函数时只检查一次。
 
 ## 配方版本
 
@@ -70,7 +74,7 @@ uv run rollout images --inspect
 
 ### 同步一个镜像
 
-1. 确认来源版本、许可证、架构和原始清单摘要。DeepSWE 的来源在各题来源锁的 `source`。自建运行镜像应先构建并验证，再按锁定摘要同步。
+1. 确认来源版本、许可证、架构和原始清单摘要。DeepSWE v1.1 的来源在各题来源锁的 `source`。自建运行镜像应先构建并验证，再按锁定摘要同步。
 2. 在新配方的来源锁或 `builds/<repo>.json` 写入目标仓库和摘要。对应更新 `inventory.json` 的 `source_lock` 或 `recipe.json` 的 `builds` 项，使用相应文件原始字节的 SHA-256。检查 `images --recipe` 输出。
 3. 指定来源完整地址、配方名和清单中的一条目标地址。下列命令会写入仓库。多架构来源选取唯一的 Linux amd64 清单。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
 
@@ -90,7 +94,7 @@ uv run rollout images --recipe "$RECIPE" --inspect
 ```bash
 uv sync --locked
 uv run python -B -m unittest discover -s tests
-uv run rollout data verify general_eval_v2 --dataset aa
+uv run rollout data verify general_eval_v2 --dataset aa_omniscience_public_v1_1
 uv run rollout data verify general_eval_v2
 uv run rollout data verify general_eval_v2 --offline
 uv run rollout images --recipe general_eval_v2

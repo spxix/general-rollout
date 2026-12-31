@@ -15,7 +15,7 @@ def recorded_verification(batch, s, meta, mod, ref, a, files):
     """Re-evaluate archived test evidence only. A changed verifier needs a fresh sandbox."""
     proof = read(batch / s.path / "verification.json")
     receipt, logs = grade.original(batch, s, proof, "verify")
-    data, spec, timeout = mod.verify_input(RAW, s.case, ref, a, files)
+    data, spec, timeout = mod.verify_input(RAW / s.dataset, s.case, ref, a, files)
     verified = receipt["receipt"]
     need(verified["verification"] == spec)
     need(
