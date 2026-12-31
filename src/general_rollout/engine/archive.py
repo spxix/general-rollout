@@ -6,7 +6,7 @@ import json
 import threading
 from functools import lru_cache
 
-from general_rollout.abra import abra, analysis_host
+from general_rollout.abra import abra, agenticfs
 from general_rollout.abra.audit import audit, runtime
 from general_rollout.benchmarks import adapter
 from general_rollout.engine.batch import Batch
@@ -36,7 +36,7 @@ _archives = Batch(6)
 
 def collect_batch(requests):
     code = (BASE / "abra/collect.py").read_text()
-    raw = analysis_host.python(code, encoded(requests), timeout=240)
+    raw = agenticfs.python(code, encoded(requests), timeout=240)
     return [json.loads(line) for line in gzip.decompress(raw).splitlines()]
 
 
@@ -63,7 +63,7 @@ def capture(root, rec, item, q=None):
     dest = src / rid
     path = dest / "archive.json"
     config = read(root / "config.json")
-    base = analysis_host.sessions(config)
+    base = agenticfs.sessions(config)
     if kind == "answer":
         freeze(
             root / "runs" / rid / (item["id"] + ".origin.json"),
@@ -375,7 +375,7 @@ def validate(root, rec, item, proof):
 def _read_current(root, s, proof, archived):
     identity = proof["identity"]
     ref = proof["source"]
-    base = analysis_host.sessions(read(root / "config.json"))
+    base = agenticfs.sessions(read(root / "config.json"))
     expected = base + "/" + identity["session"]
     if identity["layout"] == "attempt":
         expected += "/.attempts/" + identity["execution"]

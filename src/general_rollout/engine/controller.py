@@ -8,7 +8,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from general_rollout.abra import abra, analysis_host
+from general_rollout.abra import abra, agenticfs
 from general_rollout.benchmarks import adapter
 from general_rollout.paths import BASE, SetupError
 
@@ -200,13 +200,13 @@ def activity(root, c, sessions, q, unidentified=0):
     previous = prior.get("sessions", {})
 
     payload = dict(
-        root=analysis_host.sessions(c),
+        root=agenticfs.sessions(c),
         pattern=EXHAUSTED,
         sessions={sid: previous.get(sid, {}) for sid in sessions},
     )
     rows = (
         json.loads(
-            analysis_host.python(
+            agenticfs.python(
                 (BASE / "abra/activity.py").read_text(),
                 encoded(payload),
                 timeout=45,

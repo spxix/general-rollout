@@ -24,7 +24,7 @@ class Run(unittest.TestCase):
         self.c = dict(
             owner="owner",
             tenant="tenant",
-            analysis={"mount": "/synthetic"},
+            agenticfs={"mount": "/synthetic"},
             repo=self.repo,
             single_turn_context_window=400000,
             single_turn_max_tokens=131072,

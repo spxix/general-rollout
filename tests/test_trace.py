@@ -116,7 +116,7 @@ class TraceValidation(unittest.TestCase):
                     cwd=root,
                 )
 
-            worker = patch.object(journal.analysis_host, "python", side_effect=execute)
+            worker = patch.object(journal.agenticfs, "python", side_effect=execute)
             runner = worker.start()
             self.addCleanup(worker.stop)
             cache = root / "cache"

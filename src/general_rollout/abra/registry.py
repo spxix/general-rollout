@@ -87,7 +87,7 @@ def tags(api, repo):
 
 
 def verify(refs, build):
-    from . import analysis_host
+    from . import agenticfs
 
     for ref in refs:
         split(ref)
@@ -102,7 +102,7 @@ def verify(refs, build):
             build={k: build[k] for k in ("image", "commit", "platform")},
         )
     )
-    results = json.loads(analysis_host.python(code, payload, timeout=900))
+    results = json.loads(agenticfs.python(code, payload, timeout=900))
     if not refs or not isinstance(results, list) or len(results) != len(refs):
         raise SetupError("镜像核验结果不完整")
     if "missing" in results:

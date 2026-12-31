@@ -19,7 +19,7 @@ from general_rollout.engine.errors import RolloutError
 from general_rollout.engine.files import encoded, freeze, read, sha
 from general_rollout.engine.quota import exhausted, payment_required
 
-from . import analysis_host, platform
+from . import agenticfs, platform
 
 OFFLINE = "http://127.0.0.1:1/v1"
 VM = dict(cpuMillis=4000, memoryMiB=12288)
@@ -56,7 +56,7 @@ def preflight(config):
     require(config.get("platform_url", platform.ENDPOINT) == platform.ENDPOINT)
     who = platform.identity()
     platform.match(who, config)
-    analysis_host.check(config)
+    agenticfs.check(config)
     profile = cli("profile", "--json")
     require(profile["revision"] == config["revision"] and not profile.get("startupEnv"))
     return {k: dict.fromkeys(profile["agentConfig"][k]) for k in ("env", "secretEnv")}

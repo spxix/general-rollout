@@ -62,7 +62,7 @@ def load():
     sections = {"data", "providers"}
     if (
         not isinstance(cfg, dict)
-        or not sections <= cfg.keys() <= sections | {"registry", "analysis"}
+        or not sections <= cfg.keys() <= sections | {"registry", "agenticfs"}
         or not all(isinstance(v, dict) for v in cfg.values())
     ):
         raise SetupError(
@@ -93,9 +93,12 @@ def required(section, key):
     return value
 
 
-def analysis():
-    section = load().get("analysis", {})
-    return {k: required(section, k) for k in ("host", "user", "host_key", "password")}
+def agenticfs():
+    section = load().get("agenticfs", {})
+    fields = ("host", "user", "password")
+    if set(section) != set(fields):
+        raise SetupError("agenticfs 只需填写 host、user、password")
+    return {k: required(section, k) for k in fields}
 
 
 def registered(cfg):

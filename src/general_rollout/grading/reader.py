@@ -1,4 +1,4 @@
-"""Verify original sessions on the analysis host using only the standard library."""
+"""Verify original sessions on the AgenticFS host using only the standard library."""
 
 import hashlib
 import json

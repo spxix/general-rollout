@@ -3,28 +3,28 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from general_rollout.abra import analysis_host as host
+from general_rollout.abra import agenticfs as host
 from general_rollout.abra import registry, registry_worker
 from general_rollout.engine.files import sha
 from general_rollout.paths import SetupError
 
 
-class Analysis(unittest.TestCase):
+class AgenticFS(unittest.TestCase):
     def test_mount_must_match_exactly_one_owner(self):
-        public = dict(host="example.test", user="worker", host_key="ssh-ed25519 Zm9v")
+        public = dict(host="example.test", user="worker")
         session = "/mount/tenant/user/sessions"
         with (
             patch.object(host, "python") as remote,
             patch.object(
                 host.config,
-                "analysis",
+                "agenticfs",
                 side_effect=lambda: dict(public, password="private"),
             ),
         ):
             remote.return_value = json.dumps([session, "/mount/tenant/other/sessions"])
             result = host.resolve("user")
             self.assertEqual(
-                result, dict(tenant="tenant", analysis=dict(public, mount="/mount"))
+                result, dict(tenant="tenant", agenticfs=dict(public, mount="/mount"))
             )
             self.assertEqual(host.sessions(dict(result, owner="user")), session)
             with self.assertRaises(SetupError):
@@ -37,6 +37,64 @@ class Analysis(unittest.TestCase):
                 remote.return_value = json.dumps(mounts)
                 with self.assertRaises(SetupError):
                     host.resolve("user")
+
+    def test_three_fields_only(self):
+        fields = dict(host="login.test", user="user", password="private")
+        with patch.object(host.config, "load") as load:
+            load.return_value = {"agenticfs": fields}
+            self.assertEqual(host.settings(), fields)
+            for invalid in (
+                {},
+                dict(fields, extra="unused"),
+                dict(fields, password=""),
+            ):
+                load.return_value = {"agenticfs": invalid}
+                with self.assertRaises(SetupError):
+                    host.settings()
+
+    def test_native_confirmation_has_no_password_or_job_input(self):
+        private = dict(host="login.test", user="user", password="fixture-private")
+        unknown = subprocess.CompletedProcess(
+            [],
+            255,
+            b"",
+            b"No ED25519 host key is known for login.test\nHost key verification failed.",
+        )
+        changed = subprocess.CompletedProcess(
+            [], 255, b"", b"REMOTE HOST IDENTIFICATION HAS CHANGED"
+        )
+        ok = subprocess.CompletedProcess([], 0, b"ok", b"")
+        with (
+            patch.object(host, "settings", return_value=private),
+            patch.object(host, "_bound", private),
+            patch.object(host, "_control") as control,
+            patch.object(host.shutil, "which", return_value="/usr/bin/ssh"),
+            patch.object(host.subprocess, "run") as run,
+        ):
+            control.name = "/tmp/example"
+            run.side_effect = [unknown, subprocess.CompletedProcess([], 255), ok]
+            self.assertEqual(host.ssh("true", b"job-input"), b"ok")
+            first, prompt, retry = run.call_args_list
+            self.assertEqual(first.args, retry.args)
+            self.assertIn("StrictHostKeyChecking=yes", first.args[0])
+            self.assertIn("StrictHostKeyChecking=ask", prompt.args[0])
+            self.assertIn("PreferredAuthentications=none", prompt.args[0])
+            self.assertEqual(prompt.kwargs["env"]["SSH_ASKPASS_REQUIRE"], "never")
+            self.assertNotIn("ABRA_SSH_KEY_FILE", prompt.kwargs["env"])
+            self.assertNotIn("input", prompt.kwargs)
+            self.assertNotIn("fixture-private", str(first.args))
+            for call in run.call_args_list:
+                self.assertFalse(any("KnownHostsFile=" in arg for arg in call.args[0]))
+            run.reset_mock()
+            run.side_effect = [changed]
+            with self.assertRaisesRegex(SetupError, "known_hosts"):
+                host.ssh("true")
+            self.assertEqual(run.call_count, 1)
+            run.reset_mock()
+            run.side_effect = [unknown, unknown, unknown]
+            with self.assertRaisesRegex(SetupError, "known_hosts"):
+                host.ssh("true")
+            self.assertEqual(run.call_count, 3)
 
     def test_ephemeral_program_does_not_put_request_on_command_line(self):
         with patch.object(host, "ssh") as ssh:

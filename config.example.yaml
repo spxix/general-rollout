@@ -1,7 +1,6 @@
-analysis:
+agenticfs:
   host: ""
   user: ""
-  host_key: ""  # 经管理员确认的 SSH 主机公钥，例如 ssh-ed25519 后接公钥
   password: ""
 
 data:

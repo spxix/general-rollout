@@ -1,4 +1,4 @@
-"""Read immutable manifests with the existing crane installation on the analysis host."""
+"""Read immutable manifests with the existing crane installation on the AgenticFS host."""
 
 import base64
 import hashlib

@@ -1,11 +1,11 @@
-"""Check original journals on the analysis host without copying their contents."""
+"""Check original journals on the AgenticFS host without copying their contents."""
 
 import inspect
 import json
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
-from general_rollout.abra import analysis_host, collect
+from general_rollout.abra import agenticfs, collect
 from general_rollout.engine.files import encoded, freeze, read, sha
 
 from . import reader
@@ -35,7 +35,7 @@ def version():
 
 
 def execute(script, payload, timeout):
-    return analysis_host.python(
+    return agenticfs.python(
         program() + "\n" + script, encoded(payload), timeout=timeout
     )
 

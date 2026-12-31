@@ -28,12 +28,11 @@ uv run rollout run --name my-eval \
 
 ## 填写配置
 
-在仓库根目录执行命令。用编辑器打开 `.private/config.yaml`，将字符串写在引号内。保留 `.private/` 权限 `0700` 和配置权限 `0600`。登录会话由 Abra CLI 自动管理。
+在仓库根目录执行命令。用编辑器打开 `.private/config.yaml`，将字符串写在引号内。保留 `.private/` 权限 `0700` 和配置权限 `0600`。登录会话由 Abra CLI 自动管理。首次连接 AgenticFS 时，在交互终端按 OpenSSH 提示核对主机指纹，确认后由 SSH 写入 `known_hosts`。后续连接自动校验。指纹变化时会停止连接，请先向管理员核实。
 
 | 配置项 | 填写内容 |
 |---|---|
-| `analysis.host`、`analysis.user`、`analysis.password` | 分析机主机名、SSH 用户名和密码。远端需要 Python 3.11 以上，`~/MOUNTS.txt` 中应有当前账号的 `eval-pre` Sessions 挂载 |
-| `analysis.host_key` | 经管理员确认的 SSH 主机公钥，填写算法名和 Base64 公钥，以空格分隔 |
+| `agenticfs.host`、`agenticfs.user`、`agenticfs.password` | 分析机主机名、SSH 用户名和密码。远端需要 Python 3.11 以上，`~/MOUNTS.txt` 中应有当前账号的 `eval-pre` Sessions 挂载 |
 | `data.hf_token` | 具有受限数据集访问权的 Hugging Face 令牌 |
 | `providers.ds_flash_1214_gateway.apiKey` | 网关令牌。四个基准固定用它判分，示例命令也选择该服务作答 |
 | `providers` 下的其他服务 | 直接使用原生 `models.json` 中的 provider 和 `models` 数组，按需[登记更多模型](docs/models.md) |

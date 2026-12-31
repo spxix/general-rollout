@@ -10,7 +10,7 @@ from general_rollout.engine import inventory
 from general_rollout.engine.files import sha
 from general_rollout.paths import SetupError
 
-from . import abra, analysis_host, platform, registry
+from . import abra, agenticfs, platform, registry
 from .abra import require
 
 REGISTRY = registry.REGISTRY
@@ -59,7 +59,7 @@ def images(recipe):
 
 def identity():
     who = platform.identity()
-    return dict(owner=who["id"], email=who["email"], **analysis_host.resolve(who["id"]))
+    return dict(owner=who["id"], email=who["email"], **agenticfs.resolve(who["id"]))
 
 
 def route(c):
@@ -128,7 +128,7 @@ def local(recipe, selected):
     for name, fn in (
         (".private/config.yaml", config.load),
         ("eval_pre_session", platform.session),
-        ("analysis", analysis_host.settings),
+        ("agenticfs", agenticfs.settings),
         ("build", lambda: build(recipe)),
         ("model", check_models),
     ):
