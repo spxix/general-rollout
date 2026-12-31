@@ -53,7 +53,7 @@
 | `inventory.json` | 发布版本、抽样规则、样本数、来源锁及题单、顺序、材料摘要 |
 | `builds/abralite.json` | 经过验证的 AbraLite 提交、运行镜像摘要和构建凭证 |
 
-在 `recipe.json` 的 `order` 中登记基准，含图题也登记到 `image_inputs`。在 `inventory.json` 的 `sources`、`public`、`datasets` 中分别记录来源、选题依据、计数与摘要。独立核对题单、题序和材料后再锁定全套摘要。变更镜像后重新核对工具行为和材料摘要。`data prepare --recipe "$RECIPE" --runtime` 可额外获取工具语料和索引。
+在 `recipe.json` 的 `order` 中登记基准，含图题也登记到 `image_inputs`。在 `inventory.json` 的 `sources`、`public`、`datasets` 中分别记录来源、选题依据、计数与摘要。独立核对题单、题序和材料后再锁定全套摘要。变更镜像后重新核对工具行为和材料摘要。
 
 ### 沙盒资源
 
@@ -121,14 +121,35 @@ uv run rollout images --recipe general_eval_v2 --repo abralite --sync "$SOURCE" 
 
 ## 检查
 
-在新检出中运行合成测试。将下面的配方名和基准 ID 换成待检查版本，分别核对单项和全套，再用本地缓存复验。所有命令均不提交作答。
+### 单独校验数据
+
+日常评测由 `setup` 自动准备并校验数据。维护基准时，`data prepare` 只准备数据和题单，`data verify` 还会核对题序和评测材料。按需选择以下命令。
+
+```bash
+# 只准备数据，构建工具镜像时可追加 --runtime 获取完整语料和索引
+uv run rollout data prepare --recipe general_eval_v2
+
+# 校验单项或全套
+uv run rollout data verify --recipe general_eval_v2 --dataset aa_omniscience_public_v1_1
+uv run rollout data verify --recipe general_eval_v2
+
+# 仅用本地缓存复验
+uv run rollout data verify --recipe general_eval_v2 --offline
+```
+
+若使用独立数据盘，在 `init` 前将 `ROLLOUT_HOME` 设为工作目录的绝对路径，后续命令沿用同一目录。若已有授权快照，将 `SNAPSHOT` 设为快照根目录。以下命令从快照准备评测，平台预检仍需联网。
+
+```bash
+uv run rollout setup --recipe general_eval_v2 --source "$SNAPSHOT" --offline-data
+```
+
+### 提交前检查
+
+在干净检出中运行合成测试，并核对待发布配方的镜像清单。
 
 ```bash
 uv sync --locked
 uv run python -B -m unittest discover -s tests
-uv run rollout data verify --recipe general_eval_v2 --dataset aa_omniscience_public_v1_1
-uv run rollout data verify --recipe general_eval_v2
-uv run rollout data verify --recipe general_eval_v2 --offline
 uv run rollout images --recipe general_eval_v2 --repo abralite
 ```
 

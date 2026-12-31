@@ -36,7 +36,7 @@ uv run rollout run \
 | `data.hf_token` | 有权读取受限数据集的 Hugging Face 令牌 |
 | `providers.simplex_gateway.apiKey` | 有权调用示例模型和固定裁判的网关密钥 |
 
-Python、项目依赖、数据集和判分环境由 uv 和 `setup` 自动准备。`setup` 会集中报告缺失工具，在线预检返回 `ready: true` 后再按可用额度调整并发并运行评测。结果见 `runs/my-eval/summary.html`。
+uv 和 `setup` 自动准备 Python、项目依赖和判分环境，下载并校验数据集。按提示补齐缺失工具，看到 `ready: true` 后即可运行评测。
 
 ## 切换模型
 
@@ -67,28 +67,6 @@ uv run rollout run --name my-omniscience --recipe general_eval_v2 --repo abralit
   --provider simplex_gateway --model deepseek-v4.1-flash-1214 --slots 32 --judge-slots 4 \
   --dataset aa_omniscience_public_v1_1
 ```
-
-### 单独校验数据
-
-```bash
-# 准备并校验全部数据
-uv run rollout data verify --recipe general_eval_v2
-# 仅复验本地数据
-uv run rollout data verify --recipe general_eval_v2 --offline
-```
-
-<details>
-<summary>使用已有快照或独立数据盘</summary>
-
-将 `SNAPSHOT` 设为已授权的快照根目录，按以下方式准备评测。平台预检仍需联网。
-
-```bash
-uv run rollout setup --recipe general_eval_v2 --source "$SNAPSHOT" --offline-data
-```
-
-若使用独立数据盘，在 `init` 前将 `ROLLOUT_HOME` 设为工作目录的绝对路径，后续命令沿用同一目录。
-
-</details>
 
 ## 调整运行中的并发
 
