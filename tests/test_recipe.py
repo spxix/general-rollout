@@ -14,7 +14,7 @@ from general_rollout.data.recipe import Recipe
 from general_rollout.engine import prepare, run
 from general_rollout.engine.dispatch import dispatch
 from general_rollout.engine.files import read, sha, write
-from general_rollout.paths import BASE, SetupError
+from general_rollout.paths import RECIPES, SetupError
 
 
 class RecipeTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_profile_cannot_expand_tool_budget(self):
         r = Recipe()
-        cfg = read(BASE.parents[1] / "examples/models.json")["providers"][
+        cfg = read(RECIPES.parent / "examples/models.json")["providers"][
             r.config["judge"]["service"]
         ]
         with patch.object(abra, "provider", return_value=cfg):
