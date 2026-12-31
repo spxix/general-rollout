@@ -86,24 +86,35 @@ def tags(api, repo):
         page += 1
 
 
-def verify(refs):
+def verify(refs, build):
     from . import analysis_host
 
     for ref in refs:
         split(ref)
+    if build["image"] not in refs:
+        raise SetupError("缺少 Harness 镜像")
     code = Path(__file__).with_name("registry_worker.py").read_text()
-    payload = encoded(dict(registry=REGISTRY, refs=refs, auth=token(connect())))
+    payload = encoded(
+        dict(
+            registry=REGISTRY,
+            refs=refs,
+            auth=token(connect()),
+            build={k: build[k] for k in ("image", "commit", "platform")},
+        )
+    )
     results = json.loads(analysis_host.python(code, payload, timeout=900))
     if not refs or not isinstance(results, list) or len(results) != len(refs):
         raise SetupError("镜像核验结果不完整")
     if "missing" in results:
         raise SetupError("分析机未找到 crane，可在能访问目标仓库的本机用 --inspect")
     for i, status in enumerate(results, 1):
+        if status == "revision":
+            raise SetupError("无法核实 Harness 镜像的源码版本或平台")
         if status != "ok":
             raise SetupError(f"第 {i} 个镜像清单读取或摘要核对失败")
 
 
-def skopeo(*args, auth=None, copy=False, source=False):
+def skopeo(*args, auth=None, copy=False, source=False, build=None):
     if not shutil.which("skopeo"):
         raise SetupError("同步或读取原始清单需要先安装 skopeo")
     with tempfile.TemporaryFile(dir="/dev/shm") as f:
@@ -115,6 +126,8 @@ def skopeo(*args, auth=None, copy=False, source=False):
         flags = (
             ["copy", "--all", "--preserve-digests"] if copy else ["inspect", "--raw"]
         )
+        if build:
+            flags.append("--config")
         if auth:
             flags.extend(
                 [
@@ -130,6 +143,12 @@ def skopeo(*args, auth=None, copy=False, source=False):
         )
     if proc.returncode:
         raise SetupError("skopeo 操作失败，请检查版本、网络和仓库权限")
+    if build:
+        from .registry_worker import matches
+
+        if not matches(proc.stdout, build):
+            raise SetupError("Harness 镜像的源码版本或平台不符")
+        return
     if source:
         variants = json.loads(proc.stdout).get("manifests")
         if variants is not None:
@@ -159,13 +178,16 @@ def token(api):
     return result.temp_username, result.authorization_token
 
 
-def inspect(refs):
+def inspect(refs, build):
     for ref in refs:
         split(ref)
+    if build["image"] not in refs:
+        raise SetupError("缺少 Harness 镜像")
     auth = token(connect())
     for ref in refs:
         if skopeo(ref, auth=auth) != split(ref)[1]:
             raise SetupError("原始镜像清单摘要不符")
+    skopeo(build["image"], auth=auth, build=build)
 
 
 def sync(source, target):

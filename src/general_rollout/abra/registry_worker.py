@@ -12,7 +12,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
-def inspect(ref, binary, env):
+def matches(raw, build):
+    image = json.loads(raw)
+    labels = image["config"].get("Labels") or {}
+    return (
+        labels.get("org.opencontainers.image.revision") == build["commit"]
+        and image["os"] + "/" + image["architecture"] == build["platform"]
+    )
+
+
+def inspect(ref, binary, env, build=None):
     try:
         result = subprocess.run(
             [binary, "manifest", ref], env=env, capture_output=True, timeout=60
@@ -24,8 +33,22 @@ def inspect(ref, binary, env):
     # Some crane versions add a trailing newline.
     for raw in (result.stdout, result.stdout.removesuffix(b"\n")):
         if ref.endswith("@sha256:" + hashlib.sha256(raw).hexdigest()):
-            return "ok"
-    return "digest"
+            break
+    else:
+        return "digest"
+    if build and ref == build["image"]:
+        try:
+            config = subprocess.run(
+                [binary, "config", "--platform", build["platform"], ref],
+                env=env,
+                capture_output=True,
+                timeout=60,
+            )
+            if config.returncode or not matches(config.stdout, build):
+                return "revision"
+        except (subprocess.TimeoutExpired, KeyError, ValueError, TypeError):
+            return "revision"
+    return "ok"
 
 
 def main():
@@ -45,7 +68,10 @@ def main():
             print(
                 json.dumps(
                     list(
-                        pool.map(lambda ref: inspect(ref, binary, env), request["refs"])
+                        pool.map(
+                            lambda ref: inspect(ref, binary, env, request["build"]),
+                            request["refs"],
+                        )
                     )
                 )
             )

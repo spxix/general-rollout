@@ -48,22 +48,40 @@ class Analysis(unittest.TestCase):
 
     def test_check_uses_original_manifest_and_fails_closed(self):
         ref = registry.REGISTRY + "/test/target@sha256:" + sha(b"{}")
+        build = dict(image=ref, commit="c" * 40, platform="linux/amd64")
         with (
             patch.object(registry, "connect"),
             patch.object(registry, "token", return_value=("user", "temporary")),
             patch.object(host, "python") as remote,
         ):
             remote.return_value = b'["ok"]'
-            registry.verify([ref])
+            registry.verify([ref], build)
             code, payload = remote.call_args.args
             self.assertNotIn("temporary", code)
             self.assertEqual(json.loads(payload)["auth"], ["user", "temporary"])
-            for status in ([], ["digest"], ["read"], ["missing"]):
+            for status in ([], ["digest"], ["revision"], ["read"], ["missing"]):
                 remote.return_value = json.dumps(status)
                 with self.assertRaises(SetupError):
-                    registry.verify([ref])
+                    registry.verify([ref], build)
         with patch.object(subprocess, "run") as proc:
             proc.return_value.returncode = 0
             for output, status in [(b"{}", "ok"), (b"{}\n", "ok"), (b"bad", "digest")]:
                 proc.return_value.stdout = output
                 self.assertEqual(registry_worker.inspect(ref, "crane", {}), status)
+
+    def test_harness_image_label_and_architecture(self):
+        build = dict(commit="c" * 40, platform="linux/amd64")
+        image = dict(
+            os="linux",
+            architecture="amd64",
+            config={"Labels": {"org.opencontainers.image.revision": build["commit"]}},
+        )
+        self.assertTrue(registry_worker.matches(json.dumps(image), build))
+        self.assertFalse(
+            registry_worker.matches(json.dumps(image), dict(build, commit="d" * 40))
+        )
+        self.assertFalse(
+            registry_worker.matches(
+                json.dumps(image), dict(build, platform="linux/arm64")
+            )
+        )

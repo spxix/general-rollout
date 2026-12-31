@@ -146,9 +146,9 @@ def perform(args):
                     raise SetupError("目标必须是当前配方中锁定的完整镜像地址")
                 return dict(copied=registry.sync(source, target), verified=target)
             if args.check:
-                registry.verify(refs)
+                registry.verify(refs, checks.build(recipe))
             if args.inspect:
-                registry.inspect(refs)
+                registry.inspect(refs, checks.build(recipe))
             path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
             freeze(path, refs)
             return dict(

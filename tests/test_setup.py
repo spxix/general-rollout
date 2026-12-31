@@ -113,7 +113,7 @@ class Setup(unittest.TestCase):
             patch.object(registry, "tags", return_value={}) as tags,
         ):
             with self.assertRaises(SetupError):
-                registry.verify(["example.invalid/repo@sha256:" + "a" * 64])
+                registry.verify(["example.invalid/repo@sha256:" + "a" * 64], {})
             connect.assert_not_called()
             (target,) = checks.images(Recipe(selected=["apex"]))
             _, digest = registry.split(target)
@@ -144,12 +144,26 @@ class Setup(unittest.TestCase):
             patch.object(registry, "token", return_value=("me", "secret")),
         ):
             proc.return_value.returncode = 0
+            build = dict(image=ref, commit="a" * 40, platform="linux/amd64")
+            config = dict(
+                os="linux",
+                architecture="amd64",
+                config={
+                    "Labels": {"org.opencontainers.image.revision": build["commit"]}
+                },
+            )
             proc.return_value.stdout = b"{}"
-            registry.inspect([ref])
+            proc.side_effect = [
+                subprocess.CompletedProcess([], 0, stdout=raw)
+                for raw in (b"{}", json.dumps(config).encode())
+            ]
+            registry.inspect([ref], build)
+            self.assertIn("--config", proc.call_args.args[0])
+            proc.side_effect = None
             self.assertNotIn("secret", str(proc.call_args))
             proc.return_value.stdout = b"{}\n"
             with self.assertRaises(SetupError):
-                registry.inspect([ref])
+                registry.inspect([ref], build)
 
     def test_public_source_selects_only_locked_linux_amd64(self):
         with (

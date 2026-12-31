@@ -47,7 +47,7 @@ uv run rollout images --repo abralite --check
 uv run rollout images --inspect
 ```
 
-`--check` 通过 SSH 使用分析机已有的 crane 读取原始清单，逐项计算 SHA-256。分析机只接收短期仓库授权，凭据文件放在内存目录并随进程清理。也可以在具备仓库访问权限的本机使用 `--inspect`。本机核验与同步需要 skopeo，同步还需支持 `copy --preserve-digests`。仓库临时授权只供目标端使用。来源私有时先为 skopeo 配置来源读取权限。
+`--check` 通过 SSH 使用分析机已有的 crane 读取原始清单，逐项计算 SHA-256。分析机只接收短期仓库授权，凭据文件放在内存目录并随进程清理。也可以在具备仓库访问权限的本机使用 `--inspect`。两种核验都比对外层镜像的源码提交标签和 Linux amd64 架构。本机核验与同步需要 skopeo，同步还需支持 `copy --preserve-digests`。仓库临时授权只供目标端使用。来源私有时先为 skopeo 配置来源读取权限。
 
 ### 同步一个镜像
 
