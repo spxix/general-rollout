@@ -59,10 +59,10 @@ def load():
     except (ValueError, yaml.YAMLError, RecursionError):
         # YAML parser errors include source lines, which may contain credentials.
         raise SetupError(".private/config.yaml 格式错误，请检查缩进和引号") from None
-    sections = {"abra", "analysis", "registry", "data", "providers"}
+    sections = {"data", "providers"}
     if (
         not isinstance(cfg, dict)
-        or set(cfg) != sections
+        or not sections <= cfg.keys() <= sections | {"registry"}
         or not all(isinstance(v, dict) for v in cfg.values())
     ):
         raise SetupError(
@@ -82,16 +82,6 @@ def create():
     return True
 
 
-def check_identity(account):
-    cfg = load()["abra"]
-    fields = {"owner": account["id"], "email": account["email"]}
-    if any(not v or cfg.get(k, "") not in ("", v) for k, v in fields.items()):
-        raise SetupError(
-            "登录账号与 .private/config.yaml 的 owner 或 email 不符，请核对工作目录"
-        )
-    return fields
-
-
 def required(section, key):
     value = section.get(key)
     if (
@@ -101,14 +91,6 @@ def required(section, key):
     ):
         raise SetupError("请在 .private/config.yaml 中填写 " + key + " 字符串")
     return value
-
-
-def analysis():
-    src = load()["analysis"]
-    fields = {"host", "user", "host_key", "mount"}
-    if not fields <= src.keys():
-        raise SetupError("请补全 .private/config.yaml 的 analysis 配置")
-    return {key: required(src, key) for key in src if key in fields}
 
 
 def registered(cfg):

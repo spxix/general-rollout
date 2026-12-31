@@ -38,10 +38,8 @@ def external_runs(out, config, own, runs):
                 and path.resolve() == path
                 and receipt["run_id"] == rid
                 and receipt["experiment"] == sibling.name
-                and all(
-                    config[k] and other[k] == config[k] == receipt[k]
-                    for k in ("owner", "tenant")
-                )
+                and config["owner"]
+                and other["owner"] == config["owner"] == receipt["owner"]
                 and all(other[k] == receipt[k] for k in ("commit", "image"))
                 and len(receipt["ids"]) == len(receipt["inputs"])
                 and set(receipt["ids"]) == receipt["inputs"].keys()

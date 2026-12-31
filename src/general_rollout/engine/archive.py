@@ -1,18 +1,14 @@
 """Preserve the stationary original before any protocol or grading decision."""
 
 import base64
-import gzip
 import json
-import shlex
 import threading
 from functools import lru_cache
 
-from general_rollout.abra import abra, analysis_host
-from general_rollout.abra.analysis_host import ssh
+from general_rollout.abra import abra, collect, workspace
 from general_rollout.abra.audit import audit
-from general_rollout.abra.batch import Batch
 from general_rollout.benchmarks import adapter
-from general_rollout.paths import BASE, artifacts
+from general_rollout.paths import artifacts
 
 from .files import encoded, freeze, read, sha, write
 from .ledger import Sample, record_answer
@@ -33,17 +29,9 @@ def inputs(root, s, kind):
     return material(root, s) / "inputs"
 
 
-_archives = Batch(6)
-
-
-def fetch(requests):
-    raw = ssh(
-        "python3 -c " + shlex.quote((BASE / "abra/collect.py").read_text()),
-        encoded(requests),
-        timeout=240,
-    )
-    rows = gzip.decompress(raw).splitlines() if raw.startswith(b"\x1f\x8b") else [raw]
-    return [json.loads(raw) for raw in rows]
+def fetch(request):
+    owners = workspace.snapshot(request)
+    return collect.collect(dict(request, owners=owners))
 
 
 def stop_session(root, rid, sid, q, *, payment=False):
@@ -65,20 +53,10 @@ def capture(root, rec, item, q=None):
     dest = src / rid
     path = dest / "archive.json"
     config = read(root / "config.json")
-    indexed = config.get("trajectory_storage") == "agenticfs" and kind == "answer"
-    if indexed:
-        freeze(
-            root / "runs" / rid / (item["id"] + ".origin.json"),
-            dict(
-                **identity,
-                execution=item.get("executionId"),
-                root=analysis_host.sessions(config),
-            ),
-        )
     if not path.exists():
         request = dict(
-            root=analysis_host.sessions(config),
-            index_only=indexed,
+            root=str(root / "sessions"),
+            runId=rid,
             audit_tools=kind == "answer"
             and hasattr(adapter(s.dataset)[0], "observations"),
             quota_pattern=EXHAUSTED if kind == "answer" else None,
@@ -86,8 +64,13 @@ def capture(root, rec, item, q=None):
             files=meta["files"],
             **{k: item.get(k) for k in ("sessionId", "taskId", "executionId")},
         )
-        a = _archives.call(request, fetch)
-        if kind == "answer" and (a.get("quota_exhausted") or a.get("payment_required")):
+
+        def check_quota(a):
+            nonlocal q
+            if kind != "answer" or not (
+                a.get("quota_exhausted") or a.get("payment_required")
+            ):
+                return
             if q is None:
                 from .grade import quota
 
@@ -95,11 +78,18 @@ def capture(root, rec, item, q=None):
             stop_session(
                 root, rid, identity["session"], q, payment=not a.get("quota_exhausted")
             )
+
+        try:
+            a = fetch(request)
+        except Exception:
+            # A transfer can fail after state logs reveal quota exhaustion.
+            check_quota(collect.collect(dict(request, owners={})))
+            raise
+        check_quota(a)
         if "collection_error" in a:
-            raise RuntimeError("remote collection failed")
-        if indexed:
-            abra.require("trajectory" not in a and "answer" not in a)
-        abra.require("trajectory" not in a)
+            raise RuntimeError("session collection failed")
+        if kind == "answer":
+            abra.require(a.get("source") and "answer" not in a)
         for name, data in a.pop("files").items():
             if "/" in name or name in (".", ".."):
                 raise ValueError("artifact path")
@@ -193,7 +183,7 @@ def capture(root, rec, item, q=None):
         evidence["observation"]["initialization_finished_ms"] = (
             r.get("initialization") or {}
         ).get("finished_ms")
-    if indexed:
+    if kind == "answer":
         evidence["source"] = a.get("source")
     freeze(root / "runs" / rid / (item["id"] + ".archive.json"), evidence)
     return evidence
@@ -414,7 +404,7 @@ def validate(root, rec, item, proof):
 def _read_current(root, s, proof, archived):
     identity = proof["identity"]
     ref = proof["source"]
-    base = analysis_host.sessions(read(root / "config.json"))
+    base = str(root / "sessions")
     expected = base + "/" + identity["session"]
     if identity["layout"] == "attempt":
         expected += "/.attempts/" + identity["execution"]
@@ -432,15 +422,17 @@ def _read_current(root, s, proof, archived):
         root=base,
         sessionId=identity["session"],
         taskId=identity["task"],
-        executionId=identity["execution"],
+        executionId=read(root / "sessions" / identity["session"] / "identity.json")[
+            "executionId"
+        ],
         spec=spec,
         files=meta["files"],
-        index_only=True,
+        runId=identity["run"],
         read_answer=True,
         audit_tools=hasattr(adapter(s.dataset)[0], "observations"),
         skip_files=True,
     )
-    current = _archives.call(request, fetch)
+    current = fetch(request)
     abra.require(
         not current.get("trace_error")
         and same_source(ref, current.get("source"))

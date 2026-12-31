@@ -1,21 +1,3 @@
-abra:
-  owner: ""
-  email: ""
-  tenant: ""
-
-analysis:
-  host: ""
-  user: ""
-  host_key: ""
-  mount: /mnt/agenticfs/eval-pre
-  password: ""
-
-registry:
-  mode: analysis
-  instance: cri-mpl1ccvmfkrbw3wp
-  access_key_id: ""
-  access_key_secret: ""
-
 data:
   hf_token: ""
 
@@ -41,3 +23,9 @@ providers:
           top_p: 1.0
         maxTokens: 262144
         contextWindow: 400000
+
+# 仅维护镜像时使用，普通评测可删除此段。
+registry:
+  instance: cri-mpl1ccvmfkrbw3wp
+  access_key_id: ""
+  access_key_secret: ""

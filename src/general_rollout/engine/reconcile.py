@@ -1,6 +1,6 @@
 """Explicit recovery keeps the original receipt and binds each exception to evidence."""
 
-from general_rollout.abra import abra, analysis_host
+from general_rollout.abra import abra
 from general_rollout.paths import BASE
 
 from . import ledger
@@ -161,7 +161,6 @@ def retire(root, metrics):
     from .grade import original
 
     c = read(root / "config.json")
-    analysis_host.configure(c)
     activate_mode(root, c)
     from .decisions import effective
 

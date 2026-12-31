@@ -1,10 +1,9 @@
-"""Read one stationary attempt on AgenticFS. Return compact evidence over SSH."""
+"""Parse a complete session from the private batch directory."""
 
 import base64
 import hashlib
 import json
 import re
-import sys
 from pathlib import Path
 
 
@@ -99,8 +98,12 @@ def context_estimates(rows):
             content = msg.get("content", [])
             if isinstance(content, str):
                 content = [dict(type="text", text=content)]
-            chars = sum(len(b["text"].encode("utf-16-le", "surrogatepass")) // 2
-                        if b["type"] == "text" else 4800 for b in content)
+            chars = sum(
+                len(b["text"].encode("utf-16-le", "surrogatepass")) // 2
+                if b["type"] == "text"
+                else 4800
+                for b in content
+            )
             tokens += (chars + 3) // 4
     return estimates
 
@@ -433,8 +436,7 @@ def collect_attempt(c, signals):
             re.fullmatch("[A-Za-z0-9_][-A-Za-z0-9_.]*", name)
             and (output / name).resolve().parent == output
         )
-        st = (output / name).stat()
-        owners[name] = [st.st_uid, st.st_gid]
+        owners[name] = c["owners"][name]
         if name != rp.name and not c.get("skip_files"):
             files[name] = base64.b64encode(read(output / name)).decode()
     result = dict(execution=eid, layout=layout, receipt=r, files=files, owners=owners)
@@ -483,7 +485,11 @@ def collect_attempt(c, signals):
                             response is not None
                             and not response.get("finish_reason")
                             and (m.get("errorMessage") or "").strip().lower()
-                            in {"terminated", "typeerror: terminated", "error: terminated"}
+                            in {
+                                "terminated",
+                                "typeerror: terminated",
+                                "error: terminated",
+                            }
                         ):
                             keep["interrupted_stream"] = True
                         response = None
@@ -625,11 +631,15 @@ def collect_attempt(c, signals):
                     if reply is None:
                         continue
                     require(reply["toolName"] == part["name"])
-                    audit.append(dict(
-                        turn=turn, name=part["name"], args=part["arguments"],
-                        error=bool(reply.get("isError")),
-                        result=sha(visible(reply).strip().encode()),
-                    ))
+                    audit.append(
+                        dict(
+                            turn=turn,
+                            name=part["name"],
+                            args=part["arguments"],
+                            error=bool(reply.get("isError")),
+                            result=sha(visible(reply).strip().encode()),
+                        )
+                    )
             result["tool_audit"] = audit
         last_answer = result["answer"]
         if c["spec"].get("followups"):
@@ -664,12 +674,9 @@ def collect_attempt(c, signals):
                 },
                 waits_ms=result["waits_ms"],
             )
-            if c.get("index_only"):
-                require(events)
-                result["source"] = summarize(trace, attempt, r)
-                result["answer_sha256"] = sha(result["answer"].encode())
-            else:
-                result["trajectory"] = trace
+            require(events)
+            result["source"] = summarize(trace, attempt, r)
+            result["answer_sha256"] = sha(result["answer"].encode())
         answers = [e["data"] for e in events if e["type"] == "answer"]
         result["ready_conflict"] = bool(
             answers
@@ -687,16 +694,6 @@ def collect_attempt(c, signals):
         result["tool_events"] = sum(e["type"].startswith("tool.") for e in events)
     except Exception as exc:
         result["trace_error"] = type(exc).__name__
-    if c.get("index_only") and not c.get("read_answer"):
+    if not c.get("read_answer"):
         result.pop("answer", None)
     return result
-
-
-if __name__ == "__main__":
-    import gzip
-
-    batch = json.load(sys.stdin)
-    with gzip.GzipFile(fileobj=sys.stdout.buffer, mode="wb", compresslevel=3) as stream:
-        for c in batch:
-            result = collect(c)
-            stream.write(json.dumps(result).encode() + b"\n")

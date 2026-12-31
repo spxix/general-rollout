@@ -7,7 +7,6 @@ from pathlib import Path
 
 from . import config
 from .abra import abra, checks, platform
-from .data import environments
 from .data.fetch import Fetch
 from .data.recipe import DEFAULT, Recipe
 from .engine import ledger, prepare, reconcile, run
@@ -30,16 +29,22 @@ def parser():
         p.add_argument("--recipe", default=DEFAULT)
         p.add_argument("--dataset", action="append", help="仅选此项，可重复")
 
-    p = cmds.add_parser("login", help="在工作目录登录 eval-pre")
-    p.add_argument("--email", help="使用邮箱与密码登录，留空使用设备登录")
     cmds.add_parser("models", help="列出已登记的原始模型 ID 和 provider")
     p = cmds.add_parser("doctor", help="检查安装和运行条件")
     selection(p)
     p.add_argument("--model")
-    p.add_argument("--online", action="store_true", help="只读检查平台、分析机和镜像")
-    p = cmds.add_parser("images", help="导出配方镜像清单，可只读核验仓库")
+    p.add_argument("--online", action="store_true", help="只读检查平台和判分环境")
+    p = cmds.add_parser("images", help="导出、核验或同步锁定镜像")
     selection(p)
-    p.add_argument("--check", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="核对 ACR 可用标签摘要")
+    mode.add_argument("--inspect", action="store_true", help="读取原始清单并计算摘要")
+    mode.add_argument(
+        "--sync",
+        nargs=2,
+        metavar=("SOURCE", "TARGET"),
+        help="将来源镜像同步至锁定的目标地址",
+    )
     p = cmds.add_parser("data", help="准备与核对评测数据")
     p.add_argument("operation", choices=["prepare", "verify"])
     p.add_argument("recipe", nargs="?", default=DEFAULT)
@@ -49,7 +54,7 @@ def parser():
     p.add_argument(
         "--runtime", action="store_true", help="同时准备工具镜像所需的完整语料和索引"
     )
-    p = cmds.add_parser("setup", help="登录、准备数据及判分环境并预检，全程不发题")
+    p = cmds.add_parser("setup", help="准备数据及判分环境并预检，全程不发题")
     selection(p)
     p.add_argument("--source", type=Path, help="导入已授权的原始快照")
     p.add_argument("--offline-data", action="store_true", help="禁用数据和判分依赖下载")
@@ -101,8 +106,6 @@ def prepare_data(recipe, fetch, verify, runtime=False):
 def perform(args):
     initialize()
     action = args.action
-    if action == "login":
-        return platform.login(args.email)
     if action == "models":
         models = config.registered(config.load())
         return dict(
@@ -116,13 +119,25 @@ def perform(args):
     if action in ("doctor", "data", "run", "images", "setup"):
         recipe = Recipe(args.recipe, args.dataset)
         if action == "images":
+            from .abra import registry
             from .engine.files import freeze
             from .paths import LOCAL, secure
 
-            refs = checks.image_inventory(recipe, verify=args.check, standalone=True)
+            refs = checks.images(recipe)
+            if args.sync:
+                source, target = args.sync
+                if target not in refs:
+                    raise SetupError("目标必须是当前配方中锁定的完整镜像地址")
+                return dict(copied=registry.sync(source, target), verified=target)
+            if args.check:
+                registry.verify(refs)
+            if args.inspect:
+                registry.inspect(refs)
             path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
             freeze(path, refs)
-            return dict(count=len(refs), checked=args.check, manifest=str(path))
+            return dict(
+                count=len(refs), checked=args.check or args.inspect, manifest=str(path)
+            )
         if action == "data":
             return prepare_data(
                 recipe,
@@ -148,6 +163,10 @@ def perform(args):
         else:
             selected = [config.select(models, mid) for mid in models]
         if action == "run":
+            platform.identity()
+        elif action == "setup" or args.online:
+            platform.session()
+        if action == "run":
             missing = [k for k, v in checks.local(recipe, selected).items() if not v]
             if missing:
                 raise SetupError(
@@ -169,25 +188,13 @@ def perform(args):
             count=recipe.count,
             models=[m["model"] for m in selected],
         )
-        if action == "setup":
-            initial = checks.local(recipe, selected)
-            missing = [
-                k
-                for k, ok in initial.items()
-                if not ok and k not in {"abra", "eval_pre_session"}
-            ]
-            if missing:
-                raise SetupError(
-                    "请检查 .private/config.yaml 和本机环境，缺少或无效的项目有 "
-                    + ", ".join(missing)
-                )
-            result["abra"] = environments.abra_cli()
-            print(
-                "检查 eval-pre 登录，首次使用请按提示授权", file=sys.stderr, flush=True
-            )
-            result["login"] = platform.ensure_login()
         result["checks"] = checks.local(recipe, selected)
         result["ready"] = all(result["checks"].values())
+        if not result["ready"] and action == "setup":
+            missing = [k for k, ok in result["checks"].items() if not ok]
+            raise SetupError(
+                "请检查配置和本机环境，缺少或无效的项目有 " + ", ".join(missing)
+            )
         if result["ready"] and (action == "setup" or args.online):
             c = dict(
                 **checks.identity(), revision=abra.cli("profile", "--json")["revision"]
@@ -196,10 +203,8 @@ def perform(args):
                 result["data"] = prepare_data(
                     recipe, Fetch(args.source, args.offline_data), True
                 )
-            print("检查账号、分析机、镜像和在途量", file=sys.stderr, flush=True)
-            result["online"] = checks.environment(
-                recipe, c, set(), provision=action == "setup"
-            )
+            print("检查账号、本地判分、镜像版本锁和在途量", file=sys.stderr, flush=True)
+            result["online"] = checks.environment(recipe, c, set())
         return result
     root = run.directory(args.name)
     if not (root / "request.json").is_file():
@@ -213,11 +218,9 @@ def perform(args):
             from .reporting.report import generate
 
             return generate(root, args.baseline)
-        from .abra import analysis_host
         from .engine.grade import quota
 
         c = read(root / "config.json")
-        analysis_host.configure(c)
         if (root / "decisions.json").exists():
             raise SetupError("已封存的评测不可修改")
         ledger.manifest(root, BASE)

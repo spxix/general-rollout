@@ -1,6 +1,5 @@
 """Verified answer outages. Keep every Run and retry only its original frozen sample."""
 
-import inspect
 from collections import Counter
 
 from general_rollout.abra import abra
@@ -86,15 +85,7 @@ def delivery_error(rows, events):
 def verified_interruption(source):
     if not source or not source.get("verified"):
         return False
-    code = (
-        inspect.getsource(delivery_error)
-        + """
-print(int(delivery_error(*source_rows(json.load(sys.stdin), join_sessions))))
-"""
-    )
-    raw = journal.execute(code, source, timeout=90).strip()
-    require(raw in (b"0", b"1"))
-    return raw == b"1"
+    return delivery_error(*journal.rows(source))
 
 
 def cause(a, files, item):

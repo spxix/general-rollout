@@ -28,7 +28,34 @@
 | `inventory.json` | 发布版本、抽样规则、样本数、来源锁及题单、顺序、材料摘要 |
 | `build.json` | 经过验证的 Harness 提交、运行镜像摘要和构建凭证 |
 
-从独立核对过的来源建立对照。变更镜像后重新核对工具行为和材料摘要。`images --check` 只读核验镜像清单，`data prepare --runtime` 可额外获取工具语料和索引。
+从独立核对过的来源建立对照。变更镜像后重新核对工具行为和材料摘要。`data prepare --runtime` 可额外获取工具语料和索引。
+
+## 镜像维护
+
+`uv run rollout images` 从配方和各项来源锁生成去重的 `仓库/路径@sha256:摘要` 清单，保存在 `.local/images/`。生成清单无需凭据。只有访问仓库的维护命令需要在 `.private/config.yaml` 的 `registry` 中填写 ACR 实例 `instance`、`access_key_id` 和 `access_key_secret`。
+
+```bash
+uv sync --locked --extra registry
+uv run rollout images --check
+uv run rollout images --inspect
+```
+
+`--check` 通过 ACR 管理接口逐页匹配可用标签的摘要。无标签的清单、镜像索引中的子清单可能无法通过此项。用 `--inspect` 直接拉取原始清单并计算 SHA-256。后者及同步需要能访问目标仓库的网络和支持 `copy --preserve-digests` 的 skopeo。仓库临时授权只供目标端使用。来源私有时先为 skopeo 配置来源读取权限。
+
+### 同步一个镜像
+
+1. 确认来源版本、许可证、架构和原始清单摘要。DeepSWE 的来源在各题来源锁的 `source`。自建运行镜像应先构建并验证，再按锁定摘要同步。
+2. 在新配方的来源锁或 `build.json` 写入目标仓库和摘要。同步更新 `inventory.json` 的 `source_lock` 和 `recipe.json` 的 `reuse_build_sha256`，使用相应文件原始字节的 SHA-256。检查 `images --recipe` 输出。
+3. 指定来源完整地址、配方名和清单中的一条目标地址。下列命令会写入仓库。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
+
+```bash
+uv run rollout images --recipe "$RECIPE" --sync "$SOURCE" "$TARGET"
+uv run rollout images --recipe "$RECIPE" --inspect
+```
+
+## 会话归档
+
+平台需支持对批量 Run 的已完成会话读取 `abra fs ls` 和 `abra fs get`，根目录选 `session`。按 Run、Session、Task 和执行 ID 定位 `state/*.jsonl`、`.puck/journal/*.jsonl`、`work/outputs/` 与独立验证文件。工具产物须提供原始 UID 和 GID。复核使用下载的字节和回执摘要，文件缺失或归属不可证时停止归档。判分重放只读原有裁判记录及独立测试输出。
 
 ## 检查
 
@@ -40,7 +67,7 @@ uv run python -B -m unittest discover -s tests
 uv run rollout data verify general_eval_v2 --dataset aa
 uv run rollout data verify general_eval_v2
 uv run rollout data verify general_eval_v2 --offline
-uv run rollout images --recipe general_eval_v2 --check
+uv run rollout images --recipe general_eval_v2
 ```
 
 更新[基准目录](../README.md#基准目录)和对应配方说明。提交前确认 Git 中没有题库、运行结果或凭据。

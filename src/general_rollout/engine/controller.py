@@ -2,23 +2,23 @@
 
 import collections
 import json
-import shlex
 import time
 import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from general_rollout.abra import abra, analysis_host
-from general_rollout.abra.analysis_host import ssh
+from general_rollout.abra import abra
+from general_rollout.abra import activity as live
+from general_rollout.abra.workspace import MissingMetadata
 from general_rollout.benchmarks import adapter
-from general_rollout.paths import BASE
+from general_rollout.paths import BASE, SetupError
 
 from . import ledger
 from .archive import capture, stop_session, validate
 from .archive import inputs as input_folder
 from .dispatch import TERMINAL, capacities, dispatch
-from .errors import InconclusiveVerifier
+from .errors import InconclusiveVerifier, RolloutError
 from .files import encoded, freeze, read, sha, write
 from .grade import grade, quota
 from .inventory import Inventory, isolation_mode, strict
@@ -200,22 +200,20 @@ def activity(root, c, sessions, q, unidentified=0):
     path = root / "activity.json"
     prior = read(path) if path.exists() else {}
     previous = prior.get("sessions", {})
-    payload = dict(
-        root=analysis_host.sessions(c),
-        pattern=EXHAUSTED,
-        sessions={sid: previous.get(sid, {}) for sid in sessions},
-    )
-    rows = (
-        json.loads(
-            ssh(
-                "python3 -c " + shlex.quote((BASE / "abra/activity.py").read_text()),
-                encoded(payload),
-                timeout=45,
-            )
-        )
-        if sessions
-        else {}
-    )
+
+    def probe(sid):
+        from copy import deepcopy
+
+        last = previous.get(sid, {})
+        try:
+            current = live.scan(sid, deepcopy(last), EXHAUSTED)
+            current.pop("unavailable", None)
+            return current
+        except Exception as error:
+            return dict(last, unavailable=type(error).__name__)
+
+    with ThreadPoolExecutor(6) as readers:
+        rows = dict(zip(sessions, readers.map(probe, sessions), strict=True))
     for sid, r in rows.items():
         for i in range(
             previous.get(sid, {}).get("auth_failures", 0), r.get("auth_failures", 0)
@@ -275,7 +273,6 @@ def run(root, limit=None):
     order = schedule["order"]
     tools = {s.dataset for s, m in rows.items() if m["backend"] != "local"}
     abra.require(not (root / "retirement.json").exists())
-    analysis_host.configure(c)
     activate_mode(root, c)
     clear = abra.preflight(c)
     q = quota(c)
@@ -289,10 +286,7 @@ def run(root, limit=None):
     recs = receipts(root)
     for r in recs.values():
         abra.require(
-            all(
-                r.get(k) == c.get(k)
-                for k in ("owner", "tenant", "commit", "image", "revision")
-            )
+            all(r.get(k) == c.get(k) for k in ("owner", "commit", "image", "revision"))
         )
     from . import recovery
 
@@ -325,6 +319,7 @@ def run(root, limit=None):
                 del queue[s]
                 backlog[s.dataset] -= 1
 
+    inaccessible = set()
     previous_snapshot = None
     heartbeat = 0
     finished = collections.deque()
@@ -368,6 +363,7 @@ def run(root, limit=None):
                     dirty[ledger.Sample(**recs[rid]["inputs"][cid]["sample"])] = None
                 try:
                     outcome = jobs.pop(key).result()
+                    inaccessible.discard(key)
                     failures.pop(key, None)
                     if key[0] == "submit":
                         rid = key[1]
@@ -422,12 +418,23 @@ def run(root, limit=None):
                         problem["retry_after"] = time.time() + min(
                             120, 10 * 2 ** min(4, failures[key])
                         )
+                    if isinstance(exc, RolloutError):
+                        problem["http_status"] = exc.http_status
                     freeze(root / "incidents" / (uuid.uuid4().hex + ".json"), problem)
                     if isinstance(exc, QuotaPaused):
                         continue
                     retry[key] = time.monotonic() + min(
                         120, 10 * 2 ** min(4, failures[key])
                     )
+                    if key[0] == "archive" and isinstance(
+                        exc, (RolloutError, MissingMetadata, SetupError)
+                    ):
+                        inaccessible.add(key)
+                        if failures[key] >= 3 or isinstance(
+                            exc, (SetupError, MissingMetadata)
+                        ):
+                            retry[key] = float("inf")
+                        continue
                     if failures[key] >= 3 and key[0] != "activity":
                         retry[key] = float("inf")
                     if key[0] in ("grade", "audit", "archive"):
@@ -808,7 +815,7 @@ def run(root, limit=None):
                     )
                 )
             paused = (root / "pause-controller").exists()
-            if not unknown and not paused:
+            if not unknown and not paused and not inaccessible:
                 for kind, group in batches:
                     if group[0].dataset in held or (kind == "answer" and q.paused()):
                         continue
@@ -868,13 +875,15 @@ def run(root, limit=None):
                 ),
             )
             dispatchable = 0
-            if not (unknown or paused or q.paused()):
+            if not (unknown or paused or q.paused() or inaccessible):
                 more, _ = dispatch(
                     groups, [], effective, retained["answer"], retained["verify"]
                 )
                 dispatchable = sum(s in waiting[b] for b, group in more for s in group)
             idle_reason = (
-                "inventory"
+                "archive_unavailable"
+                if inaccessible
+                else "inventory"
                 if unknown
                 else "paused"
                 if paused
@@ -948,6 +957,15 @@ def run(root, limit=None):
             if paused:
                 if not any(k[0] in ("submit", "submit_verify") for k in jobs):
                     return
+            if (
+                inaccessible
+                and not sum(retained.values())
+                and not jobs
+                and all(retry[k] == float("inf") for k in inaccessible)
+            ):
+                raise SetupError(
+                    "Abra 会话原件或文件归属不可读，已停止派发。核对访问权限和 incidents/ 后用 resume 继续原批次"
+                )
             complete = len(scored) + len(progress.quarantine) == len(rows)
             if (
                 complete

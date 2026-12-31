@@ -22,7 +22,13 @@ def read(path):
 
 
 def write(path, data, *, replace=False):
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    missing = []
+    for folder in path.parents:
+        if folder.exists():
+            break
+        missing.append(folder)
+    for folder in reversed(missing):
+        folder.mkdir(mode=0o700, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
         tmp = Path(f.name)
         try:

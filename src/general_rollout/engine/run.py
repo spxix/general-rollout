@@ -70,7 +70,6 @@ def config(recipe, model_id, slots):
         scoring=dict(require_complete=True),
         isolation_mode="sample",
         require_trajectory=True,
-        trajectory_storage="agenticfs",
         direct_dispatch=True,
         independent_tool_runs=True,
     )
@@ -149,7 +148,9 @@ def execute(root, request=None, offline=False):
             # No version change may launch model calls against a frozen batch.
             ledger.manifest(root, BASE)
             preflight = checks.online(
-                recipe, c, controller.receipts(root), provision=True
+                recipe,
+                c,
+                controller.receipts(root),
             )
             write(root / "preflight.json", encoded(preflight), replace=True)
             controller.run(root)

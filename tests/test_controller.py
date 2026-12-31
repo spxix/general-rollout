@@ -21,7 +21,6 @@ class Run(unittest.TestCase):
         self.root = Path(tmp.name) / "experiment"
         self.c = dict(
             owner="owner",
-            tenant="tenant",
             commit="a" * 40,
             image="image",
             revision="revision",
@@ -105,8 +104,8 @@ class Run(unittest.TestCase):
         q = Quota(self.root / "quotas", "shared", self.provider)
         log = self.root / "ses_test/state/pi.jsonl"
 
-        def fetch(requests):
-            return [collect(dict(c, root=str(self.root))) for c in requests]
+        def fetch(request):
+            return collect(dict(request, root=str(self.root)))
 
         with patch("general_rollout.engine.archive.fetch", fetch):
             for message, expected in [
@@ -139,6 +138,7 @@ class Run(unittest.TestCase):
                 root=str(self.root),
                 files={},
                 spec=self.spec,
+                owners={"sandbox_receipt.json": [1001, 1001]},
                 quota_pattern=ctl.EXHAUSTED,
             )
         )
@@ -269,7 +269,7 @@ class Run(unittest.TestCase):
                 ],
             )
 
-        def ssh(*args, **kw):
+        def fetch(request):
             receipt = dict(
                 self.spec,
                 compaction=dict(enabled=True, reserveTokens=16384),
@@ -287,34 +287,26 @@ class Run(unittest.TestCase):
                     reasoning_effort="max",
                 ).items()
             }
-            row = json.dumps(
-                dict(
-                    execution="exe_x",
-                    receipt=receipt,
-                    files={},
-                    owners={},
-                    inputs=None,
-                    journals=1,
-                    users=[sha(b"fixture")],
-                    images=[],
-                    answer="Answer: B",
-                    ready_matches=True,
-                    assistants=[
-                        dict(model="test", thinkingLevel="max", stopReason="stop")
-                    ],
-                    tools=[],
-                    wire=[
-                        ["abra.request", dict(params=params, tools=0)],
-                        ["abra.http", dict(status=200)],
-                    ],
-                    stops=["stop"],
-                    tool_events=0,
-                )
-            ).encode()
-            import gzip
-
-            count = len(json.loads(args[1])) if len(args) > 1 else 1
-            return gzip.compress(b"\n".join([row] * count))
+            return dict(
+                execution="exe_x",
+                receipt=receipt,
+                files={},
+                owners={},
+                inputs=None,
+                journals=1,
+                users=[sha(b"fixture")],
+                images=[],
+                source={"verified": True},
+                ready_matches=True,
+                assistants=[dict(model="test", thinkingLevel="max", stopReason="stop")],
+                tools=[],
+                wire=[
+                    ["abra.request", dict(params=params, tools=0)],
+                    ["abra.http", dict(status=200)],
+                ],
+                stops=["stop"],
+                tool_events=0,
+            )
 
         deadline = time.monotonic() + 30
 
@@ -329,7 +321,8 @@ class Run(unittest.TestCase):
             patch("general_rollout.engine.controller.validate", validate),
             patch("general_rollout.abra.abra.send", send),
             patch("general_rollout.abra.abra.cli", cli),
-            patch("general_rollout.engine.archive.ssh", ssh),
+            patch("general_rollout.engine.archive.fetch", fetch),
+            patch.object(archive, "read_source", return_value="Answer: B"),
             patch(
                 "general_rollout.benchmarks.apex.adapter.score_answer",
                 return_value=dict(score=0, label="incorrect"),
@@ -357,9 +350,7 @@ class Run(unittest.TestCase):
             ctl.run(self.root)
             ctl.run(self.root)
             self.assertEqual(len(submitted), 2)
-            with patch.object(reconcile.analysis_host, "configure") as configure:
-                reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
-                configure.assert_called_once_with(read(self.root / "config.json"))
+            reconcile.retire(self.root, {"apex": {"score": (0, 1)}})
             self.assertEqual(
                 read(self.root / "retirement.json")["cloud_delete_calls"], 0
             )

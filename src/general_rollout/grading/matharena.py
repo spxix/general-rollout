@@ -82,15 +82,18 @@ def score_answer(src, lock, ref, answer):
 def grade_batch(items):
     import inspect
     import json
-    import shlex
+    import subprocess
 
-    from general_rollout.abra.analysis_host import ssh
+    from general_rollout.paths import LOCAL
 
     pins = read(Path(__file__).with_name("matharena.json"))
     code = (
         """import hashlib,json,sys,os
 from pathlib import Path
+import resource
+resource.setrlimit(resource.RLIMIT_AS, (12<<30, 12<<30))
 pins,items=json.load(sys.stdin)
+sys.path.insert(0, str(Path.cwd()))
 for name,meta in pins.items():
     if hashlib.sha256(Path(name).read_bytes()).hexdigest()!=meta['sha256']:raise ValueError('math source drift')
 from sympy.parsing.latex import parse_latex
@@ -116,14 +119,17 @@ for ref,answer in items:
     )
     timeout = 180 * len(items) + 30
     with _math_workers:
-        raw = ssh(
-            "cd ~/.private/general-rollout/math && ulimit -v 12582912 && timeout "
-            + str(timeout)
-            + " bin/python3.12 -B -c "
-            + shlex.quote(code),
-            json.dumps([pins, items]).encode(),
-            timeout=timeout + 15,
-        )
+        folder = LOCAL / "math"
+        raw = subprocess.run(
+            [folder / "bin/python", "-I", "-B", "-c", code],
+            cwd=folder / "sources",
+            input=json.dumps([pins, items]).encode(),
+            capture_output=True,
+            check=True,
+            timeout=timeout,
+        ).stdout
+    if len(raw.splitlines()) != len(items):
+        raise RuntimeError("incomplete math result")
     return [
         json.loads(line) or RuntimeError("math grade unavailable")
         for line in raw.splitlines()

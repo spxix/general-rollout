@@ -362,23 +362,28 @@ name = "general-rollout"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "alibabacloud-cr20181201" },
-    { name = "alibabacloud-tea-openapi" },
     { name = "pillow" },
     { name = "pyarrow" },
     { name = "pyyaml" },
     { name = "requests" },
 ]
 
+[package.optional-dependencies]
+registry = [
+    { name = "alibabacloud-cr20181201" },
+    { name = "alibabacloud-tea-openapi" },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "alibabacloud-cr20181201", specifier = "==2.2.6" },
-    { name = "alibabacloud-tea-openapi", specifier = "==0.4.8" },
+    { name = "alibabacloud-cr20181201", marker = "extra == 'registry'", specifier = "==2.2.6" },
+    { name = "alibabacloud-tea-openapi", marker = "extra == 'registry'", specifier = "==0.4.8" },
     { name = "pillow", specifier = ">=11" },
     { name = "pyarrow", specifier = "==24.0.0" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "requests", specifier = ">=2.32" },
 ]
+provides-extras = ["registry"]
 
 [[package]]
 name = "idna"

@@ -6,7 +6,7 @@
 
 ## 首次使用
 
-使用 Linux x86_64，准备 Git、uv、SSH 客户端和带 npm 的 Node.js 22.9 以上版本。全套评测需要 eval-pre 账号、模型与题库授权、能读取轨迹的分析机和镜像读取权限。
+使用 Linux x86_64，安装 Git、uv 和原生 Abra CLI，先用 `abra login https://eval-pre.simplexfoundry.com` 登录。已有有效登录的用户可直接开始。账号需要有提交任务、读取会话原件和使用配方镜像的权限。本机需要能访问数据源、被测服务和固定裁判。
 
 ```bash
 git clone --single-branch --branch general-eval-v2 https://github.com/spxix/abra-rollout.git general-rollout
@@ -22,7 +22,9 @@ uv run rollout run --name my-eval \
 # 结束后用浏览器打开 runs/my-eval/summary.html
 ```
 
-第一次 `setup` 用[脱敏模板](config.example.yaml)创建唯一需要填写的文件 `.private/config.yaml`。填好后再运行同一命令，按提示完成首次登录。程序会按需安装 Abra CLI、准备数据与判分环境，核对账号、分析机、镜像和在途量。看到 `ready` 为 `true` 后即可运行。失败时按提示修改原文件，重复 `setup` 会复用已有状态，保留文件内容。
+第一次 `setup` 用[脱敏模板](config.example.yaml)创建唯一需要填写的文件 `.private/config.yaml`。填好后再次执行同一命令。它会复用原生登录，准备 11 个基准、隔离判分环境和版本锁，检查账号、平台模板和在途量。重复执行会复用缓存并保留配置文件原文。若 CLI 未安装、账号过期或登录环境不对，按提示在原生 CLI 处理后重试。
+
+正式评测由 Abra 拉取锁定镜像，在平台作答、用工具和执行独立测试。本机下载原件、执行数学和确定性判分、请求固定裁判并生成报告。请先确认平台支持已完成批次的会话文件读取和工具产物归属校验。`setup` 不发题，无法预先证明新会话的原件可读。
 
 ## 填写配置
 
@@ -30,20 +32,15 @@ uv run rollout run --name my-eval \
 
 | 配置项 | 填写内容 |
 |---|---|
-| `abra.tenant` | AgenticFS 的租户 ID。`owner`、`email` 留空时使用当前登录账号，填写后将校验是否一致 |
-| `analysis` | 填分析机的 `host`、`user`、`password`、经管理员确认的 SSH 主机公钥 `host_key`，核对挂载根目录 `mount`。账号要能读取 `<mount>/<tenant>/<owner>/sessions` |
-| `registry` | 默认由分析机读取镜像。填阿里云 `access_key_id` 和 `access_key_secret`，需有获取临时授权和读取镜像的权限 |
 | `data.hf_token` | 具有受限数据集访问权的 Hugging Face 令牌 |
 | `providers.ds_flash_1214_gateway.apiKey` | 网关令牌。四个基准固定用它判分，示例命令也选择该服务作答 |
 | `providers` 下的其他服务 | 直接使用原生 `models.json` 中的 provider 和 `models` 数组，按需[登记更多模型](docs/models.md) |
 
 <details>
-<summary>网络、分析机和其他工作目录</summary>
+<summary>网络和其他工作目录</summary>
 
-- 首次安装需要访问 Python 包源。uv 管理 Python 3.12 及 AutomationBench 专用的 3.13。找不到 `abra` 时，自动从内部 npm 源安装 `@spxix/abra-cli@0.1.21` 到 `.local/abra`。
-- 分析机需要 Linux x86_64、Python 3.11 或更新版本、可执行的 `~/bin/crane` 和 ACR 内网访问权。Apex 和 ArXivMath 会在分析机的 `~/.private/general-rollout/math` 安装数学判分依赖，需有写权限。
-- 开发机可直接访问镜像仓库时，安装 skopeo，将 `registry.mode` 设为 `local`，在同一区域填镜像仓库的 `username` 和 `password`，可省略 AccessKey 和 crane。轨迹复核仍需要分析机。
-- 默认工作目录是当前目录。使用独立数据盘或其他账号时，首次执行前将 `ROLLOUT_HOME` 设为独立目录的绝对路径。配置和登录在 `.private/`，数据在 `.data/`，依赖与缓存在 `.local/`，运行记录与报告在 `runs/`，都相对该工作目录。
+- 首次安装需要访问 Python 包源。uv 管理 Python 3.12 和 AutomationBench 专用的 3.13。普通评测无需填写 `registry`，也无需安装镜像管理工具。
+- 默认工作目录为当前目录。使用独立数据盘时，将 `ROLLOUT_HOME` 设为其绝对路径。配置在 `.private/`，数据在 `.data/`，依赖与缓存在 `.local/`，运行记录与报告在 `runs/`。切换工作目录不会切换 Abra 账号。
 
 </details>
 
@@ -100,7 +97,9 @@ uv run rollout status my-eval
 uv run rollout resume my-eval
 ```
 
-`status` 读取本地快照。`scored` 是已判题数，`certified` 表示裁决已封存，`retired` 表示资源已核销。已核销的批次可以直接查看或重建报告。
+`status` 读取本地快照。`scored` 是已判题数，`certified` 表示裁决已封存，`retired` 表示资源已核销。已核销的批次可以离线查看或重建报告。
+
+若会话原件读取失败，在 `incidents/` 核对状态码。由平台恢复原批次的会话文件读取权限后，使用 `resume` 按原账本续读。缺少原件或归属证明时保留未决状态，不为补文件重发题。
 
 <details>
 <summary>暂停、额度耗尽与提交异常</summary>
@@ -119,9 +118,10 @@ uv run rollout resume my-eval
 |---|---|
 | `analysis.md`、`feishu.md` | 结果分析与简报 |
 | `report.json`、`report-samples.json` | 机器可读汇总和按样本摘要关联的明细 |
-| `artifacts/` | 受限原始输入、作答和判分证据，保留用于复核 |
+| `sessions/` | 从 Abra 下载的原始会话、事件、工具输出及文件摘要 |
+| `artifacts/` | 受限输入、作答索引、独立测试与判分证据 |
 
-保留整个批次目录即可离线重建报告。对照批次须使用相同配方、协议、题序和材料。以下命令只更新派生报告，不调用模型。
+批次目录含受限原件，目录和文件权限分别为 `0700`、`0600`。保留整个批次目录即可离线重建报告，无需登录。对照批次须使用相同配方、协议、题序和材料。以下命令只更新派生报告，不调用模型。
 
 ```bash
 uv run rollout report my-eval

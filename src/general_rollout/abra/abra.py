@@ -46,6 +46,7 @@ def cli(*args):
         return platform.get(platform.run_path(args[1]))
     if len(args) == 4 and args[:2] == ("profile", "--run") and args[3] == "--json":
         return platform.get(platform.run_path(args[2]) + "/template")
+    platform.session()
     p = subprocess.run(["abra", *args], capture_output=True, timeout=120)
     require(p.returncode == 0)
     return json.loads(p.stdout)
@@ -53,9 +54,8 @@ def cli(*args):
 
 def preflight(config):
     require(config.get("platform_url", platform.ENDPOINT) == platform.ENDPOINT)
-    platform.bind(platform.ENDPOINT)
     who = platform.identity()
-    require(who["id"] == config["owner"] and who["email"] == config["email"])
+    platform.match(who, config)
     profile = cli("profile", "--json")
     require(profile["revision"] == config["revision"] and not profile.get("startupEnv"))
     return {k: dict.fromkeys(profile["agentConfig"][k]) for k in ("env", "secretEnv")}
@@ -306,7 +306,7 @@ def reserve(root, c, kind, inputs, data):
         inputs=inputs,
         prepared=now(),
         payload_sha256=sha(data),
-        **{k: c[k] for k in ("owner", "tenant", "commit", "image", "revision")},
+        **{k: c[k] for k in ("owner", "commit", "image", "revision")},
     )
     if kind == "answer":
         url = provider(c)["baseUrl"]
@@ -409,10 +409,7 @@ def check_unaccepted(root, c, rid):
     require(
         receipt["run_id"] == rid
         and receipt["experiment"] == root.name
-        and all(
-            receipt[k] == c[k]
-            for k in ("owner", "tenant", "commit", "image", "revision")
-        )
+        and all(receipt[k] == c[k] for k in ("owner", "commit", "image", "revision"))
     )
     try:
         status = cli("status", rid, "--json")
@@ -435,10 +432,7 @@ def reconcile_absent(root, c, rid):
     require(
         receipt["run_id"] == rid
         and receipt["experiment"] == root.name
-        and all(
-            receipt[k] == c[k]
-            for k in ("owner", "tenant", "commit", "image", "revision")
-        )
+        and all(receipt[k] == c[k] for k in ("owner", "commit", "image", "revision"))
     )
     require(
         not (folder / "observed.json").exists()

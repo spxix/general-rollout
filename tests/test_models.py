@@ -37,19 +37,7 @@ class Registration(unittest.TestCase):
             re.search(r"```yaml\n(.*?)```", instructions, re.S).group(1)
         )
         config = yaml.safe_load(self.path.read_bytes())
-        config["abra"].update(
-            owner="fixture", tenant="demo", email="fixture@example.org"
-        )
-        config["analysis"].update(
-            host="example.org",
-            user="fake",
-            host_key="key",
-            password="synthetic-private-value",
-        )
-        config["registry"].update(
-            access_key_id="synthetic-private-value",
-            access_key_secret="synthetic-private-value",
-        )
+        config.pop("registry")
         config["data"]["hf_token"] = "synthetic-private-value"
         config["providers"].update(example)
         for service in config["providers"].values():
@@ -94,7 +82,7 @@ from general_rollout.engine import run
 from general_rollout.data.recipe import Recipe
 from general_rollout.paths import initialize
 initialize()
-with patch.object(abra, "cli", return_value={"revision": "fixture"}):
+with patch.object(abra, "cli", return_value={"revision": "fixture"}),patch.object(run.checks,"identity",return_value={"owner":"demo","email":"me"}):
     recipe = Recipe()
     cfg = run.config(recipe, "reasoner-v1", 30)
     assert cfg["judge_route"] == run.config(recipe,"deepseek-v4.1-flash-1214",30)["judge_route"]
@@ -157,7 +145,7 @@ import json
 from unittest.mock import patch
 from general_rollout import cli
 from general_rollout.engine import run
-with patch.object(run,"execute",side_effect=lambda path,request,offline: request),patch.object(cli.checks,"local",return_value={"ok":True}):
+with patch.object(cli.platform,"identity"),patch.object(run,"execute",side_effect=lambda path,request,offline: request),patch.object(cli.checks,"local",return_value={"ok":True}):
     args=cli.parser().parse_args(["run","--name","my-eval","--model","deepseek-v4.1-flash-1214","--slots","400"])
     print(json.dumps(cli.perform(args)))
 """,
@@ -192,6 +180,9 @@ with patch.object(run,"execute",side_effect=lambda path,request,offline: request
         recipe = Recipe()
         with (
             patch.object(settings, "CONFIG", self.path),
+            patch.object(
+                checks, "identity", return_value={"owner": "demo", "email": "me"}
+            ),
             patch.object(abra, "cli", return_value={"revision": "fixture"}),
         ):
             c = run.config(recipe, mid, 400)
@@ -257,11 +248,10 @@ import json
 from unittest.mock import patch
 from general_rollout import cli
 from general_rollout.abra import abra
-with patch.object(cli.environments,"abra_cli",return_value="available"),patch.object(cli.platform,"ensure_login",return_value="reused"),patch.object(cli.checks,"local",return_value={"ok":True}),patch.object(abra,"cli",return_value={"revision":"test"}),patch.object(cli,"prepare_data",return_value={}) as prepare,patch.object(cli.checks,"environment",return_value={}) as online,patch.object(cli.run,"execute",side_effect=AssertionError):
+with patch.object(cli.platform,"session"),patch.object(cli.checks,"identity",return_value={"owner":"demo","email":"me"}),patch.object(cli.checks,"local",return_value={"ok":True}),patch.object(abra,"cli",return_value={"revision":"test"}),patch.object(cli,"prepare_data",return_value={}) as prepare,patch.object(cli.checks,"environment",return_value={}) as online,patch.object(cli.run,"execute",side_effect=AssertionError):
     for _ in range(2):
         result=cli.perform(cli.parser().parse_args(["setup"]))
     assert prepare.call_count==online.call_count==2
-    assert online.call_args.kwargs["provision"] is True
     assert not {"slots","model"}.intersection(online.call_args.args[1])
     assert not {"slots","model"}.intersection(result)
     print(json.dumps(result))

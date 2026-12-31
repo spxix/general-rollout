@@ -51,8 +51,6 @@ def initialize():
 
     os.umask(0o077)
     os.environ["ROLLOUT_HOME"] = str(WORK)
-    # The native Abra CLI must use precisely the same account as API reads.
-    os.environ["XDG_CONFIG_HOME"] = str(PRIVATE)
     WORK.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any((p / ".git").exists() for p in (WORK, *WORK.parents)):
         for path in (
@@ -67,11 +65,3 @@ def initialize():
                 )
     for root in (RAW, PROCESSED, POOLS, PRIVATE, LOCAL, RUNS):
         secure(root)
-    binary = LOCAL / "abra/node_modules/.bin"
-    if (binary / "abra").is_file():
-        prefer_cli(binary)
-
-
-def prefer_cli(binary):
-    if str(binary) not in os.get_exec_path():
-        os.environ["PATH"] = os.pathsep.join([str(binary), *os.get_exec_path()])

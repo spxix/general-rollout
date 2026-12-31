@@ -1,65 +1,139 @@
-"""Read pinned ACR manifests through the authenticated analysis host."""
+"""Optional ACR maintenance. Normal evaluation only uses immutable references."""
 
-import json
+import base64
 import os
 import re
-import shlex
-from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from collections import defaultdict
 
 from general_rollout import config
+from general_rollout.engine.files import encoded, sha
 from general_rollout.paths import SetupError
 
-from . import analysis_host
-
 REGISTRY = "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com"
+REPO = r"[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*"
+DIGEST = r"sha256:[a-f0-9]{64}"
 
 
-def settings():
-    options = config.load()["registry"]
-    if options.get("mode") == "local":
-        return None
-    instance = options.get("instance", "")
-    if options.get("mode") != "analysis" or not re.fullmatch(
-        r"cri-[a-z0-9]+", instance
-    ):
-        raise SetupError("镜像配置无效，请检查 registry.mode 和 instance")
-    return instance
+def split(ref):
+    match = re.fullmatch(re.escape(REGISTRY) + f"/({REPO})@({DIGEST})", ref)
+    if not match:
+        raise SetupError("镜像必须使用配方目标仓库和 sha256 摘要")
+    return match.groups()
 
 
-def credential():
-    options = config.load()["registry"]
-    fields = (
-        ("username", "password")
-        if options["mode"] == "local"
-        else ("access_key_id", "access_key_secret")
-    )
-    return tuple(config.required(options, k) for k in fields)
-
-
-def token(instance):
-    from alibabacloud_cr20181201.client import Client
-    from alibabacloud_cr20181201.models import GetAuthorizationTokenRequest
-    from alibabacloud_tea_openapi.models import Config
-
-    key, secret = credential()
+def connect():
+    options = config.load().get("registry", {})
+    instance = config.required(options, "instance")
+    if not re.fullmatch("cri-[a-z0-9]+", instance):
+        raise SetupError("请检查 registry.instance")
+    try:
+        from alibabacloud_cr20181201 import models
+        from alibabacloud_cr20181201.client import Client
+        from alibabacloud_tea_openapi.models import Config
+    except ImportError:
+        raise SetupError(
+            "请执行 uv sync --locked --extra registry 安装镜像管理依赖"
+        ) from None
     for name in ("no_proxy", "NO_PROXY"):
         os.environ[name] = os.environ.get(name, "") + ",cr.cn-shanghai.aliyuncs.com"
-    try:
-        client = Client(
-            Config(
-                access_key_id=key,
-                access_key_secret=secret,
-                region_id="cn-shanghai",
-                endpoint="cr.cn-shanghai.aliyuncs.com",
-                connect_timeout=10000,
-                read_timeout=30000,
-            )
+    client = Client(
+        Config(
+            access_key_id=config.required(options, "access_key_id"),
+            access_key_secret=config.required(options, "access_key_secret"),
+            region_id="cn-shanghai",
+            endpoint="cr.cn-shanghai.aliyuncs.com",
+            connect_timeout=10000,
+            read_timeout=30000,
         )
-        result = client.get_authorization_token(
-            GetAuthorizationTokenRequest(instance_id=instance)
+    )
+    return client, models, instance
+
+
+def tags(api, repo):
+    client, models, instance = api
+    namespace, name = repo.split("/")
+    info = client.get_repository(
+        models.GetRepositoryRequest(
+            instance_id=instance, repo_namespace_name=namespace, repo_name=name
+        )
+    ).body
+    if info.code != "success" or not info.repo_id:
+        raise SetupError("目标仓库不可用，请检查名称和读取权限")
+    page = 1
+    result = {}
+    while True:
+        current = client.list_repo_tag(
+            models.ListRepoTagRequest(
+                instance_id=instance, repo_id=info.repo_id, page_no=page, page_size=100
+            )
         ).body
-    except Exception:
-        raise SetupError("ACR 临时授权请求失败，请检查实例、网络与凭据") from None
+        if current.code != "success" or current.page_no != page:
+            raise SetupError("无法读取镜像分页")
+        for item in current.images or []:
+            if item.tag in result:
+                raise SetupError("镜像标签在翻页时发生变化，请重试")
+            result[item.tag] = (
+                "sha256:" + item.digest if item.status == "NORMAL" else None
+            )
+        if len(result) == current.total_count:
+            return result
+        if not current.images or len(result) > current.total_count:
+            raise SetupError("镜像清单不完整")
+        page += 1
+
+
+def verify(refs):
+    wanted = defaultdict(set)
+    for ref in refs:
+        repo, digest = split(ref)
+        wanted[repo].add(digest)
+    api = connect()
+    missing = sum(
+        len(digests.difference(tags(api, repo).values()))
+        for repo, digests in wanted.items()
+    )
+    if missing:
+        raise SetupError(f"仓库可用标签中缺少 {missing} 个锁定摘要")
+
+
+def skopeo(*args, auth=None, copy=False):
+    if not shutil.which("skopeo"):
+        raise SetupError("同步或读取原始清单需要先安装 skopeo")
+    with tempfile.TemporaryFile(dir="/dev/shm") as f:
+        if auth:
+            user, token = auth
+            key = base64.b64encode(f"{user}:{token}".encode()).decode()
+            f.write(encoded({"auths": {REGISTRY: {"auth": key}}}))
+            f.seek(0)
+        flags = (
+            ["copy", "--all", "--preserve-digests"] if copy else ["inspect", "--raw"]
+        )
+        if auth:
+            flags.extend(
+                [
+                    "--dest-authfile" if copy else "--authfile",
+                    f"/proc/self/fd/{f.fileno()}",
+                ]
+            )
+        proc = subprocess.run(
+            ["skopeo", *flags, *("docker://" + ref for ref in args)],
+            capture_output=True,
+            pass_fds=(f.fileno(),),
+            timeout=3600 if copy else 90,
+        )
+    if proc.returncode:
+        raise SetupError("skopeo 操作失败，请检查版本、网络和仓库权限")
+    return "sha256:" + sha(proc.stdout)
+
+
+def token(api):
+    client, models, instance = api
+    result = client.get_authorization_token(
+        models.GetAuthorizationTokenRequest(instance_id=instance)
+    ).body
     if (
         result.code != "success"
         or not result.temp_username
@@ -69,36 +143,39 @@ def token(instance):
     return result.temp_username, result.authorization_token
 
 
-def verify(refs, instance, *, standalone=False):
-    if standalone:
-        analysis_host.configure(dict(analysis=config.analysis()))
-    if not refs or not all(
-        re.fullmatch(re.escape(REGISTRY) + r"/[a-zA-Z0-9._/-]+@sha256:[a-f0-9]{64}", r)
-        for r in refs
+def inspect(refs):
+    for ref in refs:
+        split(ref)
+    auth = token(connect())
+    for ref in refs:
+        if skopeo(ref, auth=auth) != split(ref)[1]:
+            raise SetupError("原始镜像清单摘要不符")
+
+
+def sync(source, target):
+    repo, digest = split(target)
+    if not re.fullmatch(
+        r"[a-zA-Z0-9.-]+(?::\d+)?/[a-z0-9_./-]+(?::[a-zA-Z0-9_.-]+|@" + DIGEST + ")",
+        source,
     ):
-        raise SetupError("清单含未授权的镜像地址")
-    user, access = token(instance)
-    data = json.dumps(
-        dict(user=user, token=access, registry=REGISTRY, refs=refs)
-    ).encode()
-    code = Path(__file__).with_name("registry_worker.py").read_text()
-    try:
-        response = analysis_host.ssh(
-            "python3 -B -c " + shlex.quote(code), data, timeout=900
+        raise SetupError("请指定来源镜像的仓库、路径和标签或摘要")
+    if skopeo(source) != digest:
+        raise SetupError("来源清单与目标版本锁不一致")
+    api = connect()
+    available = tags(api, repo)
+    tag = digest.replace(":", "-")
+    if tag in available and available[tag] != digest:
+        raise SetupError("目标标签已被占用")
+    auth = token(api)
+    copied = digest not in available.values()
+    if copied:
+        origin = source.split("@")[0] if "@" in source else source.rsplit(":", 1)[0]
+        skopeo(
+            origin + "@" + digest,
+            REGISTRY + "/" + repo + ":" + tag,
+            auth=auth,
+            copy=True,
         )
-        statuses = json.loads(response)
-    except Exception:
-        raise SetupError("分析机无法读取镜像，请检查 SSH 和 crane") from None
-    if not isinstance(statuses, list) or len(statuses) != len(refs):
-        raise SetupError("镜像核验记录不完整")
-    for i, result in enumerate(statuses):
-        if result != "ok":
-            flag = (
-                result
-                if result
-                in {"401", "403", "404", "429", "timeout", "digest", "missing"}
-                else "read"
-            )
-            raise SetupError(
-                f"镜像只读检查失败 {flag}，第 {i + 1} 个摘要 {refs[i].split('@')[-1]}"
-            )
+    if skopeo(target, auth=auth) != digest:
+        raise SetupError("目标原始清单摘要不符")
+    return copied

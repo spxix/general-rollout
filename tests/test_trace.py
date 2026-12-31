@@ -1,11 +1,7 @@
 import json
-import shlex
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from general_rollout.abra import collect
 from general_rollout.engine import archive, recovery
@@ -109,34 +105,22 @@ class TraceValidation(unittest.TestCase):
                 ),
             )
 
-            def local(command, payload, timeout):
-                args = shlex.split(command.split("; ", 1)[1])
-                return subprocess.check_output(
-                    [sys.executable, *args[1:]],
-                    input=payload,
-                    timeout=timeout,
-                    cwd=root,
-                    env={"HOME": folder},
-                )
-
-            with patch.object(journal.analysis_host, "ssh", side_effect=local) as ssh:
-                cache = root / "cache"
-                rows = dict(journal.verify({0: source}, cache))
-                self.assertEqual(rows[0]["delivery"], ["run.failed"])
-                self.assertEqual(rows[0]["trace"]["turns"], 1)
-                self.assertEqual(
-                    set(rows[0]),
-                    {
-                        "trace",
-                        "delivery",
-                        "projection_sha256",
-                        "version",
-                        "source_sha256",
-                    },
-                )
-                self.assertEqual(dict(journal.verify({0: source}, cache)), rows)
-                ssh.assert_called_once()
-                self.assertTrue(recovery.verified_interruption(source))
-                (root / "state/log.jsonl").write_text("{}")
-                with self.assertRaises(ValueError):
-                    dict(journal.verify({0: source}, root / "fresh"))
+            cache = root / "cache"
+            rows = dict(journal.verify({0: source}, cache))
+            self.assertEqual(rows[0]["delivery"], ["run.failed"])
+            self.assertEqual(rows[0]["trace"]["turns"], 1)
+            self.assertEqual(
+                set(rows[0]),
+                {
+                    "trace",
+                    "delivery",
+                    "projection_sha256",
+                    "version",
+                    "source_sha256",
+                },
+            )
+            self.assertEqual(dict(journal.verify({0: source}, cache)), rows)
+            self.assertTrue(recovery.verified_interruption(source))
+            (root / "state/log.jsonl").write_text("{}")
+            with self.assertRaises(ValueError):
+                dict(journal.verify({0: source}, root / "fresh"))

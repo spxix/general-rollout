@@ -3,7 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from general_rollout.abra import abra, analysis_host
+from general_rollout.abra import abra
 from general_rollout.abra.audit import audit_wire, check_users, skipped_turns
 from general_rollout.grading.judge import JudgeExhausted, TransportExhausted
 from general_rollout.paths import BASE
@@ -73,7 +73,7 @@ def resolve(root, s, meta, journal, unit, c, schedule):
     abra.require(
         rec["inputs"][cid]["files"] == meta["files"]
         and read(run / (cid + ".validated.json")) == proof
-        and all(rec[k] == c[k] for k in ("commit", "image", "owner", "tenant"))
+        and all(rec[k] == c[k] for k in ("commit", "image", "owner"))
     )
     raw = (
         archive.packet(root, s, "answer") / identity["run"] / "archive.json"
@@ -284,7 +284,6 @@ def assess(root, cache, *, historical=False):
     from general_rollout.grading import journal
 
     c = read(root / "config.json")
-    analysis_host.configure(c)
     rows = ledger.manifest(root, BASE, archived=True)
     schedule = read(root / "schedule.json")
     units = {

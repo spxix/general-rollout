@@ -1,112 +1,103 @@
-"""Read-only BFF requests, with a TLS connection per polling thread."""
+"""Read-only requests using the active Abra CLI account and one connection per thread."""
 
 import http.client
 import json
+import os
+import shutil
 import threading
-import urllib.error
+import time
 import urllib.parse
-import urllib.request
 import uuid
+from pathlib import Path
 
-from general_rollout.config import check_identity, private_text
+from general_rollout.config import private_text
 from general_rollout.engine.errors import RolloutError
-from general_rollout.paths import PRIVATE, SetupError, secure
+from general_rollout.paths import SetupError
 
 _local = threading.local()
-_expected = None
-
-
+_pinned = None
 ENDPOINT = "https://eval-pre.simplexfoundry.com"
-LOGIN = PRIVATE / "spx-lab-orchestrator"
+LOGIN_HINT = "请用原生 Abra CLI 登录 eval-pre 后重试"
 
 
 def session():
-    secure(LOGIN)
-    value = json.loads(private_text(LOGIN / "session.json"))
-    if value["baseUrl"].rstrip("/") != ENDPOINT or not value.get("cookie"):
-        raise SetupError("当前工作目录未登录 eval-pre，请执行 rollout login")
+    if not shutil.which("abra"):
+        raise SetupError("未找到 Abra CLI，请先安装并登录 eval-pre")
+    base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    try:
+        value = json.loads(private_text(base / "spx-lab-orchestrator/session.json"))
+        if not isinstance(value, dict) or not isinstance(value.get("baseUrl"), str):
+            raise ValueError
+        if value["baseUrl"].rstrip("/") != ENDPOINT:
+            raise SetupError("Abra CLI 当前环境不正确，" + LOGIN_HINT)
+        key = "bearerToken" if "bearerToken" in value else "cookie"
+        if not isinstance(value.get(key), str) or not value[key].strip():
+            raise ValueError
+    except (OSError, ValueError):
+        raise SetupError("无法读取有效的 Abra 登录状态，" + LOGIN_HINT) from None
+    if _pinned is not None and _pinned != value:
+        raise SetupError("Abra 登录状态已切换，请核对批次账号后重新启动")
     return value
 
 
-def login(email):
-    import subprocess
-
-    secure(LOGIN)
-    args = ["abra", "login", ENDPOINT]
-    if email:
-        args.append(email)
-    if subprocess.call(args):
-        raise SetupError("Abra 登录未完成")
-    check_identity(identity())
-    return dict(logged_in=True)
-
-
-def ensure_login():
-    if (LOGIN / "session.json").exists():
-        try:
-            account = identity()
-        except urllib.error.HTTPError as exc:
-            if exc.code not in (401, 403):
-                raise SetupError("无法检查 eval-pre 登录，请检查网络和账号") from None
-        else:
-            check_identity(account)
-            return "reused"
-    login(None)
-    return "authorized"
+def match(account, config):
+    if account["id"] != config["owner"] or account["email"] != config["email"]:
+        raise SetupError("当前 Abra 账号与批次归属不符，请切换回原账号")
 
 
 def identity():
-    req = urllib.request.Request(
-        ENDPOINT + "/api/v1/auth/me", headers={"Cookie": session()["cookie"]}
+    global _pinned
+    value = session()
+    try:
+        account = json.loads(_request("/api/v1/auth/me", value))
+        fields = {k: account[k] for k in ("id", "email")}
+        if not all(isinstance(v, str) and v for v in fields.values()):
+            raise ValueError
+    except RolloutError as exc:
+        if exc.http_status in (401, 403):
+            raise SetupError("Abra 登录已失效或无权限，" + LOGIN_HINT) from None
+        raise SetupError("无法连接 eval-pre，请检查网络及登录状态") from None
+    except (KeyError, TypeError, ValueError):
+        raise SetupError("无法确认当前 Abra 账号，" + LOGIN_HINT) from None
+    _pinned = value
+    return fields
+
+
+def _request(path, value):
+    headers = (
+        {"Authorization": "Bearer " + value["bearerToken"]}
+        if "bearerToken" in value
+        else {"Cookie": value["cookie"], "Origin": ENDPOINT}
     )
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
-        req, timeout=15
-    ) as response:
-        account = json.load(response)
-    return {k: account[k] for k in ("id", "email")}
+    if not hasattr(_local, "connection"):
+        _local.connection = http.client.HTTPSConnection(
+            urllib.parse.urlsplit(ENDPOINT).hostname, timeout=90
+        )
+    conn = _local.connection
+    for attempt in range(4):
+        try:
+            conn.request("GET", path, headers=headers)
+            response = conn.getresponse()
+            body = response.read()
+            if response.status == 200:
+                return body
+            if response.status not in (408, 429, 500, 502, 503, 504) or attempt == 3:
+                raise RolloutError("transport", "poll", status=response.status)
+            delay = response.getheader("Retry-After", "")
+        except (OSError, http.client.HTTPException):
+            conn.close()
+            if attempt == 3:
+                raise RolloutError("transport", "poll") from None
+            delay = ""
+        time.sleep(min(int(delay), 30) if delay.isdecimal() else 0.5 * 2**attempt)
 
 
-def bind(url):
-    global _expected
-    _expected = url.rstrip("/")
+def download(path):
+    return _request("/api/lab/" + path, session())
 
 
 def get(path):
-    s = session()
-    url = s["baseUrl"].rstrip("/")
-    u = urllib.parse.urlsplit(url)
-    if (
-        (_expected and url != _expected)
-        or u.scheme != "https"
-        or not u.hostname
-        or u.username
-        or u.password
-        or u.query
-        or u.fragment
-    ):
-        raise ValueError("platform origin")
-    for attempt in range(2):
-        if getattr(_local, "url", None) != url:
-            _local.connection = http.client.HTTPSConnection(
-                u.hostname, u.port, timeout=70
-            )
-            _local.url = url
-        c = _local.connection
-        try:
-            c.request(
-                "GET",
-                u.path + "/api/lab/" + path,
-                headers={"Cookie": s["cookie"], "Origin": u.scheme + "://" + u.netloc},
-            )
-            response = c.getresponse()
-            body = response.read()
-            if response.status != 200:
-                raise RolloutError("transport", "poll", status=response.status)
-            return json.loads(body)
-        except (OSError, http.client.HTTPException):
-            c.close()
-            if attempt:
-                raise
+    return json.loads(download(path))
 
 
 def inventory():

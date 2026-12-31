@@ -61,7 +61,6 @@ class RolloutError(ValueError):
         "mode",
         "isolation_mode",
         "owner",
-        "tenant",
         "revision",
         "commit",
         "image",

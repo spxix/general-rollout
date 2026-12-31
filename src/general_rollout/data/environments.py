@@ -1,11 +1,10 @@
 """Isolated Python environments, installed only for selected protocols."""
 
-import shutil
 import subprocess
 import zipfile
 
 from general_rollout.engine.files import encoded, read, sha, write
-from general_rollout.paths import BASE, LOCAL, SetupError, prefer_cli, secure
+from general_rollout.paths import BASE, LOCAL, SetupError, secure
 
 from .fetch import github
 
@@ -96,30 +95,3 @@ def worker(interpreter, module):
         str(BASE.parent),
         module,
     ]
-
-
-def abra_cli():
-    if shutil.which("abra"):
-        return "available"
-    if not shutil.which("npm"):
-        raise SetupError("请先安装 Node.js 22.9 以上版本和 npm，再执行 rollout setup")
-    target = secure(LOCAL / "abra")
-    args = [
-        "npm",
-        "install",
-        "--prefix",
-        str(target),
-        "--@spxix:registry=https://npm.simplexfoundry.com/",
-        "@spxix/abra-cli@0.1.21",
-        "--no-audit",
-        "--no-fund",
-    ]
-    process = subprocess.run(args, capture_output=True)
-    if process.returncode or not shutil.which(
-        "abra", path=str(target / "node_modules/.bin")
-    ):
-        raise SetupError(
-            "Abra CLI 安装失败，请检查内部 npm 源访问权限或提前安装 @spxix/abra-cli@0.1.21"
-        )
-    prefer_cli(target / "node_modules/.bin")
-    return "installed"
