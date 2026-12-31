@@ -56,7 +56,6 @@ def protocol(root):
     schedule = read(root / "schedule.json")
     for key in (
         "isolation_mode",
-        "mode",
         "slots",
         "grading_workers",
         "verification_slots",
@@ -115,15 +114,13 @@ def check(root, base, files, cases):
     freeze(root / "manifest.sha256", sha((root / "manifest.json").read_bytes()))
 
 
-def manifest(root, base, *, historical=False, archived=False):
+def manifest(root, base, *, archived=False):
     if read(root / "manifest.sha256") != sha((root / "manifest.json").read_bytes()):
         raise RolloutError("protocol_drift", "manifest", field="manifest")
     m = read(root / "manifest.json")
     frozen = dict(
         m,
-        config={
-            k: v for k, v in m["config"].items() if k not in ("mode", "isolation_mode")
-        },
+        config={k: v for k, v in m["config"].items() if k != "isolation_mode"},
     )
     if any(frozen[k] != v for k, v in protocol(root).items()):
         raise RolloutError("protocol_drift", "manifest", field="schedule")

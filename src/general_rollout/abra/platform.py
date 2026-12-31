@@ -4,6 +4,7 @@ import http.client
 import json
 import threading
 import urllib.parse
+import urllib.request
 import uuid
 
 from general_rollout.engine.errors import RolloutError
@@ -38,8 +39,38 @@ def login(email):
         args.append(email)
     if subprocess.call(args):
         raise SetupError("Abra 登录未完成")
-    session()
+    configure_identity(identity())
     return dict(logged_in=True)
+
+
+def identity():
+    req = urllib.request.Request(
+        ENDPOINT + "/api/v1/auth/me", headers={"Cookie": session()["cookie"]}
+    )
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+        req, timeout=15
+    ) as response:
+        account = json.load(response)
+    return {k: account[k] for k in ("id", "email")}
+
+
+def configure_identity(account):
+    """Fill only the template placeholders. Never silently switch job owners."""
+    from general_rollout.engine.files import encoded, read, write
+    from general_rollout.paths import CONFIGS
+
+    path = PRIVATE / "environment.json"
+    if not path.exists():
+        return
+    config = json.loads(private_text(path))
+    template = read(CONFIGS / "environment.json")
+    fields = {"owner": account["id"], "email": account["email"]}
+    if any(not v or config.get(k) not in (template[k], v) for k, v in fields.items()):
+        raise SetupError(
+            "登录账号与 environment.json 的 owner 或 email 不符，请核对工作目录"
+        )
+    if any(config[k] != v for k, v in fields.items()):
+        write(path, encoded(config | fields), replace=True)
 
 
 def bind(url):

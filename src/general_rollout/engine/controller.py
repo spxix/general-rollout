@@ -12,6 +12,7 @@ from pathlib import Path
 from general_rollout.abra import abra, analysis_host
 from general_rollout.abra.analysis_host import ssh
 from general_rollout.benchmarks import adapter
+from general_rollout.paths import BASE
 
 from . import ledger
 from .archive import capture, stop_session, validate
@@ -21,7 +22,6 @@ from .errors import InconclusiveVerifier
 from .files import encoded, freeze, read, sha, write
 from .grade import grade, quota
 from .inventory import Inventory, isolation_mode, strict
-from .prepare import BASE
 from .progress import Merge, Progress
 from .quota import EXHAUSTED, QuotaPaused, exhausted, payment_required
 from .workers import pools
@@ -184,7 +184,7 @@ def request(root, rows, group, kind, c, schedule, clear):
     for s in group:
         require = abra.require
         require(s.dataset == name and run_backend(kind, rows[s]) == backend)
-        dest = input_folder(root, s, kind, backend)
+        dest = input_folder(root, s, kind)
         if kind == "answer":
             hashes = dict(rows[s]["files"])
         else:

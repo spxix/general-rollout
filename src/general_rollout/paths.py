@@ -15,6 +15,12 @@ POOLS = DATA / "pools"
 RUNS = WORK / "runs"
 ROOT = BASE.parents[1]
 RECIPES = ROOT / "recipes"
+CONFIGS = ROOT / "configs"
+
+
+def artifacts(root):
+    """Restricted inputs, archived replies and grading evidence for one run."""
+    return root / "artifacts"
 
 
 class SetupError(Exception):
@@ -57,3 +63,6 @@ def initialize():
                 )
     for root in (RAW, PROCESSED, POOLS, PRIVATE, LOCAL, RUNS):
         secure(root)
+    binary = LOCAL / "abra/node_modules/.bin"
+    if (binary / "abra").is_file() and str(binary) not in os.get_exec_path():
+        os.environ["PATH"] = os.pathsep.join([str(binary), *os.get_exec_path()])

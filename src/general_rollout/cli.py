@@ -12,7 +12,7 @@ from .data.recipe import DEFAULT, Recipe
 from .engine import ledger, prepare, reconcile, run
 from .engine.errors import public
 from .engine.files import encoded, read, sha
-from .paths import SetupError, initialize
+from .paths import BASE, SetupError, initialize
 
 
 def parser():
@@ -45,6 +45,8 @@ def parser():
     p = cmds.add_parser("setup", help="准备配置和隔离环境")
     p.add_argument(
         "component",
+        nargs="?",
+        help="省略时初始化配置，并在缺少 Abra CLI 时安装",
         choices=[
             "config",
             "automation",
@@ -99,8 +101,11 @@ def perform(args):
         )
     if action == "setup":
         kind = args.component
-        if kind == "config":
-            return environments.templates()
+        if kind in (None, "config"):
+            result = environments.templates()
+            if kind is None:
+                result["abra"] = environments.abra_cli(args.offline)
+            return result
         if kind == "analysis-math":
             from .grading.install_math import install
 
@@ -186,7 +191,7 @@ def perform(args):
         analysis_host.configure(c)
         if (root / "decisions.json").exists():
             raise SetupError("已封存的评测不可修改")
-        ledger.manifest(root, prepare.BASE)
+        ledger.manifest(root, BASE)
         abra.preflight(c)
         if args.run_id:
             reconcile.resume(root, args.run_id)

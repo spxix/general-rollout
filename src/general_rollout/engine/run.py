@@ -69,7 +69,6 @@ def config(recipe, alias, slots):
         isolation_mode="sample",
         require_trajectory=True,
         trajectory_storage="agenticfs",
-        share_material=True,
         direct_dispatch=True,
         independent_tool_runs=True,
     )
@@ -154,7 +153,9 @@ def execute(root, request=None, offline=False):
         if not (root / "decisions.json").exists() and not ready_for_review(root, rows):
             # No version change may launch model calls against a frozen batch.
             ledger.manifest(root, BASE)
-            preflight = checks.online(recipe, c, controller.receipts(root))
+            preflight = checks.online(
+                recipe, c, controller.receipts(root), provision=True
+            )
             write(root / "preflight.json", encoded(preflight), replace=True)
             controller.run(root)
             if (root / "pause-controller").exists():

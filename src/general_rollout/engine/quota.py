@@ -36,7 +36,6 @@ class Quota:
         self.provider = provider
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = root / hashlib.sha256(account.encode()).hexdigest()
-        self.legacy = root / hashlib.sha256(provider["apiKey"].encode()).hexdigest()
 
     def auth_failure(self, identity):
         from .files import encoded, read, write
@@ -53,7 +52,7 @@ class Quota:
                 self.stop("service", "authentication")
 
     def paused(self):
-        return self.path.exists() or self.legacy.exists()
+        return self.path.exists()
 
     def stop(self, run, stage):
         with self.path.with_suffix(".lock").open("a") as f:
@@ -110,6 +109,6 @@ class Quota:
                     )
             if actual != (model["id"], "stop", "5"):
                 raise ValueError("quota probe failed")
-            for marker in (self.path, self.legacy, self.path.with_suffix(".auth")):
+            for marker in (self.path, self.path.with_suffix(".auth")):
                 if marker.exists():
                     marker.rename(marker.with_suffix(".recovered-" + uuid.uuid4().hex))

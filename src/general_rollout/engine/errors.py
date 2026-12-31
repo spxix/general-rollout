@@ -70,7 +70,6 @@ class RolloutError(ValueError):
         "resources",
         "thinking_level",
         "sampling_params",
-        "model_profile",
         "samples_per_case",
         "service_slots",
         "schedule",

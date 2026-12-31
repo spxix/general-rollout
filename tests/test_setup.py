@@ -89,3 +89,68 @@ class Setup(unittest.TestCase):
             self.assertEqual(
                 registry_worker.inspect("repo@sha256:" + sha(b"other"), {}), "digest"
             )
+
+    def test_login_only_fills_placeholders(self):
+        from general_rollout.abra import platform
+        from general_rollout.paths import CONFIGS
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(platform, "PRIVATE", Path(tmp)),
+        ):
+            path = Path(tmp) / "environment.json"
+            path.touch(mode=0o600)
+            path.write_bytes((CONFIGS / "environment.json").read_bytes())
+            account = dict(id="tester", email="tester@example.org")
+            platform.configure_identity(account)
+            saved = path.read_bytes()
+            self.assertEqual(json.loads(saved)["owner"], "tester")
+            self.assertEqual(json.loads(saved)["email"], account["email"])
+            platform.configure_identity(account)
+            with self.assertRaises(SetupError):
+                platform.configure_identity(dict(account, id="other"))
+            self.assertEqual(path.read_bytes(), saved)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_workspace_cli_is_installed_only_when_missing(self):
+        from general_rollout.data import environments
+
+        with (
+            patch.object(
+                environments.shutil, "which", side_effect=["abra", None, "npm", "abra"]
+            ),
+            patch.object(
+                environments, "secure", return_value=Path("/workspace/.local/abra")
+            ),
+            patch.object(environments.subprocess, "run") as npm,
+        ):
+            self.assertEqual(environments.abra_cli(), "available")
+            npm.assert_not_called()
+            npm.return_value.returncode = 0
+            self.assertEqual(environments.abra_cli(offline=True), "installed")
+            args = npm.call_args.args[0]
+            self.assertIn("--offline", args)
+            self.assertIn("@spxix/abra-cli@0.1.21", args)
+            self.assertEqual(args[args.index("--prefix") + 1], "/workspace/.local/abra")
+
+    def test_read_only_check_and_automatic_math_preparation(self):
+        from general_rollout.grading import install_math
+
+        with (
+            patch.object(install_math.analysis_host, "ssh") as ssh,
+            patch.object(install_math, "upload") as upload,
+            patch.object(install_math, "grade_batch") as grade,
+        ):
+            ssh.return_value = b"missing\n"
+            self.assertEqual(install_math.ensure(provision=False), "install_on_run")
+            upload.assert_not_called()
+            grade.assert_not_called()
+            self.assertEqual(install_math.ensure(provision=True), "ready")
+            grade.assert_called_once_with([])
+            ssh.return_value = b"ready\n"
+            self.assertEqual(install_math.ensure(provision=True), "ready")
+            upload.assert_called_once()
+            ssh.side_effect = RuntimeError
+            with self.assertRaises(RuntimeError):
+                install_math.ensure(provision=True)
+            upload.assert_called_once()

@@ -10,7 +10,8 @@ from general_rollout.abra.audit import fingerprint
 from general_rollout.engine import archive, ledger, reconcile, run
 from general_rollout.engine import controller as ctl
 from general_rollout.engine.files import encoded, freeze, read, sha, write
-from general_rollout.engine.prepare import BASE, dependencies
+from general_rollout.engine.prepare import dependencies
+from general_rollout.paths import BASE
 
 
 class Run(unittest.TestCase):
@@ -44,7 +45,6 @@ class Run(unittest.TestCase):
         self.q = Mock()
         self.q.paused.return_value = False
         for name, value in [
-            ("general_rollout.engine.archive.PRIVATE", Path(tmp.name) / "private"),
             (
                 "general_rollout.abra.abra.provider",
                 lambda c, *, sandbox=False: self.provider,
@@ -198,7 +198,7 @@ class Run(unittest.TestCase):
         self.assertEqual(len(next(iter(submitted.values()))["ids"]), 2)
 
     def test_quarantine_is_isolated(self):
-        self.c["mode"] = "sample"
+        self.c["isolation_mode"] = "sample"
         write(self.root / "config.json", encoded(self.c), replace=True)
         old = read(self.root / "manifest.json")
         for name in ("manifest.json", "manifest.sha256"):

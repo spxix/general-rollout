@@ -15,9 +15,6 @@ class Reports(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name) / "fixture"
-        p = patch.object(archive, "PRIVATE", Path(work.name) / "private")
-        p.start()
-        self.addCleanup(p.stop)
 
     def seal(self, labels):
         root = self.root

@@ -16,6 +16,26 @@ from .matharena import grade_batch
 def install(fetch):
     analysis_host.configure(json.loads(private_text(PRIVATE / "environment.json")))
     math(fetch)
+    ensure(provision=True)
+
+
+def ensure(*, provision):
+    """A read-only preflight never installs software on the analysis host."""
+    state = analysis_host.ssh(
+        "if test -d ~/.private/general-rollout/math; then echo ready; "
+        "else echo missing; fi"
+    ).strip()
+    if state == b"missing":
+        if not provision:
+            return "install_on_run"
+        upload()
+    elif state != b"ready":
+        raise ValueError("unexpected math environment status")
+    grade_batch([])
+    return "ready"
+
+
+def upload():
     src = LOCAL / "math/sources"
     pins = read(BASE / "grading/matharena.json")
     site = LOCAL / "math/lib/python3.12/site-packages"
@@ -57,4 +77,3 @@ mv -T -n "$stage" math
 """,
         data,
     )
-    grade_batch([])

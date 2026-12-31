@@ -129,17 +129,5 @@ def verified(raw, files, issues):
     return result
 
 
-def anomalies(result):
-    return {
-        key: result["label"] == key
-        for key in ("tests_timeout", "apply_failed", "empty_patch")
-    } | {
-        "missing_test_log": any(
-            v.startswith("diagnostic_log_")
-            for v in result.get("diagnostics", {}).values()
-        )
-    }
-
-
 allow_internet = False
 backend = "dind"

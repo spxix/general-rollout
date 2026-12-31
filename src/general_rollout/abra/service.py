@@ -69,33 +69,13 @@ def transport_model(model):
     return result
 
 
-def verify_body(model, actual):
-    expected = transport_model(model).get("samplingParams", {})
-
-    def canonical(obj):
-        return json.dumps(obj, sort_keys=True, allow_nan=False)
-
-    if (
-        canonical(expected) != canonical(actual.get("samplingParams", {}))
-        or "extra_body" in actual
-    ):
-        raise ValueError("Effective model parameters changed")
-
-
-def model_config(
-    service,
-    model,
-    private=PRIVATE,
-    specs=PRIVATE / "models.json",
-    profile=None,
-    *,
-    sandbox=False,
-):
-    private_dir(private)
-    private_dir(private / "llm")
+def provider(c, *, sandbox=False):
+    service, model = c["service"], c["model"]
+    private_dir(PRIVATE)
+    private_dir(PRIVATE / "llm")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", service):
         raise ValueError("Invalid service identifier")
-    settings = fields(private / "llm" / (service + ".env"))
+    settings = fields(PRIVATE / "llm" / (service + ".env"))
     key = "sandbox_url" if sandbox and "sandbox_url" in settings else "url"
     url = urlsplit(settings[key])
     if (
@@ -114,8 +94,8 @@ def model_config(
         s.strip() for s in settings["models"].split(",")
     }:
         raise ValueError("Model unavailable on requested service")
-    providers = json.loads(private_text(specs))["providers"]
-    if service not in providers or profile not in (None, service):
+    providers = json.loads(private_text(PRIVATE / "models.json"))["providers"]
+    if service not in providers:
         raise ValueError("Missing matching service specification")
     provider = providers[service]
     matches = [m for m in provider["models"] if m["id"] == model]
@@ -130,4 +110,4 @@ def model_config(
     }
     if service in GATEWAY_SERVICES and config["baseUrl"] != GATEWAY_URL:
         raise ValueError("Gateway endpoint mismatch")
-    return {"providers": {service: config}}
+    return config

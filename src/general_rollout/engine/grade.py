@@ -5,18 +5,17 @@ import sys
 from general_rollout.abra.abra import provider, require
 from general_rollout.benchmarks import adapter
 from general_rollout.data.environments import worker
-from general_rollout.paths import LOCAL
+from general_rollout.paths import RAW, RUNS
 
 from .archive import inputs as input_folder
 from .archive import material, packet
 from .files import declared, encoded, freeze, read, sha, write
 from .ledger import record_score
-from .prepare import SOURCES
 from .quota import Quota
 
 
 def quota(config):
-    return Quota(LOCAL / "evaluation-quota", config["quota"], provider(config))
+    return Quota(RUNS / ".quota", config["quota"], provider(config))
 
 
 def original(root, s, proof, kind):
@@ -98,23 +97,15 @@ def stop(a, *, require_complete=False):
     return None
 
 
-def metric(result, unit, binary_full_credit):
-    if unit not in binary_full_credit:
-        return result
-    value = result["score"]
-    require(type(value) in (int, float) and 0 <= value <= 1)
-    return dict(result, raw_score=value, score=int(value == 1))
-
-
 def verification(root, s, meta, mod, ref, a, files):
     from .transport import pack_verification_files
 
-    data, v, timeout = mod.verify_input(SOURCES, s.case, ref, a, files)
+    data, v, timeout = mod.verify_input(RAW, s.case, ref, a, files)
     data, v = pack_verification_files(data, v)
-    spec = read(input_folder(root, s, "answer", meta["backend"]) / "task_spec.json")
+    spec = read(input_folder(root, s, "answer") / "task_spec.json")
     if hasattr(mod, "verification_env"):
         spec = dict(
-            mod.verification_env(SOURCES, s.case, ref), instance_id=spec["instance_id"]
+            mod.verification_env(RAW, s.case, ref), instance_id=spec["instance_id"]
         )
     elif spec["execution_env"] == "dind":
         spec["allow_internet"] = getattr(mod, "verify_internet", False)
@@ -197,11 +188,11 @@ def evaluate(root, s, meta, *, verify, replay_judge=None, scoring=None):
         require(proc.returncode == 0)
         result = json.loads(proc.stdout)
     elif meta["backend"] != "local" and not hasattr(mod, "judge_payload"):
-        result = mod.grade(ref, a, files, src=SOURCES, lock=lock)
+        result = mod.grade(ref, a, files, src=RAW, lock=lock)
     elif not a["answer"].strip():
         result = dict(score=0, label="empty")
     elif hasattr(mod, "score_answer"):
-        result = mod.score_answer(SOURCES, lock, ref, a["answer"])
+        result = mod.score_answer(RAW, lock, ref, a["answer"])
     elif replay_judge is not None:
         result = replay_judge(root, s, ref, a["answer"])
     else:
@@ -216,10 +207,7 @@ def evaluate(root, s, meta, *, verify, replay_judge=None, scoring=None):
             root / "judge-slots" if "shared_workers" in cfg else None,
         )
     if incomplete:
-        return dict(result, incomplete=reason, training_eligible=False)
-    if result is not None:
-        unit = s.dataset
-        return metric(result, unit, scoring.get("binary_full_credit", []))
+        return dict(result, incomplete=reason)
     return result
 
 
@@ -278,7 +266,7 @@ if __name__ == "__main__":
     name, ref, folder, hashes = json.load(sys.stdin)
     with contextlib.redirect_stdout(io.StringIO()):
         mod, lock, _ = adapter(name)
-        mod.load(SOURCES, lock)
+        mod.load(RAW, lock)
         files = {k: (Path(folder) / k).read_bytes() for k in hashes}
         require(all(sha(v) == hashes[k] for k, v in files.items()))
         result = mod.grade(ref, None, files)

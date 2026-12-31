@@ -5,13 +5,14 @@ import json
 import re
 import subprocess
 import tempfile
-import urllib.request
 import uuid
 
 from general_rollout.abra.service import (
     DIGEST_HEADER,
     GATEWAY_URL,
-    model_config,
+)
+from general_rollout.abra.service import (
+    provider as provider,
 )
 from general_rollout.engine.dispatch import external_runs
 from general_rollout.engine.errors import RolloutError
@@ -51,30 +52,13 @@ def cli(*args):
 
 
 def preflight(config):
-    session = platform.session()
-    url = session["baseUrl"].rstrip("/")
-    require(
-        url == config.get("platform_url", "https://eval-pre.simplexfoundry.com")
-        and url.startswith("https://")
-    )
-    platform.bind(url)
-    req = urllib.request.Request(
-        url + "/api/v1/auth/me", headers={"Cookie": session["cookie"]}
-    )
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
-        req, timeout=15
-    ) as f:
-        who = json.load(f)
+    require(config.get("platform_url", platform.ENDPOINT) == platform.ENDPOINT)
+    platform.bind(platform.ENDPOINT)
+    who = platform.identity()
     require(who["id"] == config["owner"] and who["email"] == config["email"])
     profile = cli("profile", "--json")
     require(profile["revision"] == config["revision"] and not profile.get("startupEnv"))
     return {k: dict.fromkeys(profile["agentConfig"][k]) for k in ("env", "secretEnv")}
-
-
-def provider(c, *, sandbox=False):
-    return model_config(
-        c["service"], c["model"], profile=c.get("model_profile"), sandbox=sandbox
-    )["providers"][c["service"]]
 
 
 def agentic(spec):

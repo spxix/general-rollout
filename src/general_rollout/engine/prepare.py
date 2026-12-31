@@ -6,13 +6,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+from general_rollout.abra.registry import REGISTRY
 from general_rollout.benchmarks import adapter
 from general_rollout.data.environments import worker
 from general_rollout.engine.files import encoded, read, sha, write
 from general_rollout.engine.ledger import Sample
-from general_rollout.paths import BASE
-from general_rollout.paths import PROCESSED as PRIVATE
-from general_rollout.paths import RAW as SOURCES
+from general_rollout.paths import BASE, PROCESSED, RAW, RUNS, artifacts
 
 
 def dependencies():
@@ -73,7 +72,7 @@ def share_material(dest, name, cid, meta):
 
     Sample(name, cid, 1)
     key = sha(encoded([name, cid, meta["files"], meta["reference"]]))
-    shared = PRIVATE / "materials" / key
+    shared = PROCESSED / "materials" / key
     hashes = {"inputs/" + k: v for k, v in meta["files"].items()}
     hashes["reference.json"] = meta["reference"]
 
@@ -87,7 +86,7 @@ def share_material(dest, name, cid, meta):
         ):
             raise ValueError("unsafe or changed material")
 
-    if not dest.is_relative_to(PRIVATE) or any(
+    if not dest.is_relative_to(RUNS) or any(
         Path(k).name != k or not k for k in meta["files"]
     ):
         raise ValueError("invalid material path")
@@ -95,6 +94,7 @@ def share_material(dest, name, cid, meta):
         check(dest / k, h)
         if (shared / k).exists():
             check(shared / k, h)
+    shared.mkdir(mode=0o700, parents=True, exist_ok=True)
     for k, h in hashes.items():
         path, source = dest / k, shared / k
         source.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
@@ -123,15 +123,10 @@ def prepare_one(
     name,
     folder,
     ids,
-    backend,
     limits=None,
-    registry=None,
     solve_timeout_sec=None,
     binding=None,
-    share=False,
 ):
-    if registry is None:
-        registry = "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com"
     if solve_timeout_sec is not None and (
         type(solve_timeout_sec) is not int or solve_timeout_sec <= 0
     ):
@@ -142,16 +137,14 @@ def prepare_one(
         type(v) is int and v > 0 for v in limits.values()
     ):
         raise ValueError("invalid guest limits")
-    mod, lock, default = adapter(name, binding)
-    if backend not in (("local",) if default == "local" else ("dind",)):
-        raise ValueError("incompatible backend")
+    mod, lock, backend = adapter(name, binding)
     cases = {}
     wanted = None if ids is None else set(ids)
-    for cid, (files, spec, ref) in mod.prepare(SOURCES, lock, wanted):
+    for cid, (files, spec, ref) in mod.prepare(RAW, lock, wanted):
         Sample(name, cid, 1)
         if cid in cases:
             raise ValueError("duplicate source case")
-        if default != "local":
+        if backend == "dind":
             image = mod.image(lock, cid) if hasattr(mod, "image") else lock["image"]
             spec = (
                 dict(
@@ -165,12 +158,11 @@ def prepare_one(
                 )
                 | spec
             )
-            if backend == "dind":
-                spec.setdefault("allow_internet", getattr(mod, "allow_internet", True))
-                spec.update(
-                    image=registry + "/" + image["repo"] + "@" + image["digest"],
-                    limits=limits,
-                )
+            spec.setdefault("allow_internet", getattr(mod, "allow_internet", True))
+            spec.update(
+                image=REGISTRY + "/" + image["repo"] + "@" + image["digest"],
+                limits=limits,
+            )
         original = spec.get("timeout_sec", 10800)
         if solve_timeout_sec is not None:
             spec["timeout_sec"] = solve_timeout_sec
@@ -207,9 +199,9 @@ def prepare_one(
             files={k: sha(v) for k, v in files.items()},
             reference=sha(ref),
         )
-        if share:
+        if dest is not None:
             share_material(dest, name, cid, cases[cid])
-        if default != "local":
+        if backend == "dind":
             cases[cid]["image"] = image
         if solve_timeout_sec is not None and original < solve_timeout_sec:
             cases[cid]["previous_timeout_sec"] = original
@@ -222,34 +214,20 @@ def prepare(root):
     config = read(root / "config.json")
     abra.resource_options(config)
     schedule = read(root / "schedule.json")
-    order = schedule["order"]
-    overrides = config.get("backends", {})
-    if overrides.keys() - set(order):
-        raise ValueError("unused backend")
-    from general_rollout.engine.files import freeze
-
-    freeze(
-        PRIVATE / "experiments" / root.name / "owner.json",
-        dict(experiment=str(root.resolve())),
-    )
-    return assemble(config, schedule, PRIVATE / "experiments" / root.name)
+    return assemble(config, schedule, artifacts(root))
 
 
 def assemble(config, schedule, folder=None):
     result = {}
-    overrides = config.get("backends", {})
     for name in schedule["order"]:
-        mod, _, default = adapter(name)
+        mod, _, _ = adapter(name)
         args = [
             name,
             str(folder) if folder else None,
             schedule.get("ids", {}).get(name),
-            overrides.get(name, default),
             config.get("limits_by_dataset", {}).get(name, config.get("limits")),
-            config.get("cloud", {}).get("registry"),
             config.get("solve_timeout_sec"),
             schedule.get("bindings", {}).get(name),
-            folder is not None and config.get("share_material", False),
         ]
         if getattr(mod, "interpreter", None):
             proc = subprocess.run(
@@ -270,7 +248,7 @@ if __name__ == "__main__":
     import io
 
     os.umask(0o077)
-    name, path, ids, backend, *limits = json.load(sys.stdin)
+    name, path, ids, *limits = json.load(sys.stdin)
     with contextlib.redirect_stdout(io.StringIO()):
-        rows = prepare_one(name, Path(path) if path else None, ids, backend, *limits)
+        rows = prepare_one(name, Path(path) if path else None, ids, *limits)
     print(json.dumps(rows))

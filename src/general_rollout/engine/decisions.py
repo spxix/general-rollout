@@ -6,11 +6,11 @@ from concurrent.futures import ThreadPoolExecutor
 from general_rollout.abra import abra, analysis_host
 from general_rollout.abra.audit import audit_wire, check_users, skipped_turns
 from general_rollout.grading.judge import JudgeExhausted, TransportExhausted
+from general_rollout.paths import BASE
 
 from . import archive, grade, ledger, replay
 from .errors import InconclusiveVerifier
 from .files import encoded, freeze, read, sha, write
-from .prepare import BASE
 
 
 def evidence(root, s):
@@ -86,7 +86,7 @@ def resolve(root, s, meta, journal, unit, c, schedule):
         and source["verified"]
         and journal["source_sha256"] == sha(encoded(source))
     )
-    inputs = archive.inputs(root, s, "answer", meta["backend"])
+    inputs = archive.inputs(root, s, "answer")
     spec = read(inputs / "task_spec.json")
     abra.require(
         all(sha((inputs / n).read_bytes()) == v for n, v in meta["files"].items())
@@ -285,7 +285,7 @@ def assess(root, cache, *, historical=False):
 
     c = read(root / "config.json")
     analysis_host.configure(c)
-    rows = ledger.manifest(root, BASE, historical=historical, archived=True)
+    rows = ledger.manifest(root, BASE, archived=True)
     schedule = read(root / "schedule.json")
     units = {
         (v["dataset"], cid): u for u, v in schedule["units"].items() for cid in v["ids"]

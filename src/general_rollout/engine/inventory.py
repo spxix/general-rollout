@@ -10,9 +10,7 @@ from .files import encoded, write
 
 
 def isolation_mode(config):
-    mode = config.get("isolation_mode", config.get("mode", "strict"))
-    if config.get("mode", mode) != mode:
-        raise RolloutError("invalid_config", "preflight", field="isolation_mode")
+    mode = config.get("isolation_mode", "strict")
     if mode not in ("strict", "sample"):
         raise RolloutError("invalid_config", "preflight", field="isolation_mode")
     return mode

@@ -1,6 +1,7 @@
 """Explicit recovery keeps the original receipt and binds each exception to evidence."""
 
 from general_rollout.abra import abra, analysis_host
+from general_rollout.paths import BASE
 
 from . import ledger
 from .controller import activate_mode, owners, receipts, request
@@ -8,7 +9,6 @@ from .dispatch import TERMINAL, external_runs
 from .files import encoded, freeze, read, sha
 from .grade import quota
 from .inventory import strict
-from .prepare import BASE
 
 require = abra.require
 

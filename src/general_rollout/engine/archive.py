@@ -12,22 +12,22 @@ from general_rollout.abra.analysis_host import ssh
 from general_rollout.abra.audit import audit
 from general_rollout.abra.batch import Batch
 from general_rollout.benchmarks import adapter
+from general_rollout.paths import BASE, artifacts
 
 from .files import encoded, freeze, read, sha, write
 from .ledger import Sample, record_answer
-from .prepare import BASE, PRIVATE
 from .quota import EXHAUSTED
 
 
 def material(root, s):
-    return PRIVATE / "experiments" / root.name / s.dataset / s.case
+    return artifacts(root) / s.dataset / s.case
 
 
 def packet(root, s, kind):
     return material(root, s) / s.path.name / kind
 
 
-def inputs(root, s, kind, backend):
+def inputs(root, s, kind):
     if kind == "verify":
         return packet(root, s, kind) / "inputs"
     return material(root, s) / "inputs"
@@ -60,7 +60,7 @@ def capture(root, rec, item, q=None):
     meta = rec["inputs"][item["id"]]
     s = Sample(**meta["sample"])
     src = packet(root, s, kind)
-    spec = read(inputs(root, s, kind, meta["backend"]) / "task_spec.json")
+    spec = read(inputs(root, s, kind) / "task_spec.json")
     identity = dict(run=rid, session=item["sessionId"], task=item["taskId"])
     dest = src / rid
     path = dest / "archive.json"
@@ -262,7 +262,7 @@ def supplement(root, sample, proof, a):
         and not a["images"]
         and not a["receipt"]["active_tools"]
     ):
-        folder = inputs(root, sample, "answer", "local")
+        folder = inputs(root, sample, "answer")
         spec = read(folder / "task_spec.json")
         if (
             spec.get("tools")
@@ -282,7 +282,7 @@ def validate(root, rec, item, proof):
     kind = rec["kind"]
     src = packet(root, s, kind)
     rid = rec["run_id"]
-    spec = read(inputs(root, s, kind, meta["backend"]) / "task_spec.json")
+    spec = read(inputs(root, s, kind) / "task_spec.json")
     abra.require(
         sha((src / rid / "archive.json").read_bytes()) == proof["archive_sha256"]
     )
@@ -345,7 +345,7 @@ def validate(root, rec, item, proof):
     tools = getattr(mod, "tools", spec["tools"]) if kind == "answer" else []
     if kind == "answer" and spec.get("guest", {}).get("custom_tools"):
         custom = spec["guest"]["custom_tools"]
-        path = inputs(root, s, kind, meta["backend"]) / custom["file"]
+        path = inputs(root, s, kind) / custom["file"]
         abra.require(
             sha(path.read_bytes()) == custom["sha256"] == meta["files"][custom["file"]]
         )
@@ -431,7 +431,7 @@ def _read_current(root, s, proof, archived):
     rec = read(root / "runs" / identity["run"] / "receipt.json")
     abra.require(rec["run_id"] == identity["run"] and rec["kind"] == "answer")
     (meta,) = [v for v in rec["inputs"].values() if v["sample"] == vars(s)]
-    spec = read(inputs(root, s, "answer", meta["backend"]) / "task_spec.json")
+    spec = read(inputs(root, s, "answer") / "task_spec.json")
     request = dict(
         root=base,
         sessionId=identity["session"],

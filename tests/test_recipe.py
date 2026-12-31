@@ -50,7 +50,7 @@ class RecipeTests(unittest.TestCase):
 
     def test_profile_cannot_expand_tool_budget(self):
         r = Recipe()
-        cfg = read(ROOT / "examples/models.json")["providers"][
+        cfg = read(ROOT / "configs/models.json")["providers"][
             r.config["judge"]["service"]
         ]
         with patch.object(abra, "provider", return_value=cfg):
@@ -121,3 +121,48 @@ class RecipeTests(unittest.TestCase):
         )
         self.assertEqual(waves, [("alpha", [1]), ("beta", [2, 3])])
         self.assertEqual(checks, ["V"])
+
+    def test_material_is_cached_by_digest_but_archives_belong_to_runs(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from general_rollout.engine import archive, ledger, prepare
+        from general_rollout.engine.files import sha, write
+        from general_rollout.paths import artifacts
+
+        with TemporaryDirectory() as d:
+            work = Path(d).resolve()
+            processed = work / ".data/processed"
+            runs = work / "runs"
+            s = ledger.Sample("aa", "fixture", 1)
+            with (
+                patch.object(prepare, "PROCESSED", processed),
+                patch.object(prepare, "RUNS", runs),
+            ):
+                for name in ("first", "second"):
+                    root = runs / name
+                    p = archive.material(root, s)
+                    p.mkdir(mode=0o700, parents=True)
+                    self.assertEqual(p, artifacts(root) / s.dataset / s.case)
+                    for fn in ["inputs/instruction.md", "reference.json"]:
+                        target = p / fn
+                        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                        write(target, b"test")
+                    prepare.share_material(
+                        p,
+                        s.dataset,
+                        s.case,
+                        dict(
+                            files={"instruction.md": sha(b"test")},
+                            reference=sha(b"test"),
+                        ),
+                    )
+                    self.assertTrue(
+                        archive.packet(root, s, "answer").is_relative_to(root)
+                    )
+            self.assertTrue(
+                (archive.material(runs / "first", s) / "reference.json").samefile(
+                    archive.material(runs / "second", s) / "reference.json"
+                )
+            )
+            self.assertEqual([p.name for p in processed.iterdir()], ["materials"])

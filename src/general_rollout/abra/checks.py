@@ -144,7 +144,7 @@ def judge(cfg):
     return route(cfg)
 
 
-def online(recipe, c, own):
+def online(recipe, c, own, *, provision=False):
     analysis_host.configure(c)
     private_text(PRIVATE / "analysis-ssh.key")
     require(route(c) == c["route"])
@@ -156,14 +156,16 @@ def online(recipe, c, own):
         + shlex.quote(analysis_host.sessions(c))
         + " && python3 -c 'import sys;assert sys.version_info>=(3,11)'"
     )
+    math = {}
     if {"arxivmath", "apex"}.intersection(recipe.order):
-        from general_rollout.grading.matharena import grade_batch
+        from general_rollout.grading.install_math import ensure
 
-        grade_batch([])
+        math["analysis_math"] = ensure(provision=provision)
     refs = image_inventory(recipe, verify=True)
     other = [r for r in inventory.scan() if r["runId"] not in own]
     # --slots is the net capacity allocated to this batch, after accounting for peers.
     return dict(
+        **math,
         images=len(refs),
         outside_active=len(other),
         allocated_slots=c["slots"],

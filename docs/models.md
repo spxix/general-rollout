@@ -1,8 +1,8 @@
 # 登记模型服务
 
-[首页](../README.md) · [账号与环境](environment.md) · [运行与对比](operations.md#报告与对比)
+[首页](../README.md) · [环境配置](../README.md#环境配置) · [运行评测](../README.md#运行评测)
 
-**同一份代码可评测多种模型。** 每批用 `--model` 选择一个别名。配置存在工作目录的 `.private/`，无需改 Python 或配方。只使用样例网关时，运行 `uv run rollout setup config`，填写网关服务文件的 `token` 和环境信息即可使用 `flash`。
+每个别名绑定一个服务、一个模型 ID 和一个额度账户。先运行 `uv run rollout setup`，只修改工作目录下的 `.private/` 副本。默认别名 `flash` 已登记。
 
 ## 接入一个新服务
 
@@ -48,7 +48,7 @@ models=reasoner-v1
 }
 ```
 
-`thinkingLevelMap` 将配方的 `max` 映射到服务实际支持的最高等级。这里发送 `high`，样例网关发送 `max`。按服务协议设置 `maxTokensField`。多轮请求必须回传推理内容时，参考[网关样例](../examples/models.json)的 `requiresReasoningContentOnAssistantMessages`。
+`thinkingLevelMap` 将配方的 `max` 映射到服务实际支持的最高等级。这里发送 `high`，样例网关发送 `max`。按服务协议设置 `maxTokensField`。多轮请求必须回传推理内容时，参考[网关模板](../configs/models.json)的 `requiresReasoningContentOnAssistantMessages`。
 
 v2 固定 temperature 和 top_p 为 1，闭卷上下文 / 最大输出为 400,000 / 262,144，工具题为 320,000 / 65,536。服务需支持流式响应和对应的请求参数。全套还需要图片输入和多轮工具调用。不要在服务配置里覆盖采样参数。某项能力不支持时，仅选择支持的基准并标明范围。若需变更协议，应另建配方。
 
@@ -74,11 +74,10 @@ v2 固定 temperature 和 top_p 为 1，闭卷上下文 / 最大输出为 400,00
 
 同一服务新增模型时，在原服务的数组里追加一个模型对象，按需扩展 `models=`，再增加一个别名。相同模型部署在两个服务上时，分别登记服务文件和服务键。若被测服务与网关裁判共用额度，`quota` 同样填 `ds_flash_1214_gateway`。
 
-## 验证与使用
+## 验证和切换
 
 ```bash
 uv run rollout models
-uv run rollout doctor --model candidate
 uv run rollout doctor --model candidate --online
 ```
 
@@ -90,8 +89,4 @@ uv run rollout doctor --model candidate --online
 uv run rollout run --name candidate-v2 --model candidate --slots "${SLOTS:?set SLOTS}"
 ```
 
-换模型时使用新批次名。同一批次续跑须保持模型、服务地址和协议一致。已有同范围、同配方的基线时，可在复核后执行以下命令生成[对比报告](operations.md#报告与对比)。
-
-```bash
-uv run rollout report candidate-v2 --baseline runs/my-eval/report.json
-```
+切换回默认模型时，将 `--model candidate` 改为 `--model flash` 并使用新批次名。已有批次续跑时保留原模型、服务地址与协议。

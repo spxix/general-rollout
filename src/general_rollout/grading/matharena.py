@@ -1,5 +1,4 @@
 import io
-import sys
 from pathlib import Path
 from threading import BoundedSemaphore
 
@@ -35,12 +34,6 @@ def prepare(src, lock, wanted=None):
                 .encode()
             )
             yield cid, local(cid, prompt, dict(config=cfg, truth=str(row["answer"])))
-
-
-def load(source):
-    for name, meta in read(Path(__file__).with_name("matharena.json")).items():
-        checked(source / name, meta["sha256"])
-    sys.path.insert(0, str(source))
 
 
 def grade(ref, answer):

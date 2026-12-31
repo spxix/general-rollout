@@ -1,9 +1,10 @@
 """Isolated Python environments, installed only for selected protocols."""
 
+import shutil
 import subprocess
 import zipfile
 
-from general_rollout.engine.files import freeze, read, sha
+from general_rollout.engine.files import encoded, read, sha, write
 from general_rollout.paths import BASE, LOCAL, SetupError, secure
 
 from .fetch import github
@@ -16,20 +17,25 @@ def environment(name, version, lock, offline=False):
     digest = sha(lock.read_bytes())
     if marker.exists() and interpreter.exists() and read(marker) == digest:
         return interpreter
-    if offline:
-        raise SetupError(f"请先运行 rollout setup {name} 安装隔离环境")
-    if not interpreter.exists():
+    uv = ["uv", "--offline"] if offline else ["uv"]
+    try:
+        if not interpreter.exists():
+            subprocess.run(
+                [*uv, "venv", "--no-project", "--python", version, str(folder)],
+                check=True,
+                capture_output=True,
+            )
         subprocess.run(
-            ["uv", "venv", "--no-project", "--python", version, str(folder)],
+            [*uv, "pip", "sync", "--python", str(interpreter), str(lock)],
             check=True,
             capture_output=True,
         )
-    subprocess.run(
-        ["uv", "pip", "sync", "--python", str(interpreter), str(lock)],
-        check=True,
-        capture_output=True,
-    )
-    freeze(marker, digest)
+    except subprocess.CalledProcessError:
+        hint = (
+            "请先联网准备依赖或补全 uv 缓存" if offline else "请检查 Python 版本和包源"
+        )
+        raise SetupError(f"{name} 环境安装失败，{hint}") from None
+    write(marker, encoded(digest), replace=True)
     return interpreter
 
 
@@ -76,10 +82,7 @@ def validator(fetch, kind):
                     target = path.parent / member.filename
                     if not target.resolve().is_relative_to(path.parent):
                         raise ValueError("resource path")
-                    data = archive.read(member)
-                    from general_rollout.engine.files import write
-
-                    write(target, data)
+                    write(target, archive.read(member))
 
 
 def worker(interpreter, module):
@@ -95,12 +98,38 @@ def worker(interpreter, module):
     ]
 
 
-def templates():
-    """Create editable private examples, preserving every existing file."""
-    from general_rollout.engine.files import write
-    from general_rollout.paths import PRIVATE, ROOT
+def abra_cli(offline=False):
+    if shutil.which("abra"):
+        return "available"
+    if not shutil.which("npm"):
+        raise SetupError("请先安装 Node.js 22.9 以上版本和 npm，再执行 rollout setup")
+    target = secure(LOCAL / "abra")
+    args = [
+        "npm",
+        "install",
+        "--prefix",
+        str(target),
+        "--@spxix:registry=https://npm.simplexfoundry.com/",
+        "@spxix/abra-cli@0.1.21",
+        "--no-audit",
+        "--no-fund",
+    ]
+    if offline:
+        args.append("--offline")
+    process = subprocess.run(args, capture_output=True)
+    if process.returncode or not shutil.which(
+        "abra", path=str(target / "node_modules/.bin")
+    ):
+        raise SetupError(
+            "Abra CLI 安装失败，请检查内部 npm 源访问权限或提前安装 @spxix/abra-cli@0.1.21"
+        )
+    return "installed"
 
-    examples = ROOT / "examples"
+
+def templates():
+    """Create editable private configurations, preserving every existing file."""
+    from general_rollout.paths import CONFIGS, PRIVATE
+
     secure(PRIVATE / "llm")
     created = []
     for source, target in [
@@ -110,6 +139,6 @@ def templates():
     ]:
         path = PRIVATE / target
         if not path.exists() and not path.is_symlink():
-            write(path, (examples / source).read_bytes())
+            write(path, (CONFIGS / source).read_bytes())
             created.append(target)
     return dict(created=created)
