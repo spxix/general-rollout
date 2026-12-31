@@ -9,7 +9,7 @@
 | 位置 | 职责 |
 |---|---|
 | [cli.py](../src/general_rollout/cli.py)、[config.py](../src/general_rollout/config.py)、[paths.py](../src/general_rollout/paths.py) | 解析显式运行参数、私有配置、权限和工作路径 |
-| [abra/](../src/general_rollout/abra/) | 复用原生登录，绑定模型和裁判，处理 Harness 请求、AgenticFS 采集和参数核验。镜像维护按需读取凭据 |
+| [abra/](../src/general_rollout/abra/) | 复用原生登录，绑定模型和裁判，处理 AbraLite 请求、AgenticFS 采集和参数核验。镜像维护按需读取凭据 |
 | [data/](../src/general_rollout/data/) | 按配方加载基准，校验下载、隔离环境、题序和材料 |
 | [engine/](../src/general_rollout/engine/) | 编排批次、并发与额度，按固定 UUID 派发，通过账本续跑、归档、复判和封存 |
 | [grading/](../src/general_rollout/grading/) | 共享数学判分、隔离校验器、裁判请求和轨迹复核 |
@@ -21,7 +21,7 @@
 
 ## 新增基准
 
-在 [benchmarks/](../src/general_rollout/benchmarks/) 下按基准 ID 新建 Python 包并登记配方。沿用现有判分方式时，无需改 CLI、调度器、Harness 或报告模板。
+在 [benchmarks/](../src/general_rollout/benchmarks/) 下按基准 ID 新建 Python 包并登记配方。沿用现有判分方式时，无需改 CLI、调度器、AbraLite 或报告模板。
 
 基准 ID 取完整官方名称，保留官方版本号、年份和区分子集的名称。未发布版本号时不补版本。统一用 [benchmark_id](../src/general_rollout/benchmarks/__init__.py) 计算 `re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")`，不缩写、不拆驼峰。比如 `AutomationBench v1.0.6` 对应 `automationbench_v1_0_6`，`MMMU-Pro Vision-only` 对应 `mmmu_pro_vision_only`。包名、配方键和 `--dataset` 必须相同。
 
@@ -51,15 +51,15 @@
 |---|---|
 | `recipe.json` | 基准顺序、图像输入要求、构建摘要、模型请求参数、工具和裁判约束、超时 |
 | `inventory.json` | 发布版本、抽样规则、样本数、来源锁及题单、顺序、材料摘要 |
-| `builds/<repo>.json` | 经过验证的 Harness 提交、运行镜像摘要和构建凭证 |
+| `builds/abralite.json` | 经过验证的 AbraLite 提交、运行镜像摘要和构建凭证 |
 
-### Harness 构建
+### AbraLite 构建
 
-`setup` 和 `data` 只选择配方，不加载 Harness 构建。`run` 在派发前核对所选 Harness 的构建、镜像和请求参数。`run` 与 `images` 都须显式传入 `--recipe` 和 `--repo`，可选的 `--commit` 须匹配该组合的锁定提交。
+`setup` 和 `data` 只选择配方。`run` 和 `images` 必须显式传入 `--recipe` 和 `--repo abralite`，可选的 `--commit` 须与配方锁定的提交一致。
 
-使用原生 Abra 验证对应仓库的 40 位小写提交和 Linux amd64 外层镜像。记录已核验作答的 Run、Session、Task 和镜像摘要。核对真实工具题回执的 `runtime.contextWindow`、`runtime.maxTokens` 和 `compaction.reserveTokens`。将实测值记入构建凭证，Lite 使用 `lite_defaults`，Next 使用 `tool_limits`，两者都须与配方的 `tool_limits` 一致。将凭证原始字节的 SHA-256 写入新配方 `builds` 下对应的仓库名。评测只复用已验证构建，无需本地检出 Harness。
+使用原生 Abra 验证 AbraLite 的 40 位小写提交和 Linux amd64 外层镜像。记录已核验作答的 Run、Session、Task 和镜像摘要。将工具题回执中的 `runtime.contextWindow`、`runtime.maxTokens` 和 `compaction.reserveTokens` 记入构建凭证的 `lite_defaults`，核对配方的 `tool_limits`。将凭证原始字节的 SHA-256 写入 `recipe.json` 的 `builds.abralite`。
 
-提交请求在 [Abra 适配层](../src/general_rollout/abra/abra.py)指定顶层 `repo` 和 `commit`。只有 Next 设置 `disable-dag-filter` 和图片模型环境变量。Lite 工具题继承构建预算并保留原生记忆开关。采集与复判共用[运行时校验](../src/general_rollout/abra/audit.py)。适配器只描述任务、数据、工具和判分规则。
+[Abra 适配层](../src/general_rollout/abra/abra.py) 在请求顶层指定 `repo` 和 `commit`，保留原生记忆开关。采集与复判共用[运行时校验](../src/general_rollout/abra/audit.py)。基准适配器只描述任务、数据、工具和判分规则。
 
 在 `recipe.json` 的 `order` 中登记基准，含图题也登记到 `image_inputs`。在 `inventory.json` 的 `sources`、`public`、`datasets` 中分别记录来源、选题依据、计数与摘要。独立核对题单、题序和材料后再锁定全套摘要。变更镜像后重新核对工具行为和材料摘要。`data prepare --recipe "$RECIPE" --runtime` 可额外获取工具语料和索引。
 
@@ -70,7 +70,6 @@
 ```bash
 uv sync --locked --extra registry
 uv run rollout images --recipe general_eval_v2 --repo abralite --check
-uv run rollout images --recipe general_eval_v2 --repo abranext --check
 uv run rollout images --recipe general_eval_v2 --repo abralite --inspect
 ```
 
@@ -79,12 +78,12 @@ uv run rollout images --recipe general_eval_v2 --repo abralite --inspect
 ### 同步一个镜像
 
 1. 确认来源版本、许可证、架构和原始清单摘要。DeepSWE v1.1 的来源在各题来源锁的 `source`。自建运行镜像应先构建并验证，再按锁定摘要同步。
-2. 在新配方的来源锁或 `builds/<repo>.json` 写入目标仓库和摘要。对应更新 `inventory.json` 的 `source_lock` 或 `recipe.json` 的 `builds` 项，使用相应文件原始字节的 SHA-256。检查 `images --recipe "$RECIPE" --repo "$REPO"` 输出。
-3. 指定来源完整地址、配方名、Harness 和清单中的一条目标地址。下列命令会写入仓库。多架构来源选取唯一的 Linux amd64 清单。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
+2. 在新配方的来源锁或 `builds/abralite.json` 写入目标仓库和摘要。对应更新 `inventory.json` 的 `source_lock` 或 `recipe.json` 的 `builds` 项，使用相应文件原始字节的 SHA-256。检查 `images --recipe "$RECIPE" --repo abralite` 输出。
+3. 指定来源完整地址、配方名和清单中的一条目标地址。下列命令会写入仓库。多架构来源选取唯一的 Linux amd64 清单。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
 
 ```bash
-uv run rollout images --recipe "$RECIPE" --repo "$REPO" --sync "$SOURCE" "$TARGET"
-uv run rollout images --recipe "$RECIPE" --repo "$REPO" --inspect
+uv run rollout images --recipe "$RECIPE" --repo abralite --sync "$SOURCE" "$TARGET"
+uv run rollout images --recipe "$RECIPE" --repo abralite --inspect
 ```
 
 ## 会话归档
@@ -104,4 +103,4 @@ uv run rollout data verify --recipe general_eval_v2 --offline
 uv run rollout images --recipe general_eval_v2 --repo abralite
 ```
 
-测试覆盖两种 Harness 的相同任务输入、[参考隔离](../src/general_rollout/engine/prepare.py)、异常终止与判分重放。验证协议时分别记录真实运行证据和离线请求检查的范围。更新[基准目录](../README.md#基准目录)和对应配方说明。提交前确认 Git 中没有题库、运行结果或凭据。
+测试覆盖 AbraLite 的请求参数、[参考隔离](../src/general_rollout/engine/prepare.py)、异常终止与判分重放。验证协议时分别记录真实运行证据和离线请求检查的范围。更新[基准目录](../README.md#基准目录)和对应配方说明。提交前确认 Git 中没有题库、运行结果或凭据。

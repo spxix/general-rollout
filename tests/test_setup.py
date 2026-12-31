@@ -62,8 +62,8 @@ class Setup(unittest.TestCase):
                     ]
                 reject([*start, *TARGET[2:]], "--recipe")
                 reject([*start, *TARGET[:2]], "--repo")
-                reject([*start, *TARGET[:3], "unknown"], "--repo")
                 for flags in (
+                    [*TARGET[:3], "unknown"],
                     ["--recipe", "missing", *TARGET[2:]],
                     [*TARGET, "--commit", "a" * 40],
                     [*TARGET, "--commit", ""],

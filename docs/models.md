@@ -26,8 +26,8 @@
 
 - `baseUrl` 填开发机和沙盒都能访问的完整 HTTPS 服务根地址。程序原样使用该地址，不会补路径。请把凭据放在原生凭据字段中，避免写入 URL。
 - `id` 使用服务提供的原始模型 ID。同一 provider 内的 ID 必须唯一，不同 provider 可登记同名模型。`--provider` 和 `--model` 必须同时精确匹配，区分大小写。框架按 provider 管理共享额度。
-- 请求只包含命中的 provider 和模型。原生扩展字段随模型传递。v2 依[配方](../recipes/general_eval_v2/recipe.json)指定推理等级 `max`、temperature 和 top_p 为 1。两种 Harness 共用同一预算。闭卷上下文和最大输出分别为 400,000 和 262,144。工具题上下文为 360,000，最大输出为 65,536，压缩预留为 32,768。请按服务实际能力填写 `thinkingLevelMap`。
-- 含图的 HLE-Diamond 和 MMMU-Pro Vision-only 要求模型支持图片。如果声明了 `input`，请确认包含 `image`。Lite 在图片任务中为未声明 `input` 的模型补充文本和图片输入能力。
+- 请求只包含命中的 provider 和模型。原生扩展字段随模型传递。v2 依[配方](../recipes/general_eval_v2/recipe.json)指定推理等级 `max`、temperature 和 top_p 为 1。闭卷上下文和最大输出分别为 400,000 和 262,144。工具题上下文为 360,000，最大输出为 65,536，压缩预留为 32,768。请按服务实际能力填写 `thinkingLevelMap`。
+- 含图的 HLE-Diamond 和 MMMU-Pro Vision-only 要求模型支持图片。如果声明了 `input`，请确认包含 `image`。AbraLite 在图片任务中为未声明 `input` 的模型补充文本和图片输入能力。
 - BrowseComp-Plus、HLE-Diamond、AA-LCR v1.1 和 AA-Omniscience Public v1.1 固定使用 Simplex 网关的 `deepseek-v4.1-flash-1214` 判分。更换作答模型时保留该项及其令牌。
 
 ## 同一网关的多个模型

@@ -19,7 +19,7 @@ REGISTRY = registry.REGISTRY
 def build(recipe):
     repo = recipe.config["repo"]
     if repo not in ("abranext", "abralite") or repo not in recipe.protocol["builds"]:
-        raise SetupError("配方没有该 repo 的已验证构建")
+        raise SetupError("--repo 在指定配方中没有已验证的构建")
     path = recipe.folder / "builds" / f"{repo}.json"
     if not path.is_file():
         raise SetupError("缺少所选 Harness 的构建凭证")

@@ -1,6 +1,6 @@
 # 标准横评 v2
 
-[基准目录](../../README.md#基准目录) · [协议](recipe.json) · [题集对照](inventory.json) · [构建凭证](builds/)
+[基准目录](../../README.md#基准目录) · [协议](recipe.json) · [题集对照](inventory.json) · [AbraLite 构建凭证](builds/abralite.json)
 
 11 项共 2,679 题，其中 2,163 题闭卷、516 题在隔离的内层容器中运行。每题一次正式作答。配方顺序固定，单项或部分运行仅报告所选范围。
 
@@ -9,7 +9,7 @@
 | 闭卷 | 400,000 | 262,144 | 32,768 | 禁用 |
 | 工具题 | 360,000 | 65,536 | 32,768 | 按基准限定，断网 |
 
-通过 `--repo` 显式选择 [AbraLite](builds/abralite.json) 或 [AbraNext](builds/abranext.json)。两者各自锁定源码提交和外层镜像，内层镜像相同。Lite 保留原生会话记忆，DeepSWE v1.1 和 OfficeQA Pro v1 的读写工具允许使用记忆。闭卷和仅使用 Guest 工具的任务没有相应读写权限。
+运行时显式指定 `--repo abralite`，配方锁定源码提交和镜像摘要。AbraLite 保留原生会话记忆，DeepSWE v1.1 和 OfficeQA Pro v1 的读写工具允许使用记忆。闭卷和仅使用 Guest 工具的任务没有相应读写权限。
 
 思考等级 max，温度与 top_p 均为 1，单题作答超时 10,800 秒。模型档案不得扩大工具题输出预算。需要模型裁判的四项使用 DeepSeek V4.1 Flash 1214，minimal、温度 0、输出上限 32,768。各项与上游的抽样、提示、工具和判分差异见各基准目录。
 

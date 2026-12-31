@@ -37,8 +37,7 @@ def parser():
         p.add_argument(
             "--repo",
             required=True,
-            choices=("abranext", "abralite"),
-            help="选择配方中已验证的 Harness",
+            help="指定 Harness，例如 abralite",
         )
         p.add_argument(
             "--commit",
