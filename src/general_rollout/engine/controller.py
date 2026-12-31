@@ -176,7 +176,7 @@ def owners(root, records, rows):
     return used
 
 
-def request(root, rows, group, kind, c, schedule, clear):
+def request(root, rows, group, kind, c, clear):
     inputs = {}
     metadata = {}
     name = group[0].dataset
@@ -193,9 +193,7 @@ def request(root, rows, group, kind, c, schedule, clear):
         require(cid not in inputs)
         inputs[cid] = (dest, hashes)
         metadata[cid] = dict(sample=vars(s), files=hashes, backend=backend, clear=clear)
-    return metadata, abra.payload(
-        c, schedule, clear, name, backend, inputs, kind == "verify"
-    )
+    return metadata, abra.payload(c, clear, name, backend, inputs, kind == "verify")
 
 
 def activity(root, c, sessions, q, unidentified=0):
@@ -564,7 +562,7 @@ def run(root, limit=None):
                                         for cid in r["ids"]
                                     ]
                                     rebuilt_meta, rebuilt_data = request(
-                                        root, rows, grp, kind, c, schedule, clear
+                                        root, rows, grp, kind, c, clear
                                     )
                                     if (
                                         rebuilt_meta == r["inputs"]
@@ -815,9 +813,7 @@ def run(root, limit=None):
                     if group[0].dataset in held or (kind == "answer" and q.paused()):
                         continue
                     try:
-                        metadata, data = request(
-                            root, rows, group, kind, c, schedule, clear
-                        )
+                        metadata, data = request(root, rows, group, kind, c, clear)
                     except (ValueError, KeyError, OSError) as exc:
                         held.add(group[0].dataset)
                         save(

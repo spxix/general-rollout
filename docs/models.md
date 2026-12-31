@@ -1,55 +1,47 @@
 # 登记和切换模型
 
-所有服务都在工作目录的 `.private/config.yaml` 中登记。首次执行 [`uv run rollout setup`](../README.md#首次使用) 自动生成该文件。保留默认服务 `ds_flash_1214_gateway`，BrowseComp-Plus、HLE-Diamond、AA-LCR 和 AA-Omniscience 使用它做[固定裁判](../recipes/general_eval_v2/recipe.json)。
+[首次使用](../README.md#首次使用)时，`uv run rollout setup` 创建 `.private/config.yaml`。只编辑这一份文件。把原生 `models.json` 的 `providers` 对象写成等价的 YAML，保留所有字段名、层级和数组。不要把密钥写入仓库中的[脱敏模板](../config.example.yaml)。
 
 ## 新增服务
 
-在现有的 `services` 下增加以下 `lab` 项，与 `ds_flash_1214_gateway` 同级。将示例地址、令牌、模型 ID 和推理等级换成实际值。这个示例使用兼容 OpenAI Chat Completions 的推理服务。
+在已有的 `providers` 下加入下例的 `lab` 项，与 `ds_flash_1214_gateway` 同级。将地址、密钥和模型信息换成服务实际提供的值。已有服务新增模型时，直接在该服务的 `models` 数组中追加对象。
 
 ```yaml
   lab:
-    url: https://inference.example.org/v1
-    sandbox_url: https://sandbox.example.org/v1
-    token: ""
-    quota: lab-team
+    baseUrl: https://inference.example.org/v1
+    apiKey: ""
     api: openai-completions
     authHeader: true
     compat:
       supportsDeveloperRole: false
       supportsReasoningEffort: true
     models:
-      candidate:
-        id: reasoner-v1
+      - id: reasoner-v1
         reasoning: true
-        thinkingLevelMap: {max: high}
+        thinkingLevelMap:
+          max: high
         compat:
           maxTokensField: max_tokens
 ```
 
-| 字段 | 填写方式 |
-|---|---|
-| `lab`、`candidate` | 服务名和模型别名，只用字母、数字、下划线或短横线。别名全局唯一 |
-| `url`、`sandbox_url` | 开发机和沙盒共用一个地址时删掉 `sandbox_url`。填写 HTTPS 服务根地址，末尾没有 `/v1` 或 `/v2` 时自动补 `/v1`。不要包含凭据、查询参数或聊天接口路径 |
-| `token` | 两个地址共用的密钥。用引号包裹，直接在私有文件中编辑 |
-| `quota` | 共享同一额度的服务使用相同名称。与网关裁判共用额度时填 `ds_flash_1214_gateway`。多个批次仍需分配各自的并发 |
-| `id` | 服务实际接受的模型 ID。同一服务新增模型只需在 `models` 下追加一个别名及其能力，ID 在该服务内唯一 |
-| `thinkingLevelMap`、`compat` | 将配方的 `max` 映射到支持的推理等级，并指定输出上限字段。需要回传推理内容时参考[默认模板](../config.example.yaml) |
+- `baseUrl` 填开发机和沙盒都能访问的完整 HTTPS 服务根地址。程序原样使用该地址，不会补路径。请把凭据放在原生凭据字段中，避免写入 URL。
+- `id` 使用服务提供的原始模型 ID。所有 provider 中只能有一项与本次 `--model` 完全匹配，区分大小写。框架按 provider 管理共享额度。
+- 请求只包含命中的 provider 和模型。原生扩展字段随模型传递。v2 依[配方](../recipes/general_eval_v2/recipe.json)指定推理等级 `max`、temperature 和 top_p 为 1。闭卷上下文和最大输出分别为 400,000 和 262,144，工具题为 320,000 和 65,536。请按服务实际能力填写 `thinkingLevelMap`。
+- BrowseComp-Plus、HLE-Diamond、AA-LCR 和 AA-Omniscience 固定使用 `ds_flash_1214_gateway` 的 `deepseek-v4.1-flash-1214` 判分。更换作答模型时保留该项及其令牌。
 
-v2 固定 temperature 和 top_p 为 1。闭卷的上下文和最大输出分别为 400,000 和 262,144，工具题为 320,000 和 65,536。服务需支持流式响应和相应参数，全套还需支持图片和多轮工具调用。若能力有限，可用 `--dataset` 选择支持的基准。修改评测协议请[新建配方](development.md#配方版本)。
+## 选择模型
 
-## 切换模型
-
-将 `defaults.model` 改成 `candidate` 即可切换默认模型。只对本次评测切换时可用命令行覆盖。先确认别名和预检结果。
+先查看登记结果，再按原始 ID 检查。预检不会调用模型。真实令牌有效性和请求兼容性在正式运行时验证。
 
 ```bash
 uv run rollout models
-uv run rollout doctor --model candidate --online
+uv run rollout doctor --model reasoner-v1 --online
 ```
 
-`model` 失败时核对所选服务、令牌格式和模型 ID，`judge` 失败时核对默认网关。预检不会调用模型，服务连通性、令牌有效性和真实请求兼容性在正式运行时验证。
-
-以下命令会提交正式评测。切换模型时使用新批次名，既有批次继续使用原服务和协议。
+每个新批次都要显式指定三个参数。以下命令会提交正式评测，按本批获准额度填写并发数。
 
 ```bash
-uv run rollout run --name candidate-v2 --model candidate
+uv run rollout run --name lab-eval --model reasoner-v1 --slots 32
 ```
+
+恢复已有批次时保持服务、模型和配方不变，按[中断恢复](../README.md#中断恢复)执行。

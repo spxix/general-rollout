@@ -116,8 +116,15 @@ def target(c):
     )
 
 
-def entry(c, schedule, dataset, *, tools=False):
-    (model,) = provider(c)["models"]
+def stamp(native):
+    # Only a digest is recorded. Credentials can rotate without changing a run.
+    return sha(
+        encoded({k: v for k, v in native.items() if k not in ("apiKey", "headers")})
+    )
+
+
+def entry(c, *, tools, native=None):
+    (model,) = (provider(c) if native is None else native)["models"]
     if harness(c) == "abralite":
         opts = lite_settings(c, tools)
         model = dict(model)
@@ -134,29 +141,9 @@ def entry(c, schedule, dataset, *, tools=False):
         require(type(single) is int and single in (131072, 262144, single_window))
         window, cap = (320000, 65536) if tools else (single_window, single)
         model = dict(model, contextWindow=window, maxTokens=cap)
-    level = schedule.get("thinking_by_dataset", {}).get(
-        dataset, c.get("thinking_level", "max")
-    )
-    mapping = dict(model.get("thinkingLevelMap", {}), **c.get("thinking_map", {}))
-    require(
-        level in ("off", "minimal", "low", "medium", "high", "xhigh", "max")
-        and level in mapping
-        and mapping[level]
-    )
-    model = dict(
-        model,
-        thinkingLevelMap={level: mapping[level]},
-    )
-    if c.get("thinking_format"):
-        model["compat"] = {
-            **model.get("compat", {}),
-            "thinkingFormat": c["thinking_format"],
-        }
-    sampling = {
-        **model.get("samplingParams", {}),
-        **c.get("sampling_params", {}),
-        **schedule.get("sampling_by_dataset", {}).get(dataset, {}),
-    }
+    level = c["thinking_level"]
+    require(model.get("thinkingLevelMap", {}).get(level))
+    sampling = {**model.get("samplingParams", {}), **c.get("sampling_params", {})}
     require(
         not sampling.keys()
         & {
@@ -204,13 +191,13 @@ def resources(c, dataset):
     options = resource_options(c)
     # Highest priority first preserves the serialized key order of old requests.
     vm = dict(options.get("resources_by_dataset", {}).get(dataset, {}))
-    for defaults in (options.get("resources", {}), VM):
-        for key, value in defaults.items():
+    for source in (options.get("resources", {}), VM):
+        for key, value in source.items():
             vm.setdefault(key, value)
     return vm
 
 
-def payload(c, schedule, clear, dataset, backend, inputs, verify=False):
+def payload(c, clear, dataset, backend, inputs, verify=False):
     require(
         re.fullmatch("[a-f0-9]{40}", c["commit"])
         and set(clear) == {"env", "secretEnv"}
@@ -245,37 +232,29 @@ def payload(c, schedule, clear, dataset, backend, inputs, verify=False):
             dict(id=cid, query="Use the attached instruction.md.", files=files)
         )
     (tools,) = modes
-    model = entry(c, schedule, dataset, tools=tools)
     lite = harness(c) == "abralite"
+    images = lite and any(
+        read(folder / "task_spec.json").get("images") for folder, _ in inputs.values()
+    )
     if lite:
         require(backend in ("local", "dind") and (backend != "local" or not tools))
-        if any(
-            read(folder / "task_spec.json").get("images")
-            for folder, _ in inputs.values()
-        ):
-            require("image" in model.setdefault("input", ["text", "image"]))
-    route = (
-        {
-            "offline": dict(
-                baseUrl=OFFLINE,
-                api="openai-completions",
-                apiKey="unused",
-                models=[model],
-            )
-        }
-        if verify
-        else {c["service"]: dict(provider(c, sandbox=True), models=[model])}
-    )
-    if not verify:
-        # The idempotency record covers the public request, never the rotating token.
-        del route[c["service"]]["apiKey"]
     env = dict(
         ABRA_HARNESS_MODE="general",
         ABRA_GENERAL_IMAGE_MODEL=c["model"],
         ABRA_GENERAL_REQUEST_AUDIT="1",
         ABRA_GENERAL_TRACE="0" if verify else "1",
-        ABRA_MODELS_JSON=json.dumps(dict(providers=route), separators=(",", ":")),
     )
+    if verify:
+        # The verifier has no model access, including native provider extensions.
+        offline = dict(
+            baseUrl=OFFLINE,
+            api="openai-completions",
+            apiKey="unused",
+            models=[dict(id=c["model"])],
+        )
+        env["ABRA_MODELS_JSON"] = json.dumps(
+            dict(providers=dict(offline=offline)), separators=(",", ":")
+        )
     if lite:
         del env["ABRA_GENERAL_IMAGE_MODEL"]
         opts = lite_settings(c, tools)
@@ -284,8 +263,6 @@ def payload(c, schedule, clear, dataset, backend, inputs, verify=False):
                 env[name] = str(int(opts[k]))
         if "reserveTokens" in opts:
             env["ABRA_GENERAL_RESERVE_TOKENS"] = str(opts["reserveTokens"])
-    if not verify and route[c["service"]]["baseUrl"] == GATEWAY_URL:
-        env["ABRA_SESSION_AFFINITY_HEADER"] = DIGEST_HEADER
     if not verify and "compact_threshold" in c:
         threshold = c["compact_threshold"]
         require(tools and type(threshold) is int and threshold in (200000, 380000))
@@ -299,6 +276,11 @@ def payload(c, schedule, clear, dataset, backend, inputs, verify=False):
     return encoded(
         dict(
             mode="rollout",
+            **(
+                {}
+                if verify
+                else {"_selection": dict(tools=tools, images=images, model=c["model"])}
+            ),
             **target(c),
             sandbox="v2",
             commit=c["commit"],
@@ -327,8 +309,7 @@ def reserve(root, c, kind, inputs, data):
         **{k: c[k] for k in ("owner", "tenant", "commit", "image", "revision")},
     )
     if kind == "answer":
-        models = json.loads(json.loads(data)["env"]["ABRA_MODELS_JSON"])
-        url = models["providers"][c["service"]]["baseUrl"]
+        url = provider(c)["baseUrl"]
         receipt["endpoint_sha256"] = sha(url.rstrip("/").encode())
         freeze(root / "answer-endpoint.sha256", receipt["endpoint_sha256"])
     freeze(root / "runs" / rid / "receipt.json", receipt)
@@ -336,18 +317,29 @@ def reserve(root, c, kind, inputs, data):
 
 
 def authorize(data, c):
-    """Add the selected service credential only at the in-memory transport boundary."""
+    """Attach only the selected native provider, at the in-memory transport boundary."""
     body = json.loads(data)
-    routes = json.loads(body["env"]["ABRA_MODELS_JSON"])
-    require(set(routes["providers"]) == {c["service"]})
-    public = routes["providers"][c["service"]]
-    live = dict(provider(c, sandbox=True))
-    key = live.pop("apiKey")
-    require(sha(encoded(live)) == c["route"]["sandbox"])
-    require(public["baseUrl"] == live["baseUrl"] and "apiKey" not in public)
-    public["apiKey"] = key
-    body["env"]["ABRA_MODELS_JSON"] = json.dumps(routes, separators=(",", ":"))
+    selection = body.pop("_selection")
+    require(selection["model"] == c["model"])
+    native = provider(c)
+    require(stamp(native) == c["route"])
+    model = entry(c, tools=selection["tools"], native=native)
+    if selection["images"]:
+        require("image" in model.setdefault("input", ["text", "image"]))
+    wire = dict(native, models=[model])
+    env = body["env"]
+    env["ABRA_MODELS_JSON"] = json.dumps(
+        {"providers": {c["service"]: wire}}, separators=(",", ":"), allow_nan=False
+    )
+    if native["baseUrl"] == GATEWAY_URL:
+        env["ABRA_SESSION_AFFINITY_HEADER"] = DIGEST_HEADER
     return encoded(body)
+
+
+def audit_entry(c, model):
+    """Wire checks inspect only the protocol's active reasoning level."""
+    level = c["thinking_level"]
+    return dict(model, thinkingLevelMap={level: model["thinkingLevelMap"][level]})
 
 
 def send(root, receipt, data, quota):

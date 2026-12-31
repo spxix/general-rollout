@@ -5,6 +5,7 @@ import re
 from general_rollout.abra import abra, checks
 from general_rollout.abra.abra import require
 from general_rollout.benchmarks import adapter
+from general_rollout.config import load, registered, select
 from general_rollout.data.fetch import Fetch
 from general_rollout.data.recipe import Recipe
 from general_rollout.paths import BASE, RUNS, SetupError, secure
@@ -27,12 +28,13 @@ def signature(recipe):
     return sha(encoded([recipe.config, recipe.inventory, checks.build(recipe)]))
 
 
-def config(recipe, alias, slots):
+def config(recipe, model_id, slots):
     p = recipe.config
     limits = p["limits"]
-    if not 1 <= slots <= limits["slots"]:
+    if type(slots) is not int or not 1 <= slots <= limits["slots"]:
         raise SetupError("作答并发必须在配方范围内")
-    profile = checks.profile(alias)
+    selected = select(registered(load()), model_id)
+    profile = dict(**checks.identity(), **selected, quota=selected["service"])
     options = {
         k: p[k]
         for k in (
@@ -74,14 +76,7 @@ def config(recipe, alias, slots):
     )
     if recipe.needs_judge:
         c["judge_route"] = checks.judge(p["judge"])
-    for name in recipe.order:
-        tools = adapter(name)[2] == "dind"
-        model = abra.entry(c, {}, name, tools=tools)
-        require(
-            (model["contextWindow"], model["maxTokens"])
-            == ((320000, 65536) if tools else (400000, 262144))
-        )
-        require(model["samplingParams"] == p["sampling_params"])
+    checks.validate_model(recipe, c)
     c["revision"] = abra.cli("profile", "--json")["revision"]
     return c
 
@@ -192,7 +187,9 @@ def status(root):
     return dict(
         name=root.name,
         recipe=request["recipe"],
-        model=request["model"],
+        model=read(root / "config.json")["model"]
+        if (root / "config.json").exists()
+        else request["model"],
         prepared=(root / "manifest.sha256").exists(),
         certified=(root / "decisions.sha256").exists(),
         retired=(root / "retirement.json").exists(),

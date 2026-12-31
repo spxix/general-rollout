@@ -21,9 +21,7 @@ def resume(root, rid):
     group = [ledger.Sample(**r["inputs"][k]["sample"]) for k in r["ids"]]
     active = owners(root, receipts(root), rows)
     require(all(active[r["kind"], s] == rid for s in group))
-    meta, data = request(
-        root, rows, group, r["kind"], c, read(root / "schedule.json"), abra.preflight(c)
-    )
+    meta, data = request(root, rows, group, r["kind"], c, abra.preflight(c))
     require(meta == r["inputs"] and sha(data) == r["payload_sha256"])
     require(abra.send(root, r, data, quota(c)))
 

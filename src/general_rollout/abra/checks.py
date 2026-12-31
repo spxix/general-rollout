@@ -77,12 +77,8 @@ def verify_image(ref):
         raise SetupError("无法核验镜像 " + ref + "，请检查只读仓库权限和网络")
 
 
-def profile(alias):
-    cfg = config.load()
-    models = config.aliases(cfg)
-    if alias not in models:
-        raise SetupError("模型别名未登记，请检查 .private/config.yaml 的 services")
-    account = cfg["abra"]
+def identity():
+    account = config.load()["abra"]
     identity = {k: account.get(k) for k in ("owner", "email")}
     if not all(identity.values()):
         identity = config.check_identity(platform.identity())
@@ -93,19 +89,34 @@ def profile(alias):
     )
     identity["analysis"] = config.analysis()
     analysis_host.sessions(identity)
-    return dict(**identity, **models[alias])
+    return identity
 
 
 def route(c):
-    # Hash only the public request profile. Credentials may rotate independently.
-    def stamp(sandbox):
-        p = abra.provider(c, sandbox=sandbox)
-        return sha(encoded({k: v for k, v in p.items() if k != "apiKey"}))
-
-    return dict(host=stamp(False), sandbox=stamp(True))
+    return abra.stamp(abra.provider(c))
 
 
-def local(recipe, alias):
+def validate_model(recipe, profile):
+    for name in recipe.order:
+        tools = adapter(name)[2] == "dind"
+        model = abra.entry(profile, tools=tools)
+        require(
+            (model["contextWindow"], model["maxTokens"])
+            == ((320000, 65536) if tools else (400000, 262144))
+        )
+        require(
+            all(
+                model["samplingParams"][key] == v
+                for key, v in recipe.config["sampling_params"].items()
+            )
+        )
+
+
+def local(recipe, selected):
+    def check_models():
+        for model in selected:
+            validate_model(recipe, recipe.config | model)
+
     result = {}
     tools = ["abra", "ssh", "uv"]
     try:
@@ -129,7 +140,7 @@ def local(recipe, alias):
         ("eval_pre_session", platform.session),
         ("build", lambda: build(recipe)),
         ("tenant", lambda: config.required(config.load()["abra"], "tenant")),
-        ("model", lambda: route(config.aliases(config.load())[alias])),
+        ("model", check_models),
     ):
         try:
             fn()
@@ -157,10 +168,17 @@ def judge(cfg):
 
 
 def online(recipe, c, own, *, provision=False):
-    analysis_host.configure(c)
     require(route(c) == c["route"])
     if recipe.needs_judge:
         require(judge(recipe.config["judge"]) == c["judge_route"])
+    return dict(
+        environment(recipe, c, own, provision=provision), allocated_slots=c["slots"]
+    )
+
+
+def environment(recipe, c, own, *, provision):
+    """Inspect shared infrastructure without choosing a model or reserving slots."""
+    analysis_host.configure(c)
     abra.preflight(c)
     analysis_host.ssh(
         "test -r "
@@ -174,12 +192,10 @@ def online(recipe, c, own, *, provision=False):
         math["analysis_math"] = ensure(provision=provision)
     refs = image_inventory(recipe, verify=True)
     other = [r for r in inventory.scan() if r["runId"] not in own]
-    # --slots is the net capacity allocated to this batch, after accounting for peers.
     return dict(
         **math,
         images=len(refs),
         outside_active=len(other),
-        allocated_slots=c["slots"],
         at=abra.now(),
     )
 

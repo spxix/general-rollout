@@ -56,7 +56,7 @@ class Setup(unittest.TestCase):
             self.assertEqual(target.read_bytes(), EXAMPLE.read_bytes())
             self.assertFalse((work / "config.yaml").exists())
             content = b"# fixture\n" + target.read_bytes().replace(
-                b"slots: 32", b"slots: 17"
+                b'tenant: ""', b'tenant: "custom"'
             )
             for data in (b"token: [fixture", b"key: fixture\nkey: 1", b"{}", content):
                 target.write_bytes(data)
@@ -70,7 +70,9 @@ class Setup(unittest.TestCase):
             self.assertEqual(target.stat().st_mode & 0o777, 0o644)
             target.chmod(0o600)
             self.assertFalse(cli("doctor", expected=1)["checks"]["eval_pre_session"])
-            self.assertEqual(cli("models")["models"][0]["alias"], "flash")
+            self.assertEqual(
+                cli("models")["models"][0]["id"], "deepseek-v4.1-flash-1214"
+            )
             alternate = work / "other"
             target.rename(alternate)
             target.symlink_to(alternate)

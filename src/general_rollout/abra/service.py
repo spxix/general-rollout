@@ -1,11 +1,10 @@
 """Compose a single-provider Pi configuration from a private service and a public model spec."""
 
-import copy
-import json
 import uuid
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit
 
-from general_rollout.config import load, required
+from general_rollout.config import load, registered, required, select
+from general_rollout.paths import SetupError
 
 GATEWAY = "ds_flash_1214_gateway"
 GATEWAY_URL = "https://llm-gw-pre.simplexfoundry.com/v1"
@@ -18,53 +17,27 @@ def gateway_headers(provider):
     return {DIGEST_HEADER: str(uuid.uuid4())}
 
 
-def transport_model(model):
-    result = copy.deepcopy(model)
-    if "extra_body" not in result:
-        return result
-    extra = result.pop("extra_body")
-    if not isinstance(extra, dict) or any(
-        not isinstance(k, str) or not k for k in extra
-    ):
-        raise ValueError("Expected extra_body object with nonempty keys")
-    json.dumps(extra, allow_nan=False)
-    params = result.setdefault("samplingParams", {})
-    if "extra_body" in params or params.keys() & extra.keys():
-        raise ValueError("Duplicate model parameters")
-    params["extra_body"] = extra
-    return result
-
-
-def provider(c, *, sandbox=False):
-    service, model = c["service"], c["model"]
-    settings = load()["services"][service]
-    token = required(settings, "token")
-    key = "sandbox_url" if sandbox and "sandbox_url" in settings else "url"
-    url = urlsplit(required(settings, key))
+def provider(c):
+    """Isolate one native model in a freshly loaded provider, without translating it."""
+    cfg = load()
+    name = c["service"]
+    model_id = c["model"]
+    if select(registered(cfg), model_id)["service"] != name:
+        raise SetupError("原始模型 ID 与运行记录指定的 provider 不一致")
+    spec = cfg["providers"][name]
+    url = urlsplit(required(spec, "baseUrl"))
     if (
         url.scheme != "https"
         or not url.hostname
-        or url.username
-        or url.password
+        or url.username is not None
+        or url.password is not None
         or url.query
         or url.fragment
     ):
-        raise ValueError("Expected HTTPS service root without credentials")
-    path = url.path.rstrip("/")
-    if not path.endswith(("/v1", "/v2")):
-        path += "/v1"
-    matches = [m for m in settings["models"].values() if m["id"] == model]
-    if len(matches) != 1:
-        raise ValueError("Expected one matching model on the requested service")
-    entry = matches[0]
-    config = {
-        "api": required(settings, "api"),
-        "authHeader": settings.get("authHeader", True),
-        "compat": copy.deepcopy(settings.get("compat", {})),
-        "models": [transport_model(entry)],
-        "baseUrl": urlunsplit((url.scheme, url.netloc, path, "", "")),
-        "apiKey": token,
-    }
-    if service == GATEWAY and config["baseUrl"] != GATEWAY_URL:
-        raise ValueError("Gateway endpoint mismatch")
-    return config
+        raise SetupError("baseUrl 须为不含凭据、查询参数和片段的 HTTPS 地址")
+    if name == GATEWAY and spec["baseUrl"] != GATEWAY_URL:
+        raise SetupError("固定网关地址与配方不一致")
+    if name == GATEWAY or "apiKey" in spec:
+        required(spec, "apiKey")
+    spec["models"] = [m for m in spec["models"] if m["id"] == model_id]
+    return spec

@@ -1,6 +1,6 @@
 # General Rollout
 
-用 Abra `eval-pre` 评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。默认模型 `flash` 是网关 DeepSeek V4.1 Flash 1214。运行结束后打开 `runs/<批次名>/summary.html` 查看结果。
+用 Abra `eval-pre` 评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。作答模型和并发数由每次运行显式指定。运行结束后打开 `runs/<批次名>/summary.html` 查看结果。
 
 [首次使用](#首次使用) · [填写配置](#填写配置) · [切换模型](#切换模型) · [运行评测](#运行评测) · [中断恢复](#中断恢复) · [查看结果](#查看结果) · [基准目录](#基准目录)
 
@@ -15,8 +15,10 @@ uv sync --locked
 uv run rollout setup
 # 按下表编辑刚生成的 .private/config.yaml，保存后继续
 uv run rollout setup
-# 等待 ready 为 true。只有下面这条 run 会提交正式评测
-uv run rollout run --name my-eval
+# 确认 ready 为 true 后再提交正式评测。将 400 换成本批获准的作答并发数
+uv run rollout run --name my-eval \
+  --model deepseek-v4.1-flash-1214 \
+  --slots 400
 # 结束后用浏览器打开 runs/my-eval/summary.html
 ```
 
@@ -32,8 +34,8 @@ uv run rollout run --name my-eval
 | `analysis` | 填分析机的 `host`、`user`、`password`、经管理员确认的 SSH 主机公钥 `host_key`，核对挂载根目录 `mount`。账号要能读取 `<mount>/<tenant>/<owner>/sessions` |
 | `registry` | 默认由分析机读取镜像。填阿里云 `access_key_id` 和 `access_key_secret`，需有获取临时授权和读取镜像的权限 |
 | `data.hf_token` | 具有受限数据集访问权的 Hugging Face 令牌 |
-| `services.ds_flash_1214_gateway.token` | 网关服务令牌。默认用于作答，另有四个基准固定用它判分 |
-| `defaults` | `model` 是作答模型别名，`slots` 是本批可用作答并发数，默认 `flash` 和 `32`。按实际分配的资源调整 |
+| `providers.ds_flash_1214_gateway.apiKey` | 网关令牌。四个基准固定用它判分，示例命令也选择该服务作答 |
+| `providers` 下的其他服务 | 直接使用原生 `models.json` 中的 provider 和 `models` 数组，按需[登记更多模型](docs/models.md) |
 
 <details>
 <summary>网络、分析机和其他工作目录</summary>
@@ -47,22 +49,24 @@ uv run rollout run --name my-eval
 
 ## 切换模型
 
-在同一文件的 `services` 下按[模型示例](docs/models.md)增加服务，或在已有服务的 `models` 下增加别名和能力。修改 `defaults.model` 可切换默认模型，裁判保持不变。以下命令可选，用来列出模型或单独复查环境，不请求模型。
+把原生 `models.json` 的 `providers` 对象按原字段和层级写成 YAML，合入同一个 `.private/config.yaml`。详见[模型示例](docs/models.md)。用以下命令列出已登记的原始模型 ID，或单独预检一个模型。
 
 ```bash
 uv run rollout models
-uv run rollout doctor --online
+uv run rollout doctor --model deepseek-v4.1-flash-1214 --online
 ```
+
+`setup` 检查所有登记项并准备评测环境，不选择作答模型，也不分配并发。预检不请求模型。
 
 ## 运行评测
 
-使用新批次名。下例覆盖本次的模型和作答并发，只测 AA-Omniscience。选择多项可重复使用 `--dataset`，`setup` 和 `doctor` 也可用相同的模型和基准选项。
+`run` 必须同时指定新批次名 `--name`、原始模型 ID `--model` 和作答并发数 `--slots`。模型 ID 必须与一个 `models[].id` 完全一致。缺参、ID 未登记或匹配多次、并发超出范围都会在创建批次前报错。
 
 ```bash
-uv run rollout run --name flash-aa --model flash --slots 32 --dataset aa
+uv run rollout run --name my-aa --model deepseek-v4.1-flash-1214 --slots 32 --dataset aa
 ```
 
-作答并发最多 700。全套另需为独立验证和模型裁判各留出最多 16 路并发。`run` 按需补齐材料，核对配方、题序和运行环境，随后自动派发、收集、判分、复核并生成报告。
+上例只测 AA-Omniscience。多项可重复使用 `--dataset`，`setup` 和 `doctor` 也支持该选项。作答并发为 1 至 700 的整数。全套另需为独立验证和模型裁判各留出最多 16 路并发。`run` 核对配方、题序和运行环境后自动派发、收集、判分、复核并生成报告。
 
 ### 单独校验数据
 

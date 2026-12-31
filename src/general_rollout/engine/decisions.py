@@ -108,7 +108,7 @@ def resolve(root, s, meta, journal, unit, c, schedule):
         set(a["receipt"]["active_tools"]) == set(tools)
         and a["receipt"]["stop_reason"] == proof["stop"]
     )
-    entry = abra.entry(c, schedule, s.dataset, tools=abra.agentic(spec))
+    entry = abra.entry(c, tools=abra.agentic(spec))
     if abra.harness(c) == "abralite":
         # Lite multi-turn profiles inherit the built-in limits. Apply the same
         # defaults and runtime checks used by archive.validate before wire replay.
@@ -119,7 +119,7 @@ def resolve(root, s, meta, journal, unit, c, schedule):
     archive.supplement(root, s, proof, a)
     audit_wire(
         a["wire"],
-        entry,
+        abra.audit_entry(c, entry),
         tools,
         skipped_turns(a),
         a.get("context_estimates"),

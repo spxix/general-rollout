@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import config
-from .abra import checks, platform
+from .abra import abra, checks, platform
 from .data import environments
 from .data.fetch import Fetch
 from .data.recipe import DEFAULT, Recipe
@@ -14,6 +14,12 @@ from .engine import ledger, prepare, reconcile, run
 from .engine.errors import public
 from .engine.files import encoded, read, sha
 from .paths import BASE, SetupError, initialize
+
+
+def slot_count(value):
+    if not value.isascii() or not value.isdecimal():
+        raise argparse.ArgumentTypeError("请为 --slots 指定正整数")
+    return int(value)
 
 
 def parser():
@@ -26,7 +32,7 @@ def parser():
 
     p = cmds.add_parser("login", help="在工作目录登录 eval-pre")
     p.add_argument("--email", help="使用邮箱与密码登录，留空使用设备登录")
-    cmds.add_parser("models", help="列出登记的模型别名及服务，不显示令牌")
+    cmds.add_parser("models", help="列出已登记的原始模型 ID 和 provider")
     p = cmds.add_parser("doctor", help="检查安装和运行条件")
     selection(p)
     p.add_argument("--model")
@@ -45,15 +51,14 @@ def parser():
     )
     p = cmds.add_parser("setup", help="登录、准备数据及判分环境并预检，全程不发题")
     selection(p)
-    p.add_argument("--model")
     p.add_argument("--source", type=Path, help="导入已授权的原始快照")
     p.add_argument("--offline-data", action="store_true", help="禁用数据和判分依赖下载")
-    p = cmds.add_parser("run", help="创建并运行一个正式批次")
+    p = cmds.add_parser("run", allow_abbrev=False, help="创建并运行一个正式批次")
     selection(p)
-    p.add_argument("--model", help="覆盖 .private/config.yaml 的默认模型")
     p.add_argument("--name", required=True)
+    p.add_argument("--model", required=True, help="服务提供的原始模型 ID")
     p.add_argument(
-        "--slots", type=int, help="覆盖 .private/config.yaml 的默认作答并发数"
+        "--slots", required=True, type=slot_count, help="本批可用的作答并发数"
     )
     p.add_argument("--offline-data", action="store_true")
     for sub, desc in [
@@ -99,10 +104,9 @@ def perform(args):
     if action == "login":
         return platform.login(args.email)
     if action == "models":
-        cfg = config.load()
+        models = config.registered(config.load())
         return dict(
-            default=cfg["defaults"].get("model"),
-            models=[dict(alias=k, **v) for k, v in config.aliases(cfg).items()],
+            models=[dict(id=mid, provider=name) for mid, name in models.items()]
         )
     if action == "setup" and config.create():
         return dict(
@@ -132,36 +136,41 @@ def perform(args):
                 checks={".private/config.yaml": False},
                 hint="请执行 uv run rollout setup",
             )
-        defaults = config.load()["defaults"]
-        model = (
-            args.model if args.model is not None else config.required(defaults, "model")
-        )
-        slots = (
-            args.slots
-            if action == "run" and args.slots is not None
-            else defaults.get("slots")
-        )
-        if type(slots) is not int or not 1 <= slots <= recipe.config["limits"]["slots"]:
-            raise SetupError(
-                "请检查 .private/config.yaml 的 defaults.slots 或 --slots，并发数须为配方范围内的整数"
-            )
         if action == "run":
-            missing = [k for k, v in checks.local(recipe, model).items() if not v]
+            root = run.directory(args.name)
+            if not 1 <= args.slots <= recipe.config["limits"]["slots"]:
+                raise SetupError(
+                    f"--slots 必须是 1 到 {recipe.config['limits']['slots']} 之间的整数"
+                )
+        models = config.registered(config.load())
+        if action == "run" or (action == "doctor" and args.model is not None):
+            selected = [config.select(models, args.model)]
+        else:
+            selected = [config.select(models, mid) for mid in models]
+        if action == "run":
+            missing = [k for k, v in checks.local(recipe, selected).items() if not v]
             if missing:
                 raise SetupError(
                     "请执行 uv run rollout setup，缺少或无效的项目有 "
                     + ", ".join(missing)
                 )
             return run.execute(
-                run.directory(args.name),
+                root,
                 dict(
-                    recipe=args.recipe, datasets=recipe.order, model=model, slots=slots
+                    recipe=args.recipe,
+                    datasets=recipe.order,
+                    model=args.model,
+                    slots=args.slots,
                 ),
                 args.offline_data,
             )
-        result = dict(recipe=recipe.name, count=recipe.count, model=model, slots=slots)
+        result = dict(
+            recipe=recipe.name,
+            count=recipe.count,
+            models=[m["model"] for m in selected],
+        )
         if action == "setup":
-            initial = checks.local(recipe, model)
+            initial = checks.local(recipe, selected)
             missing = [
                 k
                 for k, ok in initial.items()
@@ -177,16 +186,18 @@ def perform(args):
                 "检查 eval-pre 登录，首次使用请按提示授权", file=sys.stderr, flush=True
             )
             result["login"] = platform.ensure_login()
-        result["checks"] = checks.local(recipe, model)
+        result["checks"] = checks.local(recipe, selected)
         result["ready"] = all(result["checks"].values())
         if result["ready"] and (action == "setup" or args.online):
-            c = run.config(recipe, model, slots)
+            c = dict(
+                **checks.identity(), revision=abra.cli("profile", "--json")["revision"]
+            )
             if action == "setup":
                 result["data"] = prepare_data(
                     recipe, Fetch(args.source, args.offline_data), True
                 )
             print("检查账号、分析机、镜像和在途量", file=sys.stderr, flush=True)
-            result["online"] = checks.online(
+            result["online"] = checks.environment(
                 recipe, c, set(), provision=action == "setup"
             )
         return result
@@ -202,7 +213,7 @@ def perform(args):
             from .reporting.report import generate
 
             return generate(root, args.baseline)
-        from .abra import abra, analysis_host
+        from .abra import analysis_host
         from .engine.grade import quota
 
         c = read(root / "config.json")

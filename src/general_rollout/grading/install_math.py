@@ -3,19 +3,11 @@
 import subprocess
 import sys
 
-from general_rollout import config
 from general_rollout.abra import analysis_host
-from general_rollout.data.environments import math
 from general_rollout.engine.files import read
 from general_rollout.paths import BASE, LOCAL
 
 from .matharena import grade_batch
-
-
-def install(fetch):
-    analysis_host.configure(dict(analysis=config.analysis()))
-    math(fetch)
-    ensure(provision=True)
 
 
 def ensure(*, provision):

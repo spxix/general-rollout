@@ -1,7 +1,3 @@
-defaults:
-  model: flash
-  slots: 32
-
 abra:
   owner: ""
   email: ""
@@ -23,24 +19,25 @@ registry:
 data:
   hf_token: ""
 
-services:
+providers:
   ds_flash_1214_gateway:
-    url: https://llm-gw-pre.simplexfoundry.com/v1
-    token: ""
-    quota: ds_flash_1214_gateway
+    baseUrl: https://llm-gw-pre.simplexfoundry.com/v1
+    apiKey: ""
     api: openai-completions
     authHeader: true
     compat:
       supportsDeveloperRole: false
       supportsReasoningEffort: true
     models:
-      flash:
-        id: deepseek-v4.1-flash-1214
+      - id: deepseek-v4.1-flash-1214
         reasoning: true
-        thinkingLevelMap: {max: max}
+        thinkingLevelMap:
+          max: max
         compat:
           requiresReasoningContentOnAssistantMessages: true
           maxTokensField: max_tokens
-        samplingParams: {temperature: 1.0, top_p: 1.0}
+        samplingParams:
+          temperature: 1.0
+          top_p: 1.0
         maxTokens: 262144
         contextWindow: 400000

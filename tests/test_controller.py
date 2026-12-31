@@ -26,6 +26,7 @@ class Run(unittest.TestCase):
             image="image",
             revision="revision",
             slots=1,
+            thinking_level="max",
             service="fixture",
             model="test",
             quota="test",
@@ -47,7 +48,7 @@ class Run(unittest.TestCase):
         for name, value in [
             (
                 "general_rollout.abra.abra.provider",
-                lambda c, *, sandbox=False: self.provider,
+                lambda c: self.provider,
             ),
             ("general_rollout.engine.controller.quota", lambda c: self.q),
             ("general_rollout.abra.abra.preflight", lambda c: self.clear),
@@ -153,7 +154,6 @@ class Run(unittest.TestCase):
             group,
             "answer",
             self.c,
-            read(self.root / "schedule.json"),
             self.clear,
         )
         rec = abra.reserve(self.root, self.c, "answer", meta, data)
@@ -380,7 +380,6 @@ class Run(unittest.TestCase):
             write(folder / name, data)
         payload = abra.payload(
             self.c,
-            {},
             self.clear,
             "deepswe",
             "dind",

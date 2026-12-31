@@ -290,7 +290,6 @@ def validate(root, rec, item, proof):
     if kind == "answer":
         supplement(root, s, proof, a)
     c = read(root / "config.json")
-    schedule = read(root / "schedule.json")
     if kind == "answer" and "solve_timeout_sec" in c:
         abra.require(
             a["receipt"].get("timeout_sec")
@@ -314,15 +313,12 @@ def validate(root, rec, item, proof):
     )
     lite = abra.harness(c) == "abralite"
     abra.require(abra.harness(rec) == abra.harness(c))
-    model = abra.entry(c, schedule, s.dataset, tools=abra.agentic(spec))
+    model = abra.entry(c, tools=abra.agentic(spec))
     if kind == "verify":
         url = abra.OFFLINE
-    elif "endpoint_sha256" in rec:
+    else:
         url = profile["agentConfig"]["model"]["baseUrl"]
         abra.require(sha(url.rstrip("/").encode()) == rec["endpoint_sha256"])
-    else:
-        # Receipts predating sandbox_url used the default endpoint.
-        url = abra.provider(c)["baseUrl"]
     if kind != "verify":
         (installed,) = [
             m
@@ -402,7 +398,7 @@ def validate(root, rec, item, proof):
         spec,
         meta["files"],
         profile,
-        model,
+        abra.audit_entry(c, model),
         url,
         meta["clear"],
         tools,

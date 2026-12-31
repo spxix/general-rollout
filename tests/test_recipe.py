@@ -52,13 +52,12 @@ class RecipeTests(unittest.TestCase):
 
     def test_profile_cannot_expand_tool_budget(self):
         r = Recipe()
-        cfg = yaml.safe_load((ROOT / "config.example.yaml").read_bytes())["services"][
+        cfg = yaml.safe_load((ROOT / "config.example.yaml").read_bytes())["providers"][
             r.config["judge"]["service"]
         ]
-        cfg["models"] = list(cfg["models"].values())
         with patch.object(abra, "provider", return_value=cfg):
             for tools, expected in [(True, (320000, 65536)), (False, (400000, 262144))]:
-                m = abra.entry(r.config, {}, "example", tools=tools)
+                m = abra.entry(r.config, tools=tools)
                 self.assertEqual((m["contextWindow"], m["maxTokens"]), expected)
 
     def test_bad_prepared_material_is_rejected(self):

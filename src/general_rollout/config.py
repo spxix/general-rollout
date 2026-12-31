@@ -17,6 +17,20 @@ class Loader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
         return value
 
 
+# A native thinkingLevelMap may use the literal keys "on" and "off".
+Loader.yaml_implicit_resolvers = {
+    k: [
+        (tag, regex)
+        for tag, regex in rules
+        if tag not in {"tag:yaml.org,2002:bool", "tag:yaml.org,2002:timestamp"}
+    ]
+    for k, rules in Loader.yaml_implicit_resolvers.items()
+}
+Loader.add_implicit_resolver(
+    "tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$", re.I), list("tTfF")
+)
+
+
 def private_text(path):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, encoding="utf-8") as stream:
@@ -45,7 +59,7 @@ def load():
     except (ValueError, yaml.YAMLError, RecursionError):
         # YAML parser errors include source lines, which may contain credentials.
         raise SetupError(".private/config.yaml 格式错误，请检查缩进和引号") from None
-    sections = {"defaults", "abra", "analysis", "registry", "data", "services"}
+    sections = {"abra", "analysis", "registry", "data", "providers"}
     if (
         not isinstance(cfg, dict)
         or set(cfg) != sections
@@ -97,23 +111,28 @@ def analysis():
     return {key: required(src, key) for key in src if key in fields}
 
 
-def aliases(cfg):
-    entries = {}
-    for service, spec in cfg["services"].items():
-        if not re.fullmatch("[A-Za-z0-9_-]+", service) or not isinstance(spec, dict):
-            raise SetupError(".private/config.yaml 中的服务名或服务配置无效")
+def registered(cfg):
+    """Map exact native IDs to providers without adapting any provider fields."""
+    result = {}
+    for name, spec in cfg["providers"].items():
+        if not name.strip() or not isinstance(spec, dict):
+            raise SetupError("请检查 .private/config.yaml 的 providers 配置")
         models = spec.get("models")
-        if not isinstance(models, dict) or not models:
-            raise SetupError("每个服务须在 models 下登记模型别名")
-        ids = set()
-        for alias, model in models.items():
-            if not re.fullmatch("[A-Za-z0-9_-]+", alias) or not isinstance(model, dict):
-                raise SetupError(".private/config.yaml 中的模型别名或能力配置无效")
+        if not isinstance(models, list) or not models:
+            raise SetupError("每个 provider 的 models 必须是非空数组")
+        for model in models:
+            if not isinstance(model, dict):
+                raise SetupError("models 数组须包含带原始 id 的模型对象")
             mid = required(model, "id")
-            if alias in entries or mid in ids:
-                raise SetupError("模型别名须全局唯一，同一服务的模型 ID 不可重复")
-            ids.add(mid)
-            entries[alias] = dict(
-                service=service, model=mid, quota=required(spec, "quota")
-            )
-    return entries
+            if mid in result:
+                raise SetupError("模型 ID 匹配不唯一，请删除重复登记")
+            result[mid] = name
+    if not result:
+        raise SetupError("providers 尚未登记模型")
+    return result
+
+
+def select(models, model_id):
+    if model_id not in models:
+        raise SetupError("模型 ID 未登记，请用 uv run rollout models 查看原始 ID")
+    return dict(service=models[model_id], model=model_id)
