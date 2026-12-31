@@ -4,7 +4,6 @@ import json
 import re
 import subprocess
 
-from general_rollout import config
 from general_rollout.benchmarks import adapter
 from general_rollout.engine import inventory
 from general_rollout.engine.files import sha
@@ -22,12 +21,15 @@ def build(recipe):
     if repo not in ("abranext", "abralite") or repo not in recipe.protocol["builds"]:
         raise SetupError("配方没有该 repo 的已验证构建")
     path = recipe.folder / "builds" / f"{repo}.json"
+    if not path.is_file():
+        raise SetupError("缺少所选 Harness 的构建凭证")
     raw = path.read_bytes()
     if sha(raw) != recipe.protocol["builds"][repo]:
         raise SetupError("Harness 构建凭证与配方摘要不符")
     b = json.loads(raw)
     require(
-        b["repo"] == repo
+        "compact_threshold" not in b
+        and b["repo"] == repo
         and re.fullmatch("[0-9a-f]{40}", b["commit"])
         and b["answer_verified"] is True
         and b["platform"] == "linux/amd64"
@@ -35,9 +37,15 @@ def build(recipe):
         and all(b[k] for k in ("run", "session", "task"))
     )
     if repo == "abralite":
-        abra.lite_limits(b, True)
+        measured = abra.lite_limits(b, True)
     else:
         require("lite_defaults" not in b)
+        measured = b.get("tool_limits")
+        if not isinstance(measured, dict):
+            raise SetupError("AbraNext 构建凭证缺少工具题预算")
+        abra.checked_limits(measured)
+    if measured != abra.limits(recipe.protocol, True):
+        raise SetupError("Harness 构建凭证中的工具题预算与配方不符")
     return b
 
 
@@ -72,7 +80,6 @@ def validate_model(recipe, profile):
                 "commit",
                 "lite_defaults",
                 "lite_settings",
-                "compact_threshold",
             )
         )
     )
@@ -80,25 +87,13 @@ def validate_model(recipe, profile):
         require(profile["image"] == build_lock["image"])
     for tools in {adapter(name)[2] == "dind" for name in recipe.order}:
         model = abra.entry(profile, tools=tools)
+        expected = abra.limits(recipe.protocol, tools)
+        require(abra.limits(profile, tools) == expected)
         if abra.harness(profile) == "abralite":
-            limits = abra.lite_limits(profile, tools)
-            if tools:
-                require(
-                    all(
-                        k not in model or model[k] == limits[k]
-                        for k in ("contextWindow", "maxTokens")
-                    )
-                )
-            model = limits | model
-        require(model["maxTokens"] == (65536 if tools else 262144))
-        require(
-            model["contextWindow"]
-            == (
-                build_lock.get("lite_defaults", {}).get("contextWindow", 320000)
-                if tools
-                else 400000
-            )
-        )
+            installed = abra.lite_limits(profile, tools)
+            require(installed == expected)
+            model = installed | model
+        require(all(model[k] == expected[k] for k in ("contextWindow", "maxTokens")))
         if (
             not tools
             and set(recipe.protocol["image_inputs"]).intersection(recipe.order)
@@ -134,34 +129,6 @@ def tools():
     return result
 
 
-def local(recipe, selected, available):
-    def check_models():
-        for model in selected:
-            validate_model(recipe, recipe.config | model)
-
-    result = available.copy()
-    for name, fn in (
-        (".private/config.yaml", config.load),
-        ("agenticfs", agenticfs.settings),
-        ("build", lambda: build(recipe)),
-        ("model", check_models),
-    ):
-        try:
-            fn()
-        except Exception:
-            result[name] = False
-        else:
-            result[name] = True
-    if recipe.needs_judge:
-        try:
-            judge(recipe.config["judge"])
-        except Exception:
-            result["judge"] = False
-        else:
-            result["judge"] = True
-    return result
-
-
 def judge(lock):
     return route(judge_config(lock))
 
@@ -170,26 +137,28 @@ def online(recipe, c, own):
     require(route(c) == c["route"])
     if recipe.needs_judge:
         require(judge(recipe.config["judge"]) == c["judge_route"])
-    return dict(environment(recipe, c, own), allocated_slots=c["slots"])
-
-
-def environment(recipe, c, own):
-    """Check runtime dependencies and locked references without registry access."""
     abra.preflight(c)
-    agenticfs.sessions()
+    return dict(
+        environment(recipe, own),
+        locked_images=len(images(recipe)),
+        allocated_slots=c["slots"],
+    )
+
+
+def environment(recipe, own):
+    """Read-only platform and grading checks shared by setup and run."""
     runtime = {}
+    agenticfs.sessions()
     checks = dict.fromkeys(
         getattr(adapter(n)[0], "check_runtime", None) for n in recipe.order
     )
     for check in checks:
         if check is not None:
             runtime.update(check())
-    refs = images(recipe)
     other = [r for r in inventory.scan() if r["runId"] not in own]
     return dict(
         **runtime,
         agenticfs="ready",
-        locked_images=len(refs),
         outside_active=len(other),
         at=abra.now(),
     )

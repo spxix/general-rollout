@@ -46,7 +46,9 @@ def cli(*args):
         return platform.get(platform.run_path(args[1]))
     if len(args) == 4 and args[:2] == ("profile", "--run") and args[3] == "--json":
         return platform.get(platform.run_path(args[2]) + "/template")
-    p = subprocess.run(["abra", *args], capture_output=True, timeout=120)
+    p = subprocess.run(
+        ["abra", *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=120
+    )
     require(p.returncode == 0)
     return json.loads(p.stdout)
 
@@ -91,7 +93,6 @@ def recorded_repo(c):
 
 def lite_settings(c, tools):
     opts = dict(c.get("lite_settings", {}))
-    require("compact_threshold" not in c)
     for old, key in (
         ("single_turn_context_window", "contextWindow"),
         ("single_turn_max_tokens", "maxTokens"),
@@ -111,19 +112,32 @@ def lite_settings(c, tools):
     return opts
 
 
+def checked_limits(spec):
+    require(
+        set(spec) == {"contextWindow", "maxTokens", "reserveTokens"}
+        and all(type(v) is int and v > 0 for v in spec.values())
+        and spec["reserveTokens"] < spec["contextWindow"]
+        and spec["maxTokens"] <= spec["contextWindow"]
+    )
+    return spec
+
+
+def limits(c, tools):
+    """The recipe defines one effective budget for either Harness."""
+    spec = c["tool_limits"]
+    if not tools:
+        spec = dict(
+            spec,
+            contextWindow=c["single_turn_context_window"],
+            maxTokens=c["single_turn_max_tokens"],
+        )
+    return checked_limits(spec)
+
+
 def lite_limits(c, tools):
-    base = c["lite_defaults"]
-    require(
-        set(base) == {"contextWindow", "maxTokens", "reserveTokens"}
-        and all(type(v) is int and v > 0 for v in base.values())
-    )
+    base = checked_limits(c["lite_defaults"])
     opts = lite_settings(c, tools)
-    limits = {k: opts.get(k, v) for k, v in base.items()}
-    require(
-        limits["reserveTokens"] < limits["contextWindow"]
-        and limits["maxTokens"] <= limits["contextWindow"]
-    )
-    return limits
+    return checked_limits({k: opts.get(k, v) for k, v in base.items()})
 
 
 def target(c):
@@ -151,17 +165,13 @@ def entry(c, *, tools, native=None):
             if key in opts:
                 model[key] = opts[key]
     else:
-        single_window = c["single_turn_context_window"]
-        require(
-            type(single_window) is int and single_window in (400000, 1000000, 1048576)
+        budget = limits(c, tools)
+        model = dict(
+            model, contextWindow=budget["contextWindow"], maxTokens=budget["maxTokens"]
         )
-        single = c["single_turn_max_tokens"]
-        require(type(single) is int and single in (131072, 262144, single_window))
-        window, cap = (320000, 65536) if tools else (single_window, single)
-        model = dict(model, contextWindow=window, maxTokens=cap)
     level = c["thinking_level"]
     require(model.get("thinkingLevelMap", {}).get(level))
-    sampling = {**model.get("samplingParams", {}), **c.get("sampling_params", {})}
+    sampling = {**model.get("samplingParams", {}), **c["sampling_params"]}
     require(
         not sampling.keys()
         & {
@@ -243,8 +253,7 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
         )
         modes.add(agentic(spec))
         durations.append(
-            spec.get("timeout_sec", 10800)
-            + spec.get("post_verify", {}).get("timeout_sec", 0)
+            spec["timeout_sec"] + spec.get("post_verify", {}).get("timeout_sec", 0)
         )
         cases.append(
             dict(id=cid, query="Use the attached instruction.md.", files=files)
@@ -281,10 +290,6 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
                 env[name] = str(int(opts[k]))
         if "reserveTokens" in opts:
             env["ABRA_GENERAL_RESERVE_TOKENS"] = str(opts["reserveTokens"])
-    if not verify and "compact_threshold" in c:
-        threshold = c["compact_threshold"]
-        require(tools and type(threshold) is int and threshold in (200000, 380000))
-        env["ABRA_GENERAL_COMPACT_THRESHOLD"] = str(threshold)
     config = dict(agentConfig=clear)
     if backend == "dind":
         config.update(dind=True, resources=resources(c, dataset))
@@ -297,7 +302,14 @@ def payload(c, clear, dataset, backend, inputs, verify=False):
             **(
                 {}
                 if verify
-                else {"_selection": dict(tools=tools, images=images, model=c["model"])}
+                else {
+                    "_selection": dict(
+                        tools=tools,
+                        images=images,
+                        provider=c["service"],
+                        model=c["model"],
+                    )
+                }
             ),
             **target(c),
             sandbox="v2",
@@ -326,6 +338,7 @@ def reserve(root, c, kind, inputs, data):
         **{k: c[k] for k in ("repo", "commit", "image", "revision")},
     )
     if kind == "answer":
+        receipt.update(provider=c["service"], model=c["model"])
         url = provider(c)["baseUrl"]
         receipt["endpoint_sha256"] = sha(url.rstrip("/").encode())
         freeze(root / "answer-endpoint.sha256", receipt["endpoint_sha256"])
@@ -342,7 +355,7 @@ def authorize(data, c):
         and body.get("buildFlags") == target(c).get("buildFlags")
     )
     selection = body.pop("_selection")
-    require(selection["model"] == c["model"])
+    require(selection["provider"] == c["service"] and selection["model"] == c["model"])
     native = provider(c)
     require(stamp(native) == c["route"])
     model = entry(c, tools=selection["tools"], native=native)
@@ -475,6 +488,6 @@ def reconcile_absent(root, c, rid):
     own = {p.parent.name for p in root.glob("runs/*/receipt.json")}
     require(
         not any(r["runId"] == rid for r in runs)
-        and not external_runs(root, c, own, runs)[1]
+        and not external_runs(root, own, runs)[1]
     )
     return receipt

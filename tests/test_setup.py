@@ -12,8 +12,86 @@ from general_rollout.data.recipe import Recipe
 from general_rollout.engine.files import sha
 from general_rollout.paths import EXAMPLE, SetupError
 
+TARGET = ("--recipe", "general_eval_v2", "--repo", "abralite")
+
 
 class Setup(unittest.TestCase):
+    def test_cli_requires_the_exact_selection_before_setup(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+
+        from general_rollout import cli
+
+        parser = cli.parser()
+
+        def reject(argv, flag):
+            with (
+                self.subTest(argv=argv),
+                redirect_stderr(StringIO()) as error,
+                self.assertRaises(SystemExit) as caught,
+            ):
+                parser.parse_args(argv)
+            self.assertEqual(caught.exception.code, 2)
+            self.assertIn(flag, error.getvalue())
+
+        with (
+            patch.object(cli, "initialize", side_effect=AssertionError),
+            patch.object(cli.checks, "tools", side_effect=AssertionError),
+        ):
+            reject(["setup"], "--recipe")
+            reject(["setup", *TARGET], "--repo")
+            reject(["setup", *TARGET[:2], "--commit", "a" * 40], "--commit")
+            with self.assertRaises(SetupError):
+                cli.perform(parser.parse_args(["setup", "--recipe", "missing"]))
+            for action in ("images", "run"):
+                start = [action]
+                if action == "run":
+                    start += [
+                        "--name",
+                        "check",
+                        "--provider",
+                        "lab",
+                        "--model",
+                        "model",
+                        "--slots",
+                        "1",
+                        "--judge-slots",
+                        "2",
+                        "--verification-slots",
+                        "3",
+                    ]
+                reject([*start, *TARGET[2:]], "--recipe")
+                reject([*start, *TARGET[:2]], "--repo")
+                reject([*start, *TARGET[:3], "unknown"], "--repo")
+                for flags in (
+                    ["--recipe", "missing", *TARGET[2:]],
+                    [*TARGET, "--commit", "a" * 40],
+                    [*TARGET, "--commit", ""],
+                ):
+                    with self.assertRaises(SetupError):
+                        cli.perform(parser.parse_args([*start, *flags]))
+        for op in ("prepare", "verify"):
+            reject(["data", op], "--recipe")
+            reject(["data", op, *TARGET], "--repo")
+            with (
+                patch.object(cli, "initialize"),
+                patch.object(checks, "build", side_effect=AssertionError),
+                patch.object(cli, "prepare_data") as prepare,
+            ):
+                cli.perform(parser.parse_args(["data", op, *TARGET[:2]]))
+                self.assertNotIn("repo", prepare.call_args.args[0].config)
+        for flag in (
+            "--recipe",
+            "--repo",
+            "--commit",
+            "--provider",
+            "--model",
+            "--slots",
+            "--judge-slots",
+            "--verification-slots",
+        ):
+            reject(["resume", "saved", flag, "x"], flag)
+
     def test_private_config_is_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -31,30 +109,41 @@ class Setup(unittest.TestCase):
                         ROLLOUT_HOME=str(work),
                     ),
                     cwd=root,
+                    stdin=subprocess.DEVNULL,
+                    timeout=15,
                     capture_output=True,
                 )
                 self.assertEqual(proc.returncode, expected)
+                if expected:
+                    return proc.stderr.decode()
                 self.assertNotIn(b"fixture", proc.stdout + proc.stderr)
                 return json.loads(proc.stdout) if proc.stdout else {}
 
-            self.assertEqual(cli("setup")["created"], ".private/config.yaml")
+            self.assertEqual(cli("init")["created"], ".private/config.yaml")
+            self.assertEqual([p.name for p in work.iterdir()], [".private"])
             target = work / ".private/config.yaml"
             self.assertEqual(target.stat().st_mode & 0o777, 0o600)
             self.assertEqual(target.parent.stat().st_mode & 0o777, 0o700)
             self.assertEqual(target.read_bytes(), EXAMPLE.read_bytes())
             self.assertFalse((work / "config.yaml").exists())
+            target.unlink()
+            self.assertIn("rollout init", cli("setup", *TARGET[:2], expected=1))
+            self.assertFalse(target.exists())
+            cli("init")
+            self.assertIn("host", cli("setup", *TARGET[:2], expected=1))
             content = b"# fixture\n" + target.read_bytes().replace(
                 b'hf_token: ""', b'hf_token: "custom"'
             )
             for data in (b"token: [fixture", b"key: fixture\nkey: 1", b"{}", content):
                 target.write_bytes(data)
                 before = target.stat().st_mtime_ns
-                cli("setup", expected=1)
+                self.assertEqual(cli("init"), {"skipped": ".private/config.yaml"})
+                cli("setup", *TARGET[:2], expected=1)
                 self.assertEqual(
                     (target.read_bytes(), target.stat().st_mtime_ns), (data, before)
                 )
             target.chmod(0o644)
-            cli("setup", expected=1)
+            cli("setup", *TARGET[:2], expected=1)
             self.assertEqual(target.stat().st_mode & 0o777, 0o644)
             target.chmod(0o600)
             self.assertEqual(
@@ -63,25 +152,90 @@ class Setup(unittest.TestCase):
             alternate = work / "other"
             target.rename(alternate)
             target.symlink_to(alternate)
-            cli("setup", expected=1)
+            cli("setup", *TARGET[:2], expected=1)
             self.assertEqual(alternate.read_bytes(), content)
 
-    def test_setup_and_doctor_list_all_missing_tools(self):
+    def test_setup_lists_all_missing_tools(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name in ("git", "uv"):
                 (root / name).symlink_to(sys.executable)
-            for command in ("setup", "doctor"):
-                p = subprocess.run(
-                    [sys.executable, "-B", "-m", "general_rollout.cli", command],
-                    cwd=root,
-                    env=dict(os.environ, PATH=tmp, ROLLOUT_HOME=tmp),
-                    capture_output=True,
-                    text=True,
-                )
-                self.assertEqual(p.returncode, 1)
-                self.assertIn("ssh、abra", p.stdout + p.stderr)
+            p = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    "-m",
+                    "general_rollout.cli",
+                    "setup",
+                    *TARGET[:2],
+                ],
+                cwd=root,
+                env=dict(os.environ, PATH=tmp, ROLLOUT_HOME=tmp),
+                stdin=subprocess.DEVNULL,
+                timeout=10,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(p.returncode, 1)
+            self.assertIn("ssh、abra", p.stderr)
             self.assertFalse((root / ".private").exists())
+            p = subprocess.run(
+                [sys.executable, "-B", "-m", "general_rollout.cli", "init"],
+                cwd=root,
+                env=dict(os.environ, PATH="", ROLLOUT_HOME=tmp),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=10,
+                check=True,
+            )
+            self.assertEqual(json.loads(p.stdout), {"created": ".private/config.yaml"})
+
+    def test_setup_never_loads_harness_and_run_requires_a_build(self):
+        from general_rollout import cli
+        from general_rollout.data import recipe
+        from general_rollout.paths import RECIPES
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(recipe, "RECIPES", Path(tmp)),
+        ):
+            name = "general_eval_v2"
+            folder = Path(tmp) / name
+            folder.mkdir()
+            for file in ("recipe.json", "inventory.json"):
+                (folder / file).write_bytes((RECIPES / name / file).read_bytes())
+            with (
+                patch.object(cli, "initialize"),
+                patch.object(checks, "tools", return_value={}),
+                patch.object(cli.agenticfs, "settings"),
+                patch.object(cli, "prepare_data", return_value={}),
+                patch.object(checks, "environment", return_value={}),
+            ):
+                parser = cli.parser()
+                self.assertTrue(
+                    cli.perform(parser.parse_args(["setup", *TARGET[:2]]))["ready"]
+                )
+                for repo in ("abralite", "abranext"):
+                    args = parser.parse_args(
+                        [
+                            "run",
+                            *TARGET[:2],
+                            "--repo",
+                            repo,
+                            "--name",
+                            "test",
+                            "--provider",
+                            "lab",
+                            "--model",
+                            "test",
+                            "--slots",
+                            "5",
+                            "--dataset",
+                            "apex_2025",
+                        ]
+                    )
+                    with self.assertRaisesRegex(SetupError, "构建凭证"):
+                        cli.perform(args)
 
     def test_registry_does_not_send_auth_to_source(self):
         with (
@@ -93,7 +247,9 @@ class Setup(unittest.TestCase):
             with self.assertRaises(SetupError):
                 registry.verify(["example.invalid/repo@sha256:" + "a" * 64], {})
             connect.assert_not_called()
-            (target,) = checks.images(Recipe(selected=["apex_2025"]))
+            (target,) = checks.images(
+                Recipe("general_eval_v2", selected=["apex_2025"], repo="abralite")
+            )
             _, digest = registry.split(target)
             source = "source.example/repo/image:release"
             tool.return_value = "wrong"

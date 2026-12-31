@@ -5,7 +5,7 @@ import json
 TERMINAL = {"COMPLETED", "FAILED", "CANCELED", "CANCELLED", "TIMED_OUT", "TERMINATED"}
 
 
-def external_runs(out, config, own, runs):
+def external_runs(out, own, runs):
     """Recognize only uniquely receipted sibling Runs returned by the platform."""
     peers, unknown = {}, []
     for run in runs:
@@ -13,21 +13,13 @@ def external_runs(out, config, own, runs):
         if rid in own or run["status"] in TERMINAL:
             continue
         try:
-            roots = [out.parent]
-            for relative in config.get("verification_peer_dirs", []):
-                base = (out.parent / relative).resolve()
-                if not base.is_relative_to(out.parent.resolve()):
-                    raise ValueError("invalid verification directory")
-                roots.append(base)
-            (path,) = (
-                p for base in roots for p in base.glob(f"*/runs/{rid}/receipt.json")
-            )
+            (path,) = out.parent.glob(f"*/runs/{rid}/receipt.json")
             sibling = path.parents[2]
             receipt = json.loads(path.read_bytes())
             other = json.loads((sibling / "config.json").read_bytes())
             if (
                 sibling != out
-                and (sibling.parent == out.parent or receipt["kind"] == "verify")
+                and sibling.parent == out.parent
                 and path.resolve() == path
                 and receipt["run_id"] == rid
                 and receipt["experiment"] == sibling.name

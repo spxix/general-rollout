@@ -2,7 +2,6 @@
 
 import json
 import os
-import time
 from collections import Counter, defaultdict, deque
 from itertools import islice
 
@@ -229,7 +228,6 @@ class Progress:
         self.root = root
         self.journal = Journal(root, config)
         self.scores = self.journal.scores
-        self.count = self.journal.count
         self.quarantine = self.journal.quarantine
         missing = []
         self.active = {
@@ -282,30 +280,3 @@ class Progress:
     def isolate(self, s, incident):
         self.journal.isolate(s, incident)
         self.unfinished.pop(s, None)
-
-
-class Merge:
-    def __init__(self, config):
-        self.minimum = config.get("min_batch", 4)
-        self.maximum = config.get("max_batch", 32)
-        self.window = config.get("merge_seconds", 10)
-        if (
-            any(type(v) is not int or v < 1 for v in (self.minimum, self.maximum))
-            or not 0 <= self.window <= 15
-        ):
-            raise ValueError("batch settings")
-        self.since = {}
-
-    def batches(self, key, ready, tail, initial):
-        if not ready:
-            return []
-        now = time.monotonic()
-        if (
-            not initial
-            and not tail
-            and len(ready) < self.minimum
-            and now - self.since.setdefault(key, now) < self.window
-        ):
-            return []
-        self.since.pop(key, None)
-        return [ready[i : i + self.maximum] for i in range(0, len(ready), self.maximum)]

@@ -29,7 +29,7 @@ def scan():
 
 class Inventory:
     def __init__(self, root, config, executor):
-        self.root, self.config, self.executor = root, config, executor
+        self.root, self.executor = root, executor
         self.enabled = strict(config) or config.get("monitor_inventory", False)
         self.future = None
         self.active = None
@@ -81,4 +81,4 @@ class Inventory:
             self.future = self.executor.submit(scan)
         if self.active is None or self.failures >= 3:
             return ["inventory_unavailable"]
-        return external_runs(self.root, self.config, own, self.active)[1]
+        return external_runs(self.root, own, self.active)[1]

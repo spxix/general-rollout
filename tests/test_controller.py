@@ -23,8 +23,11 @@ class Run(unittest.TestCase):
         self.root = Path(tmp.name) / "experiment"
         self.c = dict(
             repo=self.repo,
+            tool_limits=dict(
+                contextWindow=360000, maxTokens=65536, reserveTokens=32768
+            ),
             single_turn_context_window=400000,
-            single_turn_max_tokens=131072,
+            single_turn_max_tokens=262144,
             commit="a" * 40,
             image="image",
             revision="revision",
@@ -32,17 +35,16 @@ class Run(unittest.TestCase):
             judge_slots=None,
             verification_slots=None,
             thinking_level="max",
+            sampling_params={},
             service="fixture",
             model="test",
             quota="test",
         )
         if self.repo == "abralite":
-            self.c["lite_defaults"] = dict(
-                contextWindow=360000, maxTokens=65536, reserveTokens=32768
-            )
+            self.c["lite_defaults"] = self.c["tool_limits"].copy()
         self.model = dict(
             id="test",
-            maxTokens=131072,
+            maxTokens=262144,
             contextWindow=400000,
             thinkingLevelMap={"max": "max"},
         )
@@ -75,6 +77,7 @@ class Run(unittest.TestCase):
             execution_env="local",
             instance_id="1",
             mode="solve",
+            timeout_sec=10800,
             artifact_mode="final_message",
             prompt_sha256=sha(b"fixture"),
             tools=[],
@@ -203,7 +206,7 @@ class Run(unittest.TestCase):
             self.assertEqual(send.call_args.args[1:3], (rec, data))
 
     def test_full_concurrency(self):
-        self.c.update(slots=4, min_batch=1)
+        self.c.update(slots=4)
         write(self.root / "config.json", encoded(self.c), replace=True)
         old = read(self.root / "manifest.json")
         for name in ("manifest.json", "manifest.sha256"):
@@ -283,25 +286,23 @@ class Run(unittest.TestCase):
         def fetch(request):
             receipt = dict(
                 self.spec,
-                compaction=dict(enabled=True, reserveTokens=16384),
+                compaction=dict(enabled=True, reserveTokens=32768),
+                runtime=dict(contextWindow=400000, maxTokens=262144),
                 uid=1001,
                 active_tools=[],
                 status="finished",
                 stop_reason="stop",
             )
-            request = dict(tools=0)
+            request = dict(tools=0, output_limit=262144)
             if self.repo == "abralite":
-                receipt["compaction"]["reserveTokens"] = 32768
-                receipt["runtime"] = dict(
-                    contextWindow=400000, maxTokens=131072, memory=False, spill=False
-                )
-                request.update(harness=self.repo, output_limit=131072)
+                receipt["runtime"].update(memory=False, spill=False)
+                request.update(harness=self.repo)
             params = {
                 k: fingerprint(v)
                 for k, v in dict(
                     model="test",
                     stream=True,
-                    max_completion_tokens=131072,
+                    max_completion_tokens=262144,
                     reasoning_effort="max",
                 ).items()
             }

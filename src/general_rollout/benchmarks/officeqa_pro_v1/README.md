@@ -16,6 +16,6 @@
 
 ## 入口
 
-从仓库根目录运行 `uv run rollout data verify --dataset officeqa_pro_v1`，仅准备本项并核验逐题材料。需要离线导入时参见[单独校验数据](../../../../README.md#单独校验数据)。
+从仓库根目录运行 `uv run rollout data verify --recipe general_eval_v2 --dataset officeqa_pro_v1`，仅准备本项并核验逐题材料。需要离线导入时参见[单独校验数据](../../../../README.md#单独校验数据)。
 
 [版本清单](source.lock.json) · [准备脚本](prepare.py) · [输入与判分](adapter.py)

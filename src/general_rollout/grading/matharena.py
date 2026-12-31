@@ -48,7 +48,7 @@ def check_runtime():
         grade_batch([])
     except Exception:
         raise SetupError(
-            "本地数学判分环境不可用，请执行 uv run rollout setup"
+            "本地数学判分环境不可用，请执行 uv run rollout setup --recipe <配方>"
         ) from None
     return {"local_math": "ready"}
 

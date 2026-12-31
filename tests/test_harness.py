@@ -25,10 +25,13 @@ class Harness(unittest.TestCase):
         self.addCleanup(provider.stop)
 
     def test_build_selection_and_protocol(self):
-        a = Recipe(repo="abranext")
-        b = Recipe(repo="abralite")
-        self.assertEqual(Recipe().config, b.config)
-        self.assertEqual(checks.images(Recipe()), checks.images(b))
+        a = Recipe("general_eval_v2", repo="abranext")
+        b = Recipe("general_eval_v2", repo="abralite")
+        with patch.object(checks, "build", side_effect=AssertionError):
+            data = Recipe("general_eval_v2")
+            self.assertTrue({"repo", "commit"}.isdisjoint(data.config))
+            self.assertEqual(data.order, b.order)
+            self.assertEqual(run.signature(data), run.signature(b))
         self.assertEqual(run.signature(a), run.signature(b))
         self.assertEqual(a.order, b.order)
         self.assertEqual(len(set(checks.images(a)) & set(checks.images(b))), 109)
@@ -36,24 +39,27 @@ class Harness(unittest.TestCase):
             build = checks.build(recipe)
             self.assertIn(build["image"], checks.images(recipe))
             self.assertEqual(
-                Recipe(repo=build["repo"], commit=build["commit"]).config, recipe.config
+                Recipe(
+                    "general_eval_v2", repo=build["repo"], commit=build["commit"]
+                ).config,
+                recipe.config,
             )
             checks.validate_model(recipe, recipe.config)
             with self.assertRaises(ValueError):
                 checks.validate_model(recipe, dict(recipe.config, image="wrong"))
             with self.assertRaises(SetupError):
-                Recipe(commit=build["commit"])
+                Recipe("general_eval_v2", commit=build["commit"])
         for commit in ("", "a" * 40, b.config["commit"][:10], a.config["commit"]):
             with self.assertRaises(SetupError):
-                Recipe(repo="abralite", commit=commit)
+                Recipe("general_eval_v2", repo="abralite", commit=commit)
         with self.assertRaises(SetupError):
-            Recipe(repo="other")
+            Recipe("general_eval_v2", repo="other")
 
     def test_requests(self):
         clear = dict(env={}, secretEnv={})
         for repo in ("abranext", "abralite"):
             cfg = dict(
-                Recipe(repo=repo).config,
+                Recipe("general_eval_v2", repo=repo).config,
                 model=self.native["models"][0]["id"],
                 service="sample",
                 route=abra.stamp(self.native),
@@ -68,6 +74,7 @@ class Harness(unittest.TestCase):
                 spec = dict(
                     tools=tools,
                     execution_env=backend,
+                    timeout_sec=cfg["solve_timeout_sec"],
                     mode="verify" if verify else "solve",
                 )
                 if guest:
@@ -105,7 +112,7 @@ class Harness(unittest.TestCase):
                     self.assertTrue({"contextWindow", "maxTokens"}.isdisjoint(model))
                 elif tools or guest:
                     self.assertEqual(
-                        (model["contextWindow"], model["maxTokens"]), (320000, 65536)
+                        (model["contextWindow"], model["maxTokens"]), (360000, 65536)
                     )
                 else:
                     self.assertEqual(
@@ -116,8 +123,54 @@ class Harness(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     abra.authorize(planned, dict(cfg, commit="f" * 40))
 
+    def test_shared_budgets_and_receipt_validation(self):
+        expected = dict(contextWindow=360000, maxTokens=65536, reserveTokens=32768)
+        for repo in ("abralite", "abranext"):
+            recipe = Recipe("general_eval_v2", repo=repo)
+            cfg = recipe.config
+            self.assertEqual(cfg["tool_limits"], expected)
+            for key in expected:
+                changed = expected | {key: expected[key] - 1}
+                with self.assertRaises(ValueError):
+                    checks.validate_model(recipe, dict(cfg, tool_limits=changed))
+                with patch.dict(recipe.protocol, tool_limits=changed):
+                    with self.assertRaises(SetupError):
+                        checks.build(recipe)
+            for tools in ([], ["read", "write"]):
+                spec = dict(execution_env="dind" if tools else "local", tools=tools)
+                model = abra.entry(cfg, tools=bool(tools))
+                runtime = (
+                    dict(contextWindow=360000, maxTokens=65536)
+                    if tools
+                    else dict(contextWindow=400000, maxTokens=262144)
+                )
+                if repo == "abralite":
+                    runtime.update(memory=bool(tools), spill=bool(tools))
+                receipt = dict(
+                    runtime=runtime,
+                    context_verified=True,
+                    compaction=dict(enabled=True, reserveTokens=32768),
+                )
+                a = dict(receipt=receipt, wire=[("abra.request", {"harness": repo})])
+                checked, _ = audit.runtime(cfg, spec, a, model, tools)
+                for key in ("contextWindow", "maxTokens"):
+                    self.assertEqual(checked[key], runtime[key])
+                    with (
+                        patch.dict(runtime, {key: runtime[key] + 1}),
+                        self.assertRaises(ValueError),
+                    ):
+                        audit.runtime(cfg, spec, a, model, tools)
+                for change in [dict(reserveTokens=32767), dict(enabled=False)]:
+                    with (
+                        patch.dict(receipt["compaction"], change),
+                        self.assertRaises(ValueError),
+                    ):
+                        audit.runtime(cfg, spec, a, model, tools)
+                with patch.dict(receipt, runtime={}), self.assertRaises(ValueError):
+                    audit.runtime(cfg, spec, a, model, tools)
+
     def test_lite_memory_and_receipt_validation(self):
-        cfg = Recipe(repo="abralite").config
+        cfg = Recipe("general_eval_v2", repo="abralite").config
         tools = ["bash"]
         spec = dict(execution_env="dind", tools=tools)
         receipt = dict(
@@ -135,7 +188,7 @@ class Harness(unittest.TestCase):
         for changes in (
             dict(memory=False),
             dict(spill=False),
-            dict(contextWindow=320000),
+            dict(contextWindow=360001),
             dict(maxTokens=262144),
         ):
             wrong = dict(receipt, runtime=receipt["runtime"] | changes)
@@ -154,11 +207,11 @@ class Harness(unittest.TestCase):
         with self.assertRaises(ValueError):
             abra.lite_settings(dict(cfg, lite_settings={"spill": "0"}), True)
         with self.assertRaises(ValueError):
-            abra.lite_settings(dict(cfg, compact_threshold=200000), True)
+            abra.lite_settings(dict(cfg, lite_settings={"reserveTokens": 0}), True)
 
     def test_vision_input_must_not_be_silently_enabled(self):
         self.native["models"][0]["input"] = ["text"]
         for name in ("mmmu_pro_vision_only", "hle_diamond"):
-            recipe = Recipe(selected=[name], repo="abralite")
+            recipe = Recipe("general_eval_v2", selected=[name], repo="abralite")
             with self.assertRaises(ValueError):
                 checks.validate_model(recipe, recipe.config)

@@ -21,17 +21,24 @@ def gateway_headers(provider):
     return {DIGEST_HEADER: str(uuid.uuid4())}
 
 
-def check_endpoint(spec, lock):
+def endpoint_matches(spec, lock):
     endpoint = required(spec, "baseUrl").rstrip("/")
-    if sha(endpoint.encode()) != lock["endpoint_sha256"]:
-        raise SetupError("固定裁判的模型 ID 与锁定服务地址不匹配")
+    return sha(endpoint.encode()) == lock["endpoint_sha256"]
 
 
 def judge_config(lock):
     """Bind the recipe's judge to the current provider and its shared quota."""
     cfg = load()
-    name = select(registered(cfg), lock["model"])["service"]
-    check_endpoint(cfg["providers"][name], lock)
+    matches = [
+        name
+        for name, models in registered(cfg).items()
+        if lock["model"] in models and endpoint_matches(cfg["providers"][name], lock)
+    ]
+    if not matches:
+        raise SetupError("未登记与配方锁定的模型 ID 和服务地址匹配的裁判")
+    if len(matches) != 1:
+        raise SetupError("多个 provider 同时匹配固定裁判的模型 ID 和服务地址")
+    (name,) = matches
     return dict(lock, service=name, quota=name)
 
 
@@ -39,8 +46,7 @@ def provider(c):
     cfg = load()
     name = c["service"]
     model_id = c["model"]
-    if select(registered(cfg), model_id)["service"] != name:
-        raise SetupError("原始模型 ID 与运行记录指定的 provider 不一致")
+    model = select(registered(cfg), name, model_id)
     spec = cfg["providers"][name]
     url = urlsplit(required(spec, "baseUrl"))
     if (
@@ -54,6 +60,6 @@ def provider(c):
         raise SetupError("baseUrl 须为不含凭据、查询参数和片段的 HTTPS 地址")
     if is_gateway(spec["baseUrl"]) or "apiKey" in spec:
         required(spec, "apiKey")
-    if "endpoint_sha256" in c:
-        check_endpoint(spec, c)
-    return dict(spec, models=[m for m in spec["models"] if m["id"] == model_id])
+    if "endpoint_sha256" in c and not endpoint_matches(spec, c):
+        raise SetupError("固定裁判的服务地址与配方不匹配")
+    return dict(spec, models=[model])

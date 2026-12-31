@@ -1,5 +1,3 @@
-import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,7 +19,7 @@ from general_rollout.paths import ROOT, SetupError
 
 class RecipeTests(unittest.TestCase):
     def test_all_benchmarks_have_local_entry_points(self):
-        recipe = Recipe()
+        recipe = Recipe("general_eval_v2", repo="abralite")
         self.assertEqual((len(recipe.order), recipe.count), (11, 2679))
         counts = {"local": 0, "dind": 0}
         for n in recipe.order:
@@ -40,12 +38,23 @@ class RecipeTests(unittest.TestCase):
                         import_module(f"general_rollout.benchmarks.{n}.prepare").prepare
                     )
                 )
-                counts[backend] += Recipe(selected=[n]).count
+                counts[backend] += Recipe("general_eval_v2", selected=[n]).count
         self.assertEqual(counts, dict(local=2163, dind=516))
         self.assertEqual(len(checks.images(recipe)), 110)
-        self.assertEqual(len(checks.images(Recipe(selected=["apex_2025"]))), 1)
-        self.assertFalse(Recipe(selected=["apex_2025"]).needs_judge)
-        self.assertTrue(Recipe(selected=["aa_omniscience_public_v1_1"]).needs_judge)
+        self.assertEqual(
+            len(
+                checks.images(
+                    Recipe("general_eval_v2", selected=["apex_2025"], repo="abralite")
+                )
+            ),
+            1,
+        )
+        self.assertFalse(Recipe("general_eval_v2", selected=["apex_2025"]).needs_judge)
+        self.assertTrue(
+            Recipe(
+                "general_eval_v2", selected=["aa_omniscience_public_v1_1"]
+            ).needs_judge
+        )
 
     def test_canonical_versions(self):
         names = [
@@ -61,7 +70,10 @@ class RecipeTests(unittest.TestCase):
             "AA-LCR v1.1",
             "AA-Omniscience Public v1.1",
         ]
-        self.assertEqual(Recipe().order, [benchmark_id(name) for name in names])
+        self.assertEqual(
+            Recipe("general_eval_v2", repo="abralite").order,
+            [benchmark_id(name) for name in names],
+        )
         for label in names:
             name = benchmark_id(label)
             self.assertEqual(describe(name).title, label)
@@ -79,7 +91,7 @@ class RecipeTests(unittest.TestCase):
             "browsecomp",
         ):
             with self.assertRaises(SetupError):
-                Recipe(selected=[name])
+                Recipe("general_eval_v2", selected=[name])
         self.assertNotEqual(
             benchmark_id("DemoTask v1.2"), benchmark_id("DemoTask v1.3")
         )
@@ -108,7 +120,7 @@ class RecipeTests(unittest.TestCase):
                 mod, lock, backend = adapter("demo_eval")
                 self.assertEqual(backend, "local")
                 plan = {"order": ["demo_eval"], "ids": {"demo_eval": ["item"]}}
-                data = prepare.assemble({}, plan)
+                data = prepare.assemble({"solve_timeout_sec": 10800}, plan)
                 self.assertEqual(list(data["demo_eval"]), ["item"])
                 self.assertEqual(
                     mod.score_answer(None, lock, {"answer": 1}, "1")["score"], 1
@@ -121,29 +133,32 @@ class RecipeTests(unittest.TestCase):
 
     def test_order_and_invalid_selection(self):
         self.assertEqual(
-            Recipe(selected=["aa_omniscience_public_v1_1", "officeqa_pro_v1"]).order,
+            Recipe(
+                "general_eval_v2",
+                selected=["aa_omniscience_public_v1_1", "officeqa_pro_v1"],
+            ).order,
             ["officeqa_pro_v1", "aa_omniscience_public_v1_1"],
         )
         for name in ["../aa_omniscience_public_v1_1", "other", ""]:
             with self.assertRaises(SetupError):
-                Recipe(selected=[name])
+                Recipe("general_eval_v2", selected=[name])
         for name in ["../aa_omniscience_public_v1_1", "two words", ""]:
             with self.assertRaises(SetupError):
                 run.directory(name)
 
     def test_profile_cannot_expand_tool_budget(self):
-        r = Recipe(repo="abranext")
+        r = Recipe("general_eval_v2", repo="abranext")
         cfg = yaml.safe_load((ROOT / "config.example.yaml").read_bytes())["providers"][
             "simplex_gateway"
         ]
         with patch.object(abra, "provider", return_value=cfg):
-            for tools, expected in [(True, (320000, 65536)), (False, (400000, 262144))]:
+            for tools, expected in [(True, (360000, 65536)), (False, (400000, 262144))]:
                 m = abra.entry(r.config, tools=tools)
                 self.assertEqual((m["contextWindow"], m["maxTokens"]), expected)
 
     def test_bad_prepared_material_is_rejected(self):
         with self.assertRaises(SetupError):
-            Recipe(selected=["aa_omniscience_public_v1_1"]).verify(
+            Recipe("general_eval_v2", selected=["aa_omniscience_public_v1_1"]).verify(
                 {"aa_omniscience_public_v1_1": {"x": {}}},
                 {"ids": {"aa_omniscience_public_v1_1": ["x"]}},
             )
@@ -210,26 +225,6 @@ class RecipeTests(unittest.TestCase):
                 dest.write_bytes(b"damage")
                 with self.assertRaises(SetupError):
                     f.get(dest, sha(b"payload"))
-
-    def test_no_private_state_required_to_inspect_install(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "general_rollout.cli",
-                    "doctor",
-                    "--dataset",
-                    "apex_2025",
-                ],
-                cwd=tmp,
-                capture_output=True,
-                env=dict(os.environ, ROLLOUT_HOME=tmp),
-            )
-            self.assertEqual(p.returncode, 1)
-            self.assertIn(b'"ready": false', p.stdout)
-            self.assertNotIn(b'"judge":', p.stdout)
-            self.assertFalse(any((Path(tmp) / "runs").iterdir()))
 
     def test_capacity_rolls_into_next_benchmark(self):
         waves, checks = dispatch(

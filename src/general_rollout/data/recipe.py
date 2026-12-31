@@ -11,11 +11,9 @@ from general_rollout.paths import LOCAL, POOLS, RAW, RECIPES, SetupError, secure
 
 from .fetch import Fetch
 
-DEFAULT = "general_eval_v2"
-
 
 class Recipe:
-    def __init__(self, name=DEFAULT, selected=None, *, repo=None, commit=None):
+    def __init__(self, name, selected=None, *, repo=None, commit=None):
         if not name.isidentifier() or not (RECIPES / name / "recipe.json").exists():
             raise SetupError("找不到评测配方")
         self.name = name
@@ -23,26 +21,25 @@ class Recipe:
         self.protocol = read(self.folder / "recipe.json")
         if commit is not None and repo is None:
             raise SetupError("--commit 需要同时指定 --repo")
-        self.config = dict(
-            self.protocol, repo=repo if repo is not None else self.protocol["repo"]
-        )
-        build = checks.build(self)
-        if commit is not None and commit != build["commit"]:
-            raise SetupError(
-                "--commit 与所选 repo 的已验证构建不符，请使用配方锁定的完整提交"
-            )
-        self.config.update(
-            {
-                k: build[k]
-                for k in (
-                    "commit",
-                    "lite_defaults",
-                    "lite_settings",
-                    "compact_threshold",
+        self.config = self.protocol.copy()
+        if repo is not None:
+            self.config["repo"] = repo
+            build = checks.build(self)
+            if commit is not None and commit != build["commit"]:
+                raise SetupError(
+                    "--commit 与所选 repo 的已验证构建不符，请使用配方锁定的完整提交"
                 )
-                if k in build
-            }
-        )
+            self.config.update(
+                {
+                    k: build[k]
+                    for k in (
+                        "commit",
+                        "lite_defaults",
+                        "lite_settings",
+                    )
+                    if k in build
+                }
+            )
         self.inventory = read(self.folder / "inventory.json")
         order = self.config["order"]
         if len(set(order)) != len(order) or set(order) != set(
@@ -135,6 +132,7 @@ class Recipe:
                 )
         return dict(
             order=self.order,
+            samples_per_case=1,
             ids=groups,
             bindings=bindings,
             units={n: dict(dataset=n, ids=v) for n, v in groups.items()},

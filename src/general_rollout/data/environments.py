@@ -22,11 +22,13 @@ def environment(name, version, lock, offline=False):
         if not interpreter.exists():
             subprocess.run(
                 [*uv, "venv", "--no-project", "--python", version, str(folder)],
+                stdin=subprocess.DEVNULL,
                 check=True,
                 capture_output=True,
             )
         subprocess.run(
             [*uv, "pip", "sync", "--python", str(interpreter), str(lock)],
+            stdin=subprocess.DEVNULL,
             check=True,
             capture_output=True,
         )

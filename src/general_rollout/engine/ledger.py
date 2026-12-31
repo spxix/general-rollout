@@ -75,7 +75,7 @@ def snapshot(base, files):
 def check(root, base, files, cases):
     identity = protocol(root)
     schedule = identity["schedule"]
-    n = schedule.get("samples_per_case", 1)
+    n = schedule["samples_per_case"]
     if type(n) is not int or n < 1:
         raise RolloutError("invalid_config", "manifest", field="samples_per_case")
     order = schedule["order"]
@@ -84,14 +84,8 @@ def check(root, base, files, cases):
     selection = schedule.get("ids", {})
     if not isinstance(selection, dict) or selection.keys() - cases.keys():
         raise ValueError("select ids by dataset")
-    overrides = schedule.get("samples_per_case_by_dataset", {})
-    if not isinstance(overrides, dict) or overrides.keys() - cases.keys():
-        raise ValueError("invalid sampling overrides")
     groups = []
     for dataset in order:
-        count = overrides.get(dataset, n)
-        if type(count) is not int or count < 1:
-            raise RolloutError("invalid_config", "manifest", field="samples_per_case")
         ids = selection.get(dataset, list(cases[dataset]))
         if (
             not isinstance(ids, list)
@@ -103,7 +97,7 @@ def check(root, base, files, cases):
         for cid in ids:
             Sample(dataset, cid, 1)
             groups.append(
-                dict(dataset=dataset, case=cid, count=count, inputs=cases[dataset][cid])
+                dict(dataset=dataset, case=cid, count=n, inputs=cases[dataset][cid])
             )
     freeze(
         root / "manifest.json",

@@ -190,25 +190,24 @@ def runtime(c, spec, a, model, tools):
                 require(data.get("harness") == "abralite")
             else:
                 require(data.get("harness") in (None, "abranext"))
-    if not lite:
-        require(
-            compaction["enabled"] is True
-            and compaction["reserveTokens"] == 16384
-            and receipt.get("compact_threshold") == c.get("compact_threshold")
-        )
-        return model, tools
-    if spec.get("enable_subagent"):
-        tools = [*tools, "subagent", "subagent_wait", "subagent_get"]
     agentic = abra.agentic(spec)
-    expected = abra.lite_limits(c, agentic)
-    opts = abra.lite_settings(c, agentic)
-    actual = receipt["runtime"]
+    expected = abra.limits(c, agentic)
+    opts = abra.lite_settings(c, agentic) if lite else {}
+    actual = receipt.get("runtime") or {}
     for k in ("contextWindow", "maxTokens"):
-        require(actual[k] == expected[k])
+        require(actual.get(k) == expected[k])
+        if not lite or k in model:
+            require(model.get(k) == expected[k])
     require(
         compaction["reserveTokens"] == expected["reserveTokens"]
         and compaction["enabled"] is opts.get("compaction", True)
     )
+    if not lite:
+        require(receipt.get("compact_threshold") is None)
+        return model, tools
+    require(abra.lite_limits(c, agentic) == expected)
+    if spec.get("enable_subagent"):
+        tools = [*tools, "subagent", "subagent_wait", "subagent_get"]
     readable = not spec.get("guest") and bool({"bash", "read"}.intersection(tools))
     writable = bool({"bash", "write"}.intersection(tools))
     require(actual["memory"] is (readable and writable and opts.get("memory", True)))

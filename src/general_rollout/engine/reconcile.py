@@ -187,7 +187,7 @@ def retire(root, metrics):
             runs.append(dict(runId=rid, status=status["status"]))
     states = {r["runId"]: r["status"] for r in runs}
     require(len(states) == len(runs))
-    peers, unknown = external_runs(root, c, recs, runs)
+    peers, unknown = external_runs(root, recs, runs)
     observed_at = abra.now()
 
     def pending_without_answer(s, run_id):

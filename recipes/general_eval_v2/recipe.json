@@ -19,6 +19,11 @@
     "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a"
   },
   "solve_timeout_sec": 10800,
+  "tool_limits": {
+    "contextWindow": 360000,
+    "maxTokens": 65536,
+    "reserveTokens": 32768
+  },
   "single_turn_context_window": 400000,
   "single_turn_max_tokens": 262144,
   "thinking_level": "max",
@@ -26,9 +31,8 @@
     "temperature": 1.0,
     "top_p": 1.0
   },
-  "repo": "abralite",
   "builds": {
-    "abranext": "fe9f9bbe493b5e4e6d84944fbcde468584e3969cb64f1d582c05581773881272",
+    "abranext": "29aaafef747c3282f35a34cee80e13ee856c6ef6df51cc0adeff5ff2977d53c3",
     "abralite": "6298501d29ee0d22bad64d84a379c809063bbe0b89f719d2763644cf995bf6dc"
   }
 }

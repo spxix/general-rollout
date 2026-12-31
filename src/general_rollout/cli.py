@@ -6,9 +6,9 @@ import sys
 from pathlib import Path
 
 from . import config
-from .abra import abra, checks
+from .abra import abra, agenticfs, checks
 from .data.fetch import Fetch
-from .data.recipe import DEFAULT, Recipe
+from .data.recipe import Recipe
 from .engine import ledger, prepare, reconcile, run
 from .engine.errors import public
 from .engine.files import encoded, read, sha
@@ -25,21 +25,28 @@ def parser():
     cli = argparse.ArgumentParser(prog="rollout", description="通用基准评测")
     cmds = cli.add_subparsers(dest="action", required=True)
 
+    def recipe_args(p):
+        p.allow_abbrev = False
+        p.add_argument("--recipe", required=True, help="recipes 下的配方目录名")
+        p.add_argument(
+            "--dataset", action="append", help="仅选此项，可重复，省略时运行配方全套"
+        )
+
     def selection(p):
-        p.add_argument("--recipe", default=DEFAULT)
+        recipe_args(p)
         p.add_argument(
             "--repo",
+            required=True,
             choices=("abranext", "abralite"),
             help="选择配方中已验证的 Harness",
         )
-        p.add_argument("--commit", help="校验所选 repo 的完整 40 位提交")
-        p.add_argument("--dataset", action="append", help="仅选此项，可重复")
+        p.add_argument(
+            "--commit",
+            help="须与配方中所选 repo 的 40 位锁定提交一致，省略时使用该提交",
+        )
 
+    cmds.add_parser("init", help="仅创建 .private/config.yaml，已存在则跳过")
     cmds.add_parser("models", help="列出已登记的原始模型 ID 和 provider")
-    p = cmds.add_parser("doctor", help="检查安装和运行条件")
-    selection(p)
-    p.add_argument("--model")
-    p.add_argument("--online", action="store_true", help="只读检查平台和判分环境")
     p = cmds.add_parser("images", help="导出、核验或同步锁定镜像")
     selection(p)
     mode = p.add_mutually_exclusive_group()
@@ -57,24 +64,22 @@ def parser():
     )
     p = cmds.add_parser("data", help="准备与核对评测数据")
     p.add_argument("operation", choices=["prepare", "verify"])
-    p.add_argument("recipe", nargs="?", default=DEFAULT)
-    p.add_argument("--dataset", action="append")
+    recipe_args(p)
     p.add_argument("--source", type=Path, help="授权离线快照根目录")
     p.add_argument("--offline", action="store_true")
     p.add_argument(
         "--runtime", action="store_true", help="同时准备工具镜像所需的完整语料和索引"
     )
-    p = cmds.add_parser("setup", help="准备数据及判分环境并预检，全程不发题")
-    selection(p)
+    p = cmds.add_parser("setup", help="按配方准备数据和判分环境，在线预检，不发题")
+    recipe_args(p)
     p.add_argument("--source", type=Path, help="导入已授权的原始快照")
     p.add_argument("--offline-data", action="store_true", help="禁用数据和判分依赖下载")
-    p = cmds.add_parser("run", allow_abbrev=False, help="创建并运行一个正式批次")
+    p = cmds.add_parser("run", help="校验模型与 Harness 后运行评测")
     selection(p)
-    p.add_argument("--name", required=True)
+    p.add_argument("--name", required=True, help="评测名称，结果保存在 runs/<name>/")
+    p.add_argument("--provider", required=True, help="配置中 providers 下的服务名")
     p.add_argument("--model", required=True, help="服务提供的原始模型 ID")
-    p.add_argument(
-        "--slots", required=True, type=slot_count, help="本批可用的作答并发数"
-    )
+    p.add_argument("--slots", required=True, type=slot_count, help="作答并发数")
     p.add_argument(
         "--judge-slots",
         type=slot_count,
@@ -87,13 +92,13 @@ def parser():
     )
     p.add_argument("--offline-data", action="store_true")
     for sub, desc in [
-        ("resume", "沿用原批次的并发和账本继续"),
+        ("resume", "使用原评测名称和已保存的参数恢复评测"),
         ("status", "查看本地进度"),
         ("report", "从已复核的结果生成报告"),
         ("recover", "处理已核实的运行故障"),
     ]:
         p = cmds.add_parser(sub, help=desc)
-        p.add_argument("name")
+        p.add_argument("name", help="评测名称")
         if sub == "report":
             p.add_argument("--baseline", type=Path)
         if sub == "recover":
@@ -125,126 +130,83 @@ def prepare_data(recipe, fetch, verify, runtime=False):
 
 def perform(args):
     action = args.action
-    if action in ("setup", "doctor"):
+    if action == "init":
+        return {"created" if config.create() else "skipped": ".private/config.yaml"}
+    if action in ("setup", "data"):
+        recipe = Recipe(args.recipe, args.dataset)
+    elif action in ("run", "images"):
+        recipe = Recipe(args.recipe, args.dataset, repo=args.repo, commit=args.commit)
+        target = {k: recipe.config[k] for k in ("repo", "commit")}
+    if action == "setup":
         available = checks.tools()
         missing = [name for name, ok in available.items() if not ok]
         if missing:
-            message = "缺少或无法运行的工具：" + "、".join(missing)
-            if action == "setup":
-                raise SetupError(message)
-            return dict(ready=False, checks=available, hint=message)
+            raise SetupError("缺少或无法运行的工具：" + "、".join(missing))
     initialize()
     if action == "models":
         models = config.registered(config.load())
         return dict(
-            models=[dict(id=mid, provider=name) for mid, name in models.items()]
-        )
-    if action == "setup" and config.create():
-        return dict(
-            created=".private/config.yaml",
-            next="填写 .private/config.yaml 后再次执行 uv run rollout setup",
-        )
-    if action in ("doctor", "data", "run", "images", "setup"):
-        recipe = Recipe(
-            args.recipe,
-            args.dataset,
-            repo=getattr(args, "repo", None),
-            commit=getattr(args, "commit", None),
-        )
-        target = {k: recipe.config[k] for k in ("repo", "commit")}
-        if action == "images":
-            from .abra import registry
-            from .engine.files import freeze
-            from .paths import LOCAL, secure
-
-            refs = checks.images(recipe)
-            if args.sync:
-                source, target = args.sync
-                if target not in refs:
-                    raise SetupError("目标必须是当前配方中锁定的完整镜像地址")
-                return dict(copied=registry.sync(source, target), verified=target)
-            if args.check:
-                registry.verify(refs, checks.build(recipe))
-            if args.inspect:
-                registry.inspect(refs, checks.build(recipe))
-            path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
-            freeze(path, refs)
-            return dict(
-                **target,
-                count=len(refs),
-                checked=args.check or args.inspect,
-                manifest=str(path),
-            )
-        if action == "data":
-            return prepare_data(
-                recipe,
-                Fetch(args.source, args.offline),
-                args.operation == "verify",
-                args.runtime,
-            )
-        if action == "doctor" and not config.CONFIG.exists():
-            return dict(
-                ready=False,
-                checks=available | {".private/config.yaml": False},
-                hint="请执行 uv run rollout setup",
-            )
-        if action == "run":
-            root = run.directory(args.name)
-            slots = run.concurrency(
-                recipe, args.slots, args.judge_slots, args.verification_slots
-            )
-        models = config.registered(config.load())
-        if action == "run" or (action == "doctor" and args.model is not None):
-            selected = [config.select(models, args.model)]
-        else:
-            selected = [config.select(models, mid) for mid in models]
-        if action == "run":
-            missing = [
-                k
-                for k, v in checks.local(recipe, selected, checks.tools()).items()
-                if not v
+            models=[
+                dict(id=mid, provider=name)
+                for name, ids in models.items()
+                for mid in ids
             ]
-            if missing:
-                raise SetupError(
-                    "请执行 uv run rollout setup，缺少或无效的项目有 "
-                    + ", ".join(missing)
-                )
-            return run.execute(
-                root,
-                dict(
-                    recipe=args.recipe,
-                    **target,
-                    datasets=recipe.order,
-                    model=args.model,
-                    **slots,
-                ),
-                args.offline_data,
-            )
-        result = dict(
-            **target,
-            recipe=recipe.name,
-            count=recipe.count,
-            models=[m["model"] for m in selected],
         )
-        result["checks"] = checks.local(recipe, selected, available)
-        result["ready"] = all(result["checks"].values())
-        if not result["ready"] and action == "setup":
-            missing = [k for k, ok in result["checks"].items() if not ok]
-            raise SetupError(
-                "请检查配置和本机环境，缺少或无效的项目有 " + ", ".join(missing)
-            )
-        if result["ready"] and (action == "setup" or args.online):
-            if action == "setup":
-                result["data"] = prepare_data(
-                    recipe, Fetch(args.source, args.offline_data), True
-                )
-            print(
-                "检查 AgenticFS、本地判分、镜像版本锁和在途量",
-                file=sys.stderr,
-                flush=True,
-            )
-            result["online"] = checks.environment(recipe, None, set())
-        return result
+    if action == "setup":
+        agenticfs.settings()
+        data = prepare_data(recipe, Fetch(args.source, args.offline_data), True)
+        print("检查 AgenticFS、本地判分和平台在途量", file=sys.stderr, flush=True)
+        return dict(
+            recipe=recipe.name,
+            ready=True,
+            checks=available,
+            data=data,
+            online=checks.environment(recipe, set()),
+        )
+    if action == "data":
+        return prepare_data(
+            recipe,
+            Fetch(args.source, args.offline),
+            args.operation == "verify",
+            args.runtime,
+        )
+    if action == "run":
+        root = run.directory(args.name)
+        request = dict(
+            recipe=recipe.name,
+            **target,
+            datasets=recipe.order,
+            provider=args.provider,
+            model=args.model,
+            offline_data=args.offline_data,
+            **run.concurrency(
+                recipe, args.slots, args.judge_slots, args.verification_slots
+            ),
+        )
+        return run.execute(root, request, recipe)
+    if action == "images":
+        from .abra import registry
+        from .engine.files import freeze
+        from .paths import LOCAL, secure
+
+        refs = checks.images(recipe)
+        if args.sync:
+            source, target = args.sync
+            if target not in refs:
+                raise SetupError("目标必须是当前配方中锁定的完整镜像地址")
+            return dict(copied=registry.sync(source, target), verified=target)
+        if args.check:
+            registry.verify(refs, checks.build(recipe))
+        if args.inspect:
+            registry.inspect(refs, checks.build(recipe))
+        path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
+        freeze(path, refs)
+        return dict(
+            **target,
+            count=len(refs),
+            checked=args.check or args.inspect,
+            manifest=str(path),
+        )
     root = run.directory(args.name)
     if not (root / "request.json").is_file():
         raise SetupError("运行目录不存在")
@@ -279,7 +241,7 @@ def main():
     try:
         result = perform(parser().parse_args())
         print(json.dumps(result, indent=2, ensure_ascii=False))
-        return 0 if result.get("ready", True) else 1
+        return 0
     except SetupError as exc:
         print(str(exc), file=sys.stderr)
     except BlockingIOError:

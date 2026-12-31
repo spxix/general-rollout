@@ -1,10 +1,15 @@
 {
   "repo": "abranext",
-  "commit": "dfed971a449e83620d13d2982086f9894b70b789",
-  "image": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com/spx-sandbox/abranext@sha256:926b4f9f7fdadc3ed3442c491ac0f292682f2c45c9d479877f1d4d9648b789dc",
+  "commit": "aa3dd63ecb32c54e2acf3a0f1e9d13668a9d192f",
+  "image": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com/spx-sandbox/abranext@sha256:2b649409c1a254a02c3692f53a6712c7d689928271e7da7ed08db72092ae72f8",
   "platform": "linux/amd64",
-  "run": "b0cd431b-1a24-4b9c-bc3b-8ab64af84982",
-  "session": "ses_01MACW234VMXCD4BPP37G0R2PA",
-  "task": "run_01MACW23519CD7EC54JXB4DHC4",
-  "answer_verified": true
+  "run": "661ac06f-445c-4595-9ff7-35e69fcffee5",
+  "session": "ses_01MB5ZQB5CN0VAP7EERMA8XFXQ",
+  "task": "run_01MB5ZQFGGXPM82YTPZ9BG985Q",
+  "answer_verified": true,
+  "tool_limits": {
+    "contextWindow": 360000,
+    "maxTokens": 65536,
+    "reserveTokens": 32768
+  }
 }

@@ -21,6 +21,7 @@ class Reports(unittest.TestCase):
         freeze(
             root / "config.json",
             dict(
+                service="lab",
                 model="synthetic <test>",
                 recipe="demo",
                 protocol_sha256="protocol",
@@ -30,7 +31,10 @@ class Reports(unittest.TestCase):
                 commit="a" * 40,
             ),
         )
-        freeze(root / "schedule.json", dict(order=["aa_omniscience_public_v1_1"]))
+        freeze(
+            root / "schedule.json",
+            dict(order=["aa_omniscience_public_v1_1"], samples_per_case=1),
+        )
         freeze(root / "alignment.json", dict(count=len(labels)))
         ledger.check(
             root,
@@ -84,9 +88,12 @@ class Reports(unittest.TestCase):
             report.generate(self.root)
             base = self.root / "report.json"
             self.assertEqual(read(base)["repo"], "abralite")
+            self.assertEqual(read(base)["provider"], "lab")
+            self.assertEqual(read(base)["model"], "synthetic <test>")
             for name in ("analysis.md", "feishu.md", "summary.html"):
                 page = (self.root / name).read_text()
                 self.assertIn("abralite", page)
+                self.assertIn("lab / synthetic", page)
                 self.assertNotIn("AbraNext", page)
             g = read(base)["groups"]["aa_omniscience_public_v1_1"]
             self.assertEqual(g["percent"]["score"], -20)

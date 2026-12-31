@@ -6,6 +6,7 @@ import time
 import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from itertools import batched
 from pathlib import Path
 
 from general_rollout.abra import abra, agenticfs
@@ -20,7 +21,7 @@ from .errors import InconclusiveVerifier, RolloutError
 from .files import encoded, freeze, read, sha, write
 from .grade import grade, quota
 from .inventory import Inventory, isolation_mode, strict
-from .progress import Merge, Progress
+from .progress import Progress
 from .quota import EXHAUSTED, QuotaPaused, exhausted, payment_required
 from .workers import LOCAL_GRADERS, pools
 
@@ -294,7 +295,6 @@ def run(root):
     recovered_checks = set()
     used = owners(root, recs, rows)
     progress = Progress(root, rows, schedule, recs, used, c)
-    merge = Merge(c)
     sample_mode = not strict(c)
     modules = {b: adapter(b)[0] for b in order}
     by_path = {str(s.path): s for s in rows}
@@ -755,33 +755,14 @@ def run(root):
             waves, checks = dispatch(
                 groups, pending, limits, retained["answer"], retained["verify"]
             )
+            # Batch only the transport. Reserve every available slot in this pass.
             batches = []
             for b in order:
-                selected = [s for s in checks if s.dataset == b]
-                if not selected:
-                    continue
-                batches.extend(
-                    ("verify", g)
-                    for g in merge.batches(
-                        ("verify", b),
-                        selected,
-                        not waiting[b] and not by_dataset[b],
-                        not retained["verify"],
-                    )
-                )
+                selected = (s for s in checks if s.dataset == b)
+                batches.extend(("verify", g) for g in batched(selected, 4))
             for b, wave in waves:
-                if c.get("independent_tool_runs") and b in tools:
-                    batches.extend(("answer", [s]) for s in wave)
-                    continue
-                batches.extend(
-                    ("answer", g)
-                    for g in merge.batches(
-                        ("answer", b),
-                        wave,
-                        len(wave) == len(waiting[b]),
-                        not retained["answer"] or not progress.count[b],
-                    )
-                )
+                size = 1 if b in tools else 4
+                batches.extend(("answer", g) for g in batched(wave, size))
             paused = (root / "pause-controller").exists()
             if not unknown and not paused and not inaccessible:
                 for kind, group in batches:

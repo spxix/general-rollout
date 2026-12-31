@@ -73,7 +73,11 @@ def compare(report, previous):
         if group["percent"] and other["percent"]:
             group["delta"] = group["percent"]["score"] - other["percent"]["score"]
     report["baseline"] = previous["name"]
-    report["baseline_target"] = {k: previous[k] for k in ("repo", "commit", "image")}
+    report["baseline_target"] = {
+        k: previous[k]
+        for k in ("repo", "commit", "image", "provider", "model")
+        if k in previous
+    }
 
 
 def report_packages(recipe, order, rows):
@@ -113,7 +117,8 @@ def generate(root, baseline=None):
     if final is None:
         raise SetupError("复核完成后才能生成报告")
     c = read(root / "config.json")
-    order = read(root / "schedule.json")["order"]
+    schedule = read(root / "schedule.json")
+    order = schedule["order"]
     packages = report_packages(c["recipe"], order, rows)
     declared = metrics(packages.values())
     result = ledger.summary(
@@ -147,6 +152,7 @@ def generate(root, baseline=None):
         observed_at=read(last).get("at") if last.exists() else None,
         name=root.name,
         recipe=c["recipe"],
+        provider=c["service"],
         model=c["model"],
         order=order,
         protocol=c["protocol_sha256"],
@@ -162,6 +168,9 @@ def generate(root, baseline=None):
         capacity=timing.timeline(root),
         lengths=lengths([x["output_tokens"] for x in samples]),
     )
+    if "judge" in schedule:
+        judge = schedule["judge"]
+        report["judge"] = dict(provider=judge["service"], model=judge["model"])
     if baseline:
         compare(report, read(baseline))
     display = dict(
@@ -180,6 +189,8 @@ def generate(root, baseline=None):
         write(root / name, data, replace=True)
     return dict(
         name=root.name,
+        provider=c["service"],
+        model=c["model"],
         planned=len(rows),
         scored=report["scored"],
         summary=str(root / "summary.html"),

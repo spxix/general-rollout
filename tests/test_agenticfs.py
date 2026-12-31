@@ -24,7 +24,7 @@ class AgenticFS(unittest.TestCase):
                 with self.assertRaises(SetupError):
                     host.settings()
 
-    def test_native_confirmation_has_no_password_or_job_input(self):
+    def test_unknown_and_changed_ssh_keys_fail_without_prompt(self):
         private = dict(host="login.test", user="user", password="fixture-private")
         unknown = subprocess.CompletedProcess(
             [],
@@ -43,29 +43,19 @@ class AgenticFS(unittest.TestCase):
             patch.object(host.subprocess, "run") as run,
         ):
             control.name = "/tmp/example"
-            run.side_effect = [unknown, subprocess.CompletedProcess([], 255), ok]
+            for result in (unknown, changed):
+                run.reset_mock()
+                run.return_value = result
+                with self.assertRaisesRegex(SetupError, "known_hosts"):
+                    host.ssh("true")
+                run.assert_called_once()
+                self.assertIn("StrictHostKeyChecking=yes", run.call_args.args[0])
+            run.return_value = ok
             self.assertEqual(host.ssh("true", b"job-input"), b"ok")
-            first, prompt, retry = run.call_args_list
-            self.assertEqual(first.args, retry.args)
-            self.assertIn("StrictHostKeyChecking=yes", first.args[0])
-            self.assertIn("StrictHostKeyChecking=ask", prompt.args[0])
-            self.assertIn("PreferredAuthentications=none", prompt.args[0])
-            self.assertEqual(prompt.kwargs["env"]["SSH_ASKPASS_REQUIRE"], "never")
-            self.assertNotIn("ABRA_SSH_KEY_FILE", prompt.kwargs["env"])
-            self.assertNotIn("input", prompt.kwargs)
-            self.assertNotIn("fixture-private", str(first.args))
-            for call in run.call_args_list:
-                self.assertFalse(any("KnownHostsFile=" in arg for arg in call.args[0]))
-            run.reset_mock()
-            run.side_effect = [changed]
-            with self.assertRaisesRegex(SetupError, "known_hosts"):
-                host.ssh("true")
-            self.assertEqual(run.call_count, 1)
-            run.reset_mock()
-            run.side_effect = [unknown, unknown, unknown]
-            with self.assertRaisesRegex(SetupError, "known_hosts"):
-                host.ssh("true")
-            self.assertEqual(run.call_count, 3)
+            args = run.call_args.args[0]
+            self.assertNotIn("fixture-private", str(args))
+            self.assertFalse(any("KnownHostsFile=" in arg for arg in args))
+            self.assertEqual(run.call_args.kwargs["input"], b"job-input")
 
     def test_ephemeral_program_does_not_put_request_on_command_line(self):
         with patch.object(host, "ssh") as ssh:

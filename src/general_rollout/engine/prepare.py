@@ -123,13 +123,11 @@ def prepare_one(
     name,
     folder,
     ids,
-    limits=None,
-    solve_timeout_sec=None,
+    limits,
+    solve_timeout_sec,
     binding=None,
 ):
-    if solve_timeout_sec is not None and (
-        type(solve_timeout_sec) is not int or solve_timeout_sec <= 0
-    ):
+    if type(solve_timeout_sec) is not int or solve_timeout_sec <= 0:
         raise ValueError("invalid solve timeout")
     if limits is None:
         limits = dict(cpu=2, memory_mib=8192)
@@ -163,9 +161,8 @@ def prepare_one(
                 image=REGISTRY + "/" + image["repo"] + "@" + image["digest"],
                 limits=limits,
             )
-        original = spec.get("timeout_sec", 10800)
-        if solve_timeout_sec is not None:
-            spec["timeout_sec"] = solve_timeout_sec
+        original = spec.get("timeout_sec")
+        spec["timeout_sec"] = solve_timeout_sec
         if backend == "dind":
             from general_rollout.engine.transport import (
                 pack_guest_mounts,
@@ -203,7 +200,7 @@ def prepare_one(
             share_material(dest, name, cid, cases[cid])
         if backend == "dind":
             cases[cid]["image"] = image
-        if solve_timeout_sec is not None and original < solve_timeout_sec:
+        if original is not None and original < solve_timeout_sec:
             cases[cid]["previous_timeout_sec"] = original
     return cases
 
@@ -226,7 +223,7 @@ def assemble(config, schedule, folder=None):
             str(folder) if folder else None,
             schedule.get("ids", {}).get(name),
             config.get("limits_by_dataset", {}).get(name, config.get("limits")),
-            config.get("solve_timeout_sec"),
+            config["solve_timeout_sec"],
             schedule.get("bindings", {}).get(name),
         ]
         if getattr(mod, "interpreter", None):

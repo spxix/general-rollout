@@ -67,6 +67,7 @@ def _close(control, login):
                 "exit",
                 login,
             ],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=5,
         )
@@ -132,45 +133,16 @@ def ssh(command, payload=b"", timeout=2400):
             command,
         ]
 
-        def execute():
-            return subprocess.run(
-                args, input=payload, capture_output=True, env=env, timeout=timeout
-            )
-
-        p = execute()
-        if p.returncode == 255 and b"host key is known for" in p.stderr:
-            # Let OpenSSH use /dev/tty and its own known_hosts settings. The
-            # confirmation connection cannot see the password or the job input.
-            subprocess.run(
-                [
-                    "ssh",
-                    "-T",
-                    "-S",
-                    "none",
-                    "-o",
-                    "StrictHostKeyChecking=ask",
-                    "-o",
-                    "PreferredAuthentications=none",
-                    "-o",
-                    "ConnectTimeout=15",
-                    login,
-                    "true",
-                ],
-                env={**os.environ, "SSH_ASKPASS_REQUIRE": "never"},
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                timeout=120,
-            )
-            # The unauthenticated probe can fail even after recording the key.
-            # Only a successful strict check may reach password authentication.
-            p = execute()
+        p = subprocess.run(
+            args, input=payload, capture_output=True, env=env, timeout=timeout
+        )
     if p.returncode:
         if (
             b"Host key verification failed" in p.stderr
             or b"REMOTE HOST IDENTIFICATION HAS CHANGED" in p.stderr
         ):
             raise SetupError(
-                "SSH 主机校验失败，请在交互终端核实主机指纹和 known_hosts 后重试"
+                "SSH 主机校验失败，请核实主机指纹并更新系统 known_hosts 后重试"
             )
         raise SetupError(
             f"AgenticFS 只读操作失败（退出码 {p.returncode}），请检查 SSH 配置、挂载与远端 Python"

@@ -6,7 +6,6 @@ from general_rollout.abra import abra, checks
 from general_rollout.abra.abra import require
 from general_rollout.abra.service import judge_config
 from general_rollout.benchmarks import adapter
-from general_rollout.config import load, registered, select
 from general_rollout.data.fetch import Fetch
 from general_rollout.data.recipe import Recipe
 from general_rollout.paths import BASE, RUNS, SetupError, secure
@@ -17,7 +16,7 @@ from .files import encoded, freeze, read, sha, write
 
 def directory(name):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}", name):
-        raise SetupError("运行名只允许字母、数字、下划线与短横线")
+        raise SetupError("评测名称只允许字母、数字、下划线与短横线")
     return RUNS / name
 
 
@@ -53,11 +52,11 @@ def concurrency(recipe, slots, judge_slots, verification_slots):
 
 def config(recipe, request):
     p = recipe.config
-    selected = select(registered(load()), request["model"])
+    service = request["provider"]
     slots = concurrency(
         recipe, request["slots"], request["judge_slots"], request["verification_slots"]
     )
-    profile = dict(selected, quota=selected["service"])
+    profile = dict(service=service, model=request["model"], quota=service)
     options = {
         k: p[k]
         for k in (
@@ -65,7 +64,7 @@ def config(recipe, request):
             "repo",
             "lite_defaults",
             "lite_settings",
-            "compact_threshold",
+            "tool_limits",
             "single_turn_context_window",
             "single_turn_max_tokens",
             "thinking_level",
@@ -83,29 +82,28 @@ def config(recipe, request):
         build_sha256=p["builds"][p["repo"]],
         route=checks.route(profile),
         **slots,
-        min_batch=1,
-        max_batch=4,
-        merge_seconds=0,
+        request_sha256=sha(encoded(request)),
         scoring=dict(require_complete=True),
         isolation_mode="sample",
         require_trajectory=True,
         trajectory_storage="agenticfs",
         direct_dispatch=True,
-        independent_tool_runs=True,
     )
     if recipe.needs_judge:
         c["judge_route"] = checks.judge(p["judge"])
-    checks.validate_model(recipe, c)
+    try:
+        checks.validate_model(recipe, c)
+    except (TypeError, ValueError, KeyError):
+        raise SetupError("所选模型的能力或运行参数与评测配方不匹配") from None
     c["revision"] = abra.cli("profile", "--json")["revision"]
     return c
 
 
-def initialize(root, recipe, request, offline):
+def initialize(root, recipe, c, offline):
     idx = recipe.prepare(Fetch(offline=offline))
     schedule = recipe.schedule(idx)
     if recipe.needs_judge:
         schedule["judge"] = judge_config(recipe.config["judge"])
-    c = config(recipe, request)
     c["index_sha256"] = sha(encoded(idx))
     freeze(root / "config.json", c)
     freeze(root / "schedule.json", schedule)
@@ -143,26 +141,37 @@ def ready_for_review(root, rows):
     )
 
 
-def execute(root, request=None, offline=False):
+def execute(root, request=None, recipe=None):
+    if (root / "retirement.json").exists():
+        raise SetupError("评测已核销，请使用 report")
+    if request is not None:
+        if (root / "request.json").exists():
+            raise SetupError("评测名称已存在，请使用 resume")
+        # Reject an invalid selection before reserving the evaluation name.
+        prepared = config(recipe, request)
     with ledger.locked(secure(root)):
         if request is not None:
             if (root / "request.json").exists():
-                raise SetupError("运行名已存在，请使用 resume")
-            freeze(root / "request.json", dict(request, offline_data=offline))
-        request = read(root / "request.json")
-        if (root / "retirement.json").exists():
-            raise SetupError("运行已核销，请使用 report")
-        recipe = Recipe(
-            request["recipe"],
-            request["datasets"],
-            repo=request["repo"],
-            commit=request["commit"],
-        )
+                raise SetupError("评测名称已存在，请使用 resume")
+            freeze(root / "request.json", request)
+        else:
+            request = read(root / "request.json")
+            recipe = Recipe(
+                request["recipe"],
+                request["datasets"],
+                repo=request["repo"],
+                commit=request["commit"],
+            )
+            prepared = None
         if not (root / "manifest.sha256").exists():
-            initialize(root, recipe, request, request["offline_data"])
+            if prepared is None:
+                prepared = config(recipe, request)
+            initialize(root, recipe, prepared, request["offline_data"])
         c = read(root / "config.json")
         require(
-            signature(recipe) == c["protocol_sha256"]
+            c["request_sha256"] == sha(encoded(request))
+            and signature(recipe) == c["protocol_sha256"]
+            and c["service"] == request["provider"]
             and all(
                 c[k] == request[k]
                 for k in (
@@ -170,6 +179,7 @@ def execute(root, request=None, offline=False):
                     "judge_slots",
                     "verification_slots",
                     "model",
+                    "recipe",
                     "repo",
                     "commit",
                 )
@@ -187,7 +197,8 @@ def execute(root, request=None, offline=False):
         if not (root / "decisions.json").exists() and not ready_for_review(root, rows):
             # No version change may launch model calls against a frozen batch.
             ledger.manifest(root, BASE)
-            checks.validate_model(recipe, c)
+            if prepared is None:
+                checks.validate_model(recipe, c)
             if recipe.needs_judge:
                 require(
                     read(root / "schedule.json")["judge"]
@@ -235,6 +246,7 @@ def status(root):
     return dict(
         name=root.name,
         recipe=request["recipe"],
+        provider=c["service"] if "service" in c else request["provider"],
         model=c["model"],
         repo=abra.recorded_repo(c),
         commit=c["commit"],
