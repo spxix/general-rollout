@@ -3,13 +3,12 @@ import os
 import re
 import subprocess
 import tempfile
-import threading
 from pathlib import Path
 
-from general_rollout.paths import PRIVATE
+from general_rollout import config
+from general_rollout.paths import CONFIG
 
 _settings = {}
-_lock = threading.Lock()
 
 
 def configure(config):
@@ -33,11 +32,12 @@ def ssh(command, payload=b"", timeout=2400):
     host = _settings["host"]
     key = _settings["host_key"]
     user = _settings["user"]
-    password = _settings.get("password_file", "analysis-ssh.key")
+    if config.analysis() != _settings:
+        raise ValueError("analysis host changed")
+    password = config.required(config.load()["analysis"], "password")
     if (
         not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*", host)
         or not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_-]*", user)
-        or not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", password)
         or "\n" in key
     ):
         raise ValueError("analysis configuration")
@@ -51,11 +51,14 @@ def ssh(command, payload=b"", timeout=2400):
         raise ValueError("unsafe SSH socket directory")
     socket = (
         control
-        / hashlib.sha256(
-            repr((host, key, user, str(PRIVATE / password))).encode()
-        ).hexdigest()[:32]
+        / hashlib.sha256(repr((host, key, user, str(CONFIG))).encode()).hexdigest()[:32]
     )
-    with tempfile.TemporaryDirectory() as tmp:
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        tempfile.TemporaryFile(dir="/dev/shm") as secret,
+    ):
+        secret.write(password.encode())
+        secret.flush()
         known = Path(tmp) / "known_hosts"
         known.write_text(f"{host} {key}\n")
         helper = Path(tmp) / "askpass"
@@ -66,7 +69,7 @@ def ssh(command, payload=b"", timeout=2400):
             "SSH_ASKPASS": str(helper),
             "SSH_ASKPASS_REQUIRE": "force",
             "DISPLAY": ":0",
-            "ABRA_SSH_KEY_FILE": str(PRIVATE / password),
+            "ABRA_SSH_KEY_FILE": f"/proc/{os.getpid()}/fd/{secret.fileno()}",
         }
         p = subprocess.run(
             [

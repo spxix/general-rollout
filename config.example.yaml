@@ -1,0 +1,46 @@
+defaults:
+  model: flash
+  slots: 32
+
+abra:
+  owner: ""
+  email: ""
+  tenant: ""
+
+analysis:
+  host: ""
+  user: ""
+  host_key: ""
+  mount: /mnt/agenticfs/eval-pre
+  password: ""
+
+registry:
+  mode: analysis
+  instance: cri-mpl1ccvmfkrbw3wp
+  access_key_id: ""
+  access_key_secret: ""
+
+data:
+  hf_token: ""
+
+services:
+  ds_flash_1214_gateway:
+    url: https://llm-gw-pre.simplexfoundry.com/v1
+    token: ""
+    quota: ds_flash_1214_gateway
+    api: openai-completions
+    authHeader: true
+    compat:
+      supportsDeveloperRole: false
+      supportsReasoningEffort: true
+    models:
+      flash:
+        id: deepseek-v4.1-flash-1214
+        reasoning: true
+        thinkingLevelMap: {max: max}
+        compat:
+          requiresReasoningContentOnAssistantMessages: true
+          maxTokensField: max_tokens
+        samplingParams: {temperature: 1.0, top_p: 1.0}
+        maxTokens: 262144
+        contextWindow: 400000

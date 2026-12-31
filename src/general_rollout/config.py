@@ -1,0 +1,119 @@
+"""One private YAML per workspace. Only explicit public fields enter run records."""
+
+import os
+import re
+import stat
+
+import yaml
+
+from .paths import CONFIG, EXAMPLE, SetupError
+
+
+class Loader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
+    def construct_mapping(self, node, deep=False):
+        value = super().construct_mapping(node, deep)
+        if len(value) != len(node.value) or not all(type(k) is str for k in value):
+            raise SetupError(".private/config.yaml 的键必须是字符串，同一层不能重名")
+        return value
+
+
+def private_text(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, encoding="utf-8") as stream:
+        info = os.fstat(fd)
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or stat.S_IMODE(info.st_mode) != 0o600
+            or info.st_uid != os.getuid()
+            or info.st_nlink != 1
+        ):
+            raise SetupError("私有文件必须由当前用户持有，权限为 0600，不可使用链接")
+        return stream.read()
+
+
+def load():
+    try:
+        cfg = yaml.load(private_text(CONFIG), Loader=Loader)
+    except FileNotFoundError:
+        raise SetupError(
+            "缺少 .private/config.yaml，请先执行 uv run rollout setup"
+        ) from None
+    except (OSError, UnicodeError):
+        raise SetupError(
+            "无法安全读取 .private/config.yaml，请检查路径和权限"
+        ) from None
+    except (ValueError, yaml.YAMLError, RecursionError):
+        # YAML parser errors include source lines, which may contain credentials.
+        raise SetupError(".private/config.yaml 格式错误，请检查缩进和引号") from None
+    sections = {"defaults", "abra", "analysis", "registry", "data", "services"}
+    if (
+        not isinstance(cfg, dict)
+        or set(cfg) != sections
+        or not all(isinstance(v, dict) for v in cfg.values())
+    ):
+        raise SetupError(
+            ".private/config.yaml 配置区不完整或有未知项，请对照 config.example.yaml"
+        )
+    return cfg
+
+
+def create():
+    """Only the exclusive creation path can write a user configuration."""
+    try:
+        with CONFIG.open("xb") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(EXAMPLE.read_bytes())
+    except FileExistsError:
+        return False
+    return True
+
+
+def check_identity(account):
+    cfg = load()["abra"]
+    fields = {"owner": account["id"], "email": account["email"]}
+    if any(not v or cfg.get(k, "") not in ("", v) for k, v in fields.items()):
+        raise SetupError(
+            "登录账号与 .private/config.yaml 的 owner 或 email 不符，请核对工作目录"
+        )
+    return fields
+
+
+def required(section, key):
+    value = section.get(key)
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or any(c in value for c in "\r\n\0")
+    ):
+        raise SetupError("请在 .private/config.yaml 中填写 " + key + " 字符串")
+    return value
+
+
+def analysis():
+    src = load()["analysis"]
+    fields = {"host", "user", "host_key", "mount"}
+    if not fields <= src.keys():
+        raise SetupError("请补全 .private/config.yaml 的 analysis 配置")
+    return {key: required(src, key) for key in src if key in fields}
+
+
+def aliases(cfg):
+    entries = {}
+    for service, spec in cfg["services"].items():
+        if not re.fullmatch("[A-Za-z0-9_-]+", service) or not isinstance(spec, dict):
+            raise SetupError(".private/config.yaml 中的服务名或服务配置无效")
+        models = spec.get("models")
+        if not isinstance(models, dict) or not models:
+            raise SetupError("每个服务须在 models 下登记模型别名")
+        ids = set()
+        for alias, model in models.items():
+            if not re.fullmatch("[A-Za-z0-9_-]+", alias) or not isinstance(model, dict):
+                raise SetupError(".private/config.yaml 中的模型别名或能力配置无效")
+            mid = required(model, "id")
+            if alias in entries or mid in ids:
+                raise SetupError("模型别名须全局唯一，同一服务的模型 ID 不可重复")
+            ids.add(mid)
+            entries[alias] = dict(
+                service=service, model=mid, quota=required(spec, "quota")
+            )
+    return entries

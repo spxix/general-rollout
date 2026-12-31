@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import config
 from .abra import checks, platform
 from .data import environments
 from .data.fetch import Fetch
@@ -28,7 +29,7 @@ def parser():
     cmds.add_parser("models", help="列出登记的模型别名及服务，不显示令牌")
     p = cmds.add_parser("doctor", help="检查安装和运行条件")
     selection(p)
-    p.add_argument("--model", default="flash")
+    p.add_argument("--model")
     p.add_argument("--online", action="store_true", help="只读检查平台、分析机和镜像")
     p = cmds.add_parser("images", help="导出配方镜像清单，可只读核验仓库")
     selection(p)
@@ -42,26 +43,18 @@ def parser():
     p.add_argument(
         "--runtime", action="store_true", help="同时准备工具镜像所需的完整语料和索引"
     )
-    p = cmds.add_parser("setup", help="准备配置和隔离环境")
-    p.add_argument(
-        "component",
-        nargs="?",
-        help="省略时初始化配置，并在缺少 Abra CLI 时安装",
-        choices=[
-            "config",
-            "automation",
-            "validators",
-            "math",
-            "analysis-math",
-        ],
-    )
-    p.add_argument("--source", type=Path)
-    p.add_argument("--offline", action="store_true")
+    p = cmds.add_parser("setup", help="登录、准备数据及判分环境并预检，全程不发题")
+    selection(p)
+    p.add_argument("--model")
+    p.add_argument("--source", type=Path, help="导入已授权的原始快照")
+    p.add_argument("--offline-data", action="store_true", help="禁用数据和判分依赖下载")
     p = cmds.add_parser("run", help="创建并运行一个正式批次")
     selection(p)
-    p.add_argument("--model", required=True)
+    p.add_argument("--model", help="覆盖 .private/config.yaml 的默认模型")
     p.add_argument("--name", required=True)
-    p.add_argument("--slots", type=int, required=True, help="本批获准使用的作答并发数")
+    p.add_argument(
+        "--slots", type=int, help="覆盖 .private/config.yaml 的默认作答并发数"
+    )
     p.add_argument("--offline-data", action="store_true")
     for sub, desc in [
         ("resume", "按原账本继续"),
@@ -81,39 +74,42 @@ def parser():
     return cli
 
 
+def prepare_data(recipe, fetch, verify, runtime=False):
+    idx = recipe.prepare(
+        fetch, runtime, lambda n: print(f"准备 {n}", file=sys.stderr, flush=True)
+    )
+    result = dict(
+        recipe=recipe.name,
+        datasets=recipe.order,
+        count=recipe.count,
+        index_sha256=sha(encoded(idx)),
+    )
+    if verify:
+        schedule = recipe.schedule(idx)
+        cases = prepare.assemble(
+            dict(solve_timeout_sec=recipe.config["solve_timeout_sec"]), schedule
+        )
+        result.update(recipe.verify(cases, schedule))
+    return result
+
+
 def perform(args):
     initialize()
     action = args.action
     if action == "login":
         return platform.login(args.email)
     if action == "models":
-        from .abra.service import private_text
-        from .paths import PRIVATE
-
-        if not (PRIVATE / "environment.json").is_file():
-            raise SetupError("请先执行 rollout setup config")
-        profiles = json.loads(private_text(PRIVATE / "environment.json"))["models"]
+        cfg = config.load()
         return dict(
-            models=[
-                dict(alias=k, service=v["service"], model=v["model"], quota=v["quota"])
-                for k, v in profiles.items()
-            ]
+            default=cfg["defaults"].get("model"),
+            models=[dict(alias=k, **v) for k, v in config.aliases(cfg).items()],
         )
-    if action == "setup":
-        kind = args.component
-        if kind in (None, "config"):
-            result = environments.templates()
-            if kind is None:
-                result["abra"] = environments.abra_cli(args.offline)
-            return result
-        if kind == "analysis-math":
-            from .grading.install_math import install
-
-            install(Fetch(args.source, args.offline))
-        else:
-            environments.setup(kind, args.offline)
-        return dict(installed=kind)
-    if action in ("doctor", "data", "run", "images"):
+    if action == "setup" and config.create():
+        return dict(
+            created=".private/config.yaml",
+            next="填写 .private/config.yaml 后再次执行 uv run rollout setup",
+        )
+    if action in ("doctor", "data", "run", "images", "setup"):
         recipe = Recipe(args.recipe, args.dataset)
         if action == "images":
             from .engine.files import freeze
@@ -123,55 +119,77 @@ def perform(args):
             path = secure(LOCAL / "images") / (sha(encoded(refs)) + ".json")
             freeze(path, refs)
             return dict(count=len(refs), checked=args.check, manifest=str(path))
-        if action == "doctor":
-            checks_by_name = checks.local(recipe, args.model)
-            result = dict(
-                recipe=recipe.name,
-                count=recipe.count,
-                checks=checks_by_name,
-                ready=all(checks_by_name.values()),
-            )
-            if args.online and result["ready"]:
-                result["online"] = checks.online(
-                    recipe, run.config(recipe, args.model, 1), set()
-                )
-            return result
         if action == "data":
-            idx = recipe.prepare(
+            return prepare_data(
+                recipe,
                 Fetch(args.source, args.offline),
+                args.operation == "verify",
                 args.runtime,
-                lambda n: print(f"准备 {n}", file=sys.stderr, flush=True),
             )
-            result = dict(
-                recipe=recipe.name,
-                datasets=recipe.order,
-                count=recipe.count,
-                index_sha256=sha(encoded(idx)),
+        if action == "doctor" and not config.CONFIG.exists():
+            return dict(
+                ready=False,
+                checks={".private/config.yaml": False},
+                hint="请执行 uv run rollout setup",
             )
-            if args.operation == "verify":
-                schedule = recipe.schedule(idx)
-                cases = prepare.assemble(
-                    dict(solve_timeout_sec=recipe.config["solve_timeout_sec"]), schedule
-                )
-                result.update(recipe.verify(cases, schedule))
-            return result
-        if not 1 <= args.slots <= recipe.config["limits"]["slots"]:
-            raise SetupError("并发数超出配方范围")
-        missing = [k for k, v in checks.local(recipe, args.model).items() if not v]
-        if missing:
-            raise SetupError(
-                "请先完成 doctor 检查，缺少或无效的项目有 " + ", ".join(missing)
-            )
-        return run.execute(
-            run.directory(args.name),
-            dict(
-                recipe=args.recipe,
-                datasets=recipe.order,
-                model=args.model,
-                slots=args.slots,
-            ),
-            args.offline_data,
+        defaults = config.load()["defaults"]
+        model = (
+            args.model if args.model is not None else config.required(defaults, "model")
         )
+        slots = (
+            args.slots
+            if action == "run" and args.slots is not None
+            else defaults.get("slots")
+        )
+        if type(slots) is not int or not 1 <= slots <= recipe.config["limits"]["slots"]:
+            raise SetupError(
+                "请检查 .private/config.yaml 的 defaults.slots 或 --slots，并发数须为配方范围内的整数"
+            )
+        if action == "run":
+            missing = [k for k, v in checks.local(recipe, model).items() if not v]
+            if missing:
+                raise SetupError(
+                    "请执行 uv run rollout setup，缺少或无效的项目有 "
+                    + ", ".join(missing)
+                )
+            return run.execute(
+                run.directory(args.name),
+                dict(
+                    recipe=args.recipe, datasets=recipe.order, model=model, slots=slots
+                ),
+                args.offline_data,
+            )
+        result = dict(recipe=recipe.name, count=recipe.count, model=model, slots=slots)
+        if action == "setup":
+            initial = checks.local(recipe, model)
+            missing = [
+                k
+                for k, ok in initial.items()
+                if not ok and k not in {"abra", "eval_pre_session"}
+            ]
+            if missing:
+                raise SetupError(
+                    "请检查 .private/config.yaml 和本机环境，缺少或无效的项目有 "
+                    + ", ".join(missing)
+                )
+            result["abra"] = environments.abra_cli()
+            print(
+                "检查 eval-pre 登录，首次使用请按提示授权", file=sys.stderr, flush=True
+            )
+            result["login"] = platform.ensure_login()
+        result["checks"] = checks.local(recipe, model)
+        result["ready"] = all(result["checks"].values())
+        if result["ready"] and (action == "setup" or args.online):
+            c = run.config(recipe, model, slots)
+            if action == "setup":
+                result["data"] = prepare_data(
+                    recipe, Fetch(args.source, args.offline_data), True
+                )
+            print("检查账号、分析机、镜像和在途量", file=sys.stderr, flush=True)
+            result["online"] = checks.online(
+                recipe, c, set(), provision=action == "setup"
+            )
+        return result
     root = run.directory(args.name)
     if not (root / "request.json").is_file():
         raise SetupError("运行目录不存在")

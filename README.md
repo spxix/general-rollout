@@ -2,78 +2,71 @@
 
 用 Abra `eval-pre` 评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。默认模型 `flash` 是网关 DeepSeek V4.1 Flash 1214。运行结束后打开 `runs/<批次名>/summary.html` 查看结果。
 
-[安装](#安装) · [环境配置](#环境配置) · [登记和切换模型](#登记和切换模型) · [运行评测](#运行评测) · [中断恢复](#中断恢复) · [查看结果](#查看结果) · [基准目录](#基准目录)
+[首次使用](#首次使用) · [填写配置](#填写配置) · [切换模型](#切换模型) · [运行评测](#运行评测) · [中断恢复](#中断恢复) · [查看结果](#查看结果) · [基准目录](#基准目录)
 
-## 安装
+## 首次使用
 
-使用 Linux x86_64，准备 Git、uv、SSH 客户端和 Node.js 22.9 以上版本。uv 管理 Python 3.12、AutomationBench 所需的 3.13 及各自的依赖。正式运行需要 eval-pre 账号、模型和题库访问权、能读取该账号轨迹的分析机以及镜像读取权限。
+使用 Linux x86_64，准备 Git、uv、SSH 客户端和带 npm 的 Node.js 22.9 以上版本。全套评测需要 eval-pre 账号、模型与题库授权、能读取轨迹的分析机和镜像读取权限。
 
 ```bash
 git clone --single-branch --branch general-eval-v2 https://github.com/spxix/abra-rollout.git general-rollout
 cd general-rollout
 uv sync --locked
 uv run rollout setup
-uv run rollout login
+# 按下表编辑刚生成的 .private/config.yaml，保存后继续
+uv run rollout setup
+# 等待 ready 为 true。只有下面这条 run 会提交正式评测
+uv run rollout run --name my-eval
+# 结束后用浏览器打开 runs/my-eval/summary.html
 ```
 
-在仓库根目录运行所有命令。`setup` 从 [configs/](configs/) 创建本地配置，重复执行保留已有文件。找不到 `abra` 时，自动用 npm 从内部源安装 `@spxix/abra-cli@0.1.21` 到工作目录。按登录提示授权，程序会用登录账号填入配置中的 `owner` 和 `email` 占位符。已填写的账号不一致时会停止并提示核对。
+第一次 `setup` 用[脱敏模板](config.example.yaml)创建唯一需要填写的文件 `.private/config.yaml`。填好后再运行同一命令，按提示完成首次登录。程序会按需安装 Abra CLI、准备数据与判分环境，核对账号、分析机、镜像和在途量。看到 `ready` 为 `true` 后即可运行。失败时按提示修改原文件，重复 `setup` 会复用已有状态，保留文件内容。
 
-## 环境配置
+## 填写配置
 
-只编辑 `.private/` 里的副本。新建私有文件前执行 `umask 077`，目录权限为 `0700`，文件为 `0600`。用编辑器填写凭据，避免写入命令历史。
+在仓库根目录执行命令。用编辑器打开 `.private/config.yaml`，将字符串写在引号内。保留 `.private/` 权限 `0700` 和配置权限 `0600`。登录会话由 Abra CLI 自动管理。
 
-| 文件 | 首次填写的内容 |
+| 配置项 | 填写内容 |
 |---|---|
-| `environment.json` | 将 `tenant` 设为 AgenticFS 租户 ID。在 `analysis` 中填分析机的 `host`、`user`、经管理员确认的 SSH 公钥 `host_key` 和挂载根目录 `mount` |
-| `analysis-ssh.key` | 新建文件，单行写入分析机登录密码。该账号需要能读取 `<mount>/<tenant>/<owner>/sessions` |
-| `llm/ds_flash_1214_gateway.env` | 保留网关地址，在 `token=` 后填服务令牌。全套评测还用它做裁判 |
-| `hf_token.key` | 单行写入有权访问受限数据集的 Hugging Face 令牌 |
-| `Aliyun-AccessKey.csv` | 默认镜像模式使用。第一行是表头，第二行依次填 AccessKey ID 和 Secret，需有获取临时授权和读取镜像的权限 |
-
-默认通过分析机读取镜像。分析机需要 Linux x86_64、Python 3.11 或更新版本、可执行的 `~/bin/crane` 和 ACR 内网访问权。Apex 与 ArXivMath 首次运行会在该账号的 `~/.private/general-rollout/math` 安装数学判分依赖，需有写权限。
+| `abra.tenant` | AgenticFS 的租户 ID。`owner`、`email` 留空时使用当前登录账号，填写后将校验是否一致 |
+| `analysis` | 填分析机的 `host`、`user`、`password`、经管理员确认的 SSH 主机公钥 `host_key`，核对挂载根目录 `mount`。账号要能读取 `<mount>/<tenant>/<owner>/sessions` |
+| `registry` | 默认由分析机读取镜像。填阿里云 `access_key_id` 和 `access_key_secret`，需有获取临时授权和读取镜像的权限 |
+| `data.hf_token` | 具有受限数据集访问权的 Hugging Face 令牌 |
+| `services.ds_flash_1214_gateway.token` | 网关服务令牌。默认用于作答，另有四个基准固定用它判分 |
+| `defaults` | `model` 是作答模型别名，`slots` 是本批可用作答并发数，默认 `flash` 和 `32`。按实际分配的资源调整 |
 
 <details>
-<summary>更换工作目录、本机读取镜像或只准备数据</summary>
+<summary>网络、分析机和其他工作目录</summary>
 
-- 默认工作目录是当前目录。使用其他数据盘或账号时，先将 `ROLLOUT_HOME` 设为独立目录的绝对路径，再执行 `setup` 和 `login`。文中的 `.private/`、`.data/`、`.local/` 和 `runs/` 都相对该目录。
-- 开发机能直接访问镜像仓库时，可以安装 skopeo，将 `environment.json` 中的 `registry` 改为 `{"mode":"local"}`，执行下面的交互登录。此模式省去 CSV 和 crane，轨迹复核仍需分析机。
-- 只做数据准备时，安装 Git 和 uv，执行 `uv sync --locked` 和 `uv run rollout setup config` 即可。按数据源要求配置授权，可跳过平台登录和模型配置。
-
-```bash
-umask 077
-skopeo login --authfile "${ROLLOUT_HOME:-$PWD}/.private/registry.json" acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com
-```
+- 首次安装需要访问 Python 包源。uv 管理 Python 3.12 及 AutomationBench 专用的 3.13。找不到 `abra` 时，自动从内部 npm 源安装 `@spxix/abra-cli@0.1.21` 到 `.local/abra`。
+- 分析机需要 Linux x86_64、Python 3.11 或更新版本、可执行的 `~/bin/crane` 和 ACR 内网访问权。Apex 和 ArXivMath 会在分析机的 `~/.private/general-rollout/math` 安装数学判分依赖，需有写权限。
+- 开发机可直接访问镜像仓库时，安装 skopeo，将 `registry.mode` 设为 `local`，在同一区域填镜像仓库的 `username` 和 `password`，可省略 AccessKey 和 crane。轨迹复核仍需要分析机。
+- 默认工作目录是当前目录。使用独立数据盘或其他账号时，首次执行前将 `ROLLOUT_HOME` 设为独立目录的绝对路径。配置和登录在 `.private/`，数据在 `.data/`，依赖与缓存在 `.local/`，运行记录与报告在 `runs/`，都相对该工作目录。
 
 </details>
 
-## 登记和切换模型
+## 切换模型
 
-使用默认 `flash` 可直接进入预检。接入其他模型时，按[模型登记示例](docs/models.md)完成三处配置。
-
-1. 在 `.private/llm/<服务名>.env` 填写服务地址和令牌。
-2. 在 `.private/models.json` 的 `providers` 下用同名键登记协议和模型 ID。
-3. 在 `.private/environment.json` 的 `models` 下新增别名，填写服务名 `service`、模型 ID `model` 和共享额度名 `quota`。之后将命令中的 `flash` 换成该别名。
+在同一文件的 `services` 下按[模型示例](docs/models.md)增加服务，或在已有服务的 `models` 下增加别名和能力。修改 `defaults.model` 可切换默认模型，裁判保持不变。以下命令可选，用来列出模型或单独复查环境，不请求模型。
 
 ```bash
 uv run rollout models
-uv run rollout doctor --model flash --online
+uv run rollout doctor --online
 ```
-
-`models` 列出可选别名。`doctor` 检查本机配置，`--online` 还会只读核验账号、模板、分析机、镜像和在途量，不请求模型。确认 `ready` 为 `true` 并有 `online` 结果。若返回 `false`，按 `checks` 中未通过的项检查对应配置。数学环境显示 `install_on_run` 时，首次运行自动安装。
 
 ## 运行评测
 
-**以下 `run` 命令会提交正式评测。** 将示例中的 `32` 换成本批可用的作答并发数，最多 700。全套评测还需为独立验证和模型裁判各留出最多 16 路并发。每次新评测使用新批次名。
+使用新批次名。下例覆盖本次的模型和作答并发，只测 AA-Omniscience。选择多项可重复使用 `--dataset`，`setup` 和 `doctor` 也可用相同的模型和基准选项。
 
 ```bash
-uv run rollout run --name my-eval --model flash --slots 32
+uv run rollout run --name flash-aa --model flash --slots 32 --dataset aa
 ```
 
-`run` 按需准备数据和判分环境，校验题单、顺序和材料后派发，自动收集、判分、复核和生成报告。只测一项可追加 `--dataset aa`，多项可重复使用 `--dataset`。预检时传入相同的选项。
+作答并发最多 700。全套另需为独立验证和模型裁判各留出最多 16 路并发。`run` 按需补齐材料，核对配方、题序和运行环境，随后自动派发、收集、判分、复核并生成报告。
 
 ### 单独校验数据
 
-以下命令不发题。第一条准备并校验全部 11 项，第二条仅用本地材料复验。首次联网需要能访问 Hugging Face、GitHub、PyPI 和所选数据源。
+仅准备数据时，完成锁定安装并用首次 `setup` 生成配置，按数据源要求填写令牌即可跳过平台登录。以下命令不发题。第一条准备并校验全部 11 项，第二条仅用本地材料复验。首次联网需要能访问 Hugging Face、GitHub、PyPI 和所选数据源。
 
 ```bash
 uv run rollout data verify
@@ -86,10 +79,11 @@ uv run rollout data verify --offline
 将 `SNAPSHOT` 设为已授权的快照根目录。保留 `.data/raw/` 的原始目录结构，以及所需的 `.local/browsecomp/`、`.local/validators/official/`、`.local/validators/nltk/` 压缩包和 `.local/math/sources/`。离线机器需要缓存对应的 Python 解释器和 uv 依赖。程序在本机重建隔离环境、派生数据与题单。
 
 ```bash
+uv run rollout setup --source "$SNAPSHOT" --offline-data
 uv run --offline rollout data verify --source "$SNAPSHOT" --offline
 ```
 
-第一个 `--offline` 限制 uv，第二个限制数据与判分依赖下载。仅准备数据可用 `data prepare`。正式运行加 `--offline-data` 可禁止准备阶段下载，平台和模型仍需联网。数据源返回 401 或 403 时，核对数据集访问权限和令牌。
+第一条用于完整准备，平台预检仍需联网。第二条只验数据，两个 `--offline` 分别限制 uv 和数据下载。仅准备数据可用 `data prepare`。正式运行加 `--offline-data` 可禁止准备阶段下载，平台和模型仍需联网。数据源返回 401 或 403 时，核对数据集访问权限和令牌。
 
 </details>
 
@@ -115,7 +109,7 @@ uv run rollout resume my-eval
 
 ## 查看结果
 
-在浏览器中打开 本地文件 `runs/my-eval/summary.html`，查看各项得分、分母、未决数和输出长度。每题累计被测模型逐轮返回的 `completion_tokens`，缺少该字段时取同轮 `usage.output`。整题缺测单列，工具返回和裁判用量不计入。
+在浏览器中打开本地文件 `runs/my-eval/summary.html`，查看各项得分、分母、未决数和输出长度。每题累计被测模型逐轮返回的 `completion_tokens`，缺少该字段时取同轮 `usage.output`。整题缺测单列，工具返回和裁判用量不计入。
 
 | 批次目录中的文件 | 内容 |
 |---|---|

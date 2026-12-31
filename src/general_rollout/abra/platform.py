@@ -3,14 +3,14 @@
 import http.client
 import json
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 
+from general_rollout.config import check_identity, private_text
 from general_rollout.engine.errors import RolloutError
-from general_rollout.paths import PRIVATE, SetupError
-
-from .service import private_dir, private_text
+from general_rollout.paths import PRIVATE, SetupError, secure
 
 _local = threading.local()
 _expected = None
@@ -21,7 +21,7 @@ LOGIN = PRIVATE / "spx-lab-orchestrator"
 
 
 def session():
-    private_dir(LOGIN)
+    secure(LOGIN)
     value = json.loads(private_text(LOGIN / "session.json"))
     if value["baseUrl"].rstrip("/") != ENDPOINT or not value.get("cookie"):
         raise SetupError("当前工作目录未登录 eval-pre，请执行 rollout login")
@@ -31,16 +31,28 @@ def session():
 def login(email):
     import subprocess
 
-    from general_rollout.paths import secure
-
     secure(LOGIN)
     args = ["abra", "login", ENDPOINT]
     if email:
         args.append(email)
     if subprocess.call(args):
         raise SetupError("Abra 登录未完成")
-    configure_identity(identity())
+    check_identity(identity())
     return dict(logged_in=True)
+
+
+def ensure_login():
+    if (LOGIN / "session.json").exists():
+        try:
+            account = identity()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (401, 403):
+                raise SetupError("无法检查 eval-pre 登录，请检查网络和账号") from None
+        else:
+            check_identity(account)
+            return "reused"
+    login(None)
+    return "authorized"
 
 
 def identity():
@@ -52,25 +64,6 @@ def identity():
     ) as response:
         account = json.load(response)
     return {k: account[k] for k in ("id", "email")}
-
-
-def configure_identity(account):
-    """Fill only the template placeholders. Never silently switch job owners."""
-    from general_rollout.engine.files import encoded, read, write
-    from general_rollout.paths import CONFIGS
-
-    path = PRIVATE / "environment.json"
-    if not path.exists():
-        return
-    config = json.loads(private_text(path))
-    template = read(CONFIGS / "environment.json")
-    fields = {"owner": account["id"], "email": account["email"]}
-    if any(not v or config.get(k) not in (template[k], v) for k, v in fields.items()):
-        raise SetupError(
-            "登录账号与 environment.json 的 owner 或 email 不符，请核对工作目录"
-        )
-    if any(config[k] != v for k, v in fields.items()):
-        write(path, encoded(config | fields), replace=True)
 
 
 def bind(url):

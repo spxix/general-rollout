@@ -8,7 +8,7 @@
 
 准备题表与发布方奖励函数。使用 `--runtime` 可另取 697 份只读公报。沿用 Hermit 指引，路径改为容器内目录，移除网页搜索。断网开放文件和 shell，需外部数值的题仍计入。
 
-匿名访问可能返回 HTTP 401。请先取得 databricks/officeqa 的访问权，并将 Hugging Face 令牌写入受限文件 `.private/hf_token.key`，或按[离线导入](../../../../README.md#单独校验数据)使用授权快照。
+匿名访问可能返回 HTTP 401。请先取得 databricks/officeqa 的访问权，并将 Hugging Face 令牌写入`.private/config.yaml` 的 `data.hf_token`，或按[离线导入](../../../../README.md#单独校验数据)使用授权快照。
 
 ## 判分
 

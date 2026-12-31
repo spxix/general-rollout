@@ -8,7 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
-from general_rollout.paths import DATA, LOCAL, PRIVATE, RAW, SetupError, secure
+from general_rollout import config
+from general_rollout.paths import DATA, LOCAL, RAW, SetupError, secure
 
 
 def fingerprint(p, git=False):
@@ -85,11 +86,10 @@ class Fetch:
         from urllib3.util.retry import Retry
 
         headers = {}
-        token = PRIVATE / "hf_token.key"
-        if url.startswith("https://huggingface.co/") and token.exists():
-            from general_rollout.abra.service import private_text
-
-            headers["Authorization"] = "Bearer " + private_text(token).strip()
+        if url.startswith("https://huggingface.co/") and config.CONFIG.exists():
+            data = config.load()["data"]
+            if data.get("hf_token"):
+                headers["Authorization"] = "Bearer " + config.required(data, "hf_token")
         try:
             with requests.Session() as client:
                 client.mount(

@@ -266,6 +266,9 @@ def payload(c, schedule, clear, dataset, backend, inputs, verify=False):
         if verify
         else {c["service"]: dict(provider(c, sandbox=True), models=[model])}
     )
+    if not verify:
+        # The idempotency record covers the public request, never the rotating token.
+        del route[c["service"]]["apiKey"]
     env = dict(
         ABRA_HARNESS_MODE="general",
         ABRA_GENERAL_IMAGE_MODEL=c["model"],
@@ -332,6 +335,21 @@ def reserve(root, c, kind, inputs, data):
     return receipt
 
 
+def authorize(data, c):
+    """Add the selected service credential only at the in-memory transport boundary."""
+    body = json.loads(data)
+    routes = json.loads(body["env"]["ABRA_MODELS_JSON"])
+    require(set(routes["providers"]) == {c["service"]})
+    public = routes["providers"][c["service"]]
+    live = dict(provider(c, sandbox=True))
+    key = live.pop("apiKey")
+    require(sha(encoded(live)) == c["route"]["sandbox"])
+    require(public["baseUrl"] == live["baseUrl"] and "apiKey" not in public)
+    public["apiKey"] = key
+    body["env"]["ABRA_MODELS_JSON"] = json.dumps(routes, separators=(",", ":"))
+    return encoded(body)
+
+
 def send(root, receipt, data, quota):
     rid = receipt["run_id"]
     folder = root / "runs" / rid
@@ -339,14 +357,15 @@ def send(root, receipt, data, quota):
         read(folder / "receipt.json") == receipt
         and sha(data) == receipt["payload_sha256"]
     )
+    c = read(root / "config.json")
     require(
         platform.session()["baseUrl"].rstrip("/")
-        == read(root / "config.json").get(
-            "platform_url", "https://eval-pre.simplexfoundry.com"
-        )
+        == c.get("platform_url", platform.ENDPOINT)
     )
-    if receipt["kind"] == "answer" and quota.paused():
-        raise RuntimeError("quota paused")
+    if receipt["kind"] == "answer":
+        if quota.paused():
+            raise RuntimeError("quota paused")
+        data = authorize(data, c)
     with tempfile.TemporaryFile(dir="/dev/shm") as f:
         f.write(data)
         f.seek(0)

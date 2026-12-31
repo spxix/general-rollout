@@ -1,25 +1,22 @@
 """Read pinned ACR manifests through the authenticated analysis host."""
 
-import csv
 import json
 import os
 import re
 import shlex
 from pathlib import Path
 
-from general_rollout.paths import PRIVATE, SetupError
+from general_rollout import config
+from general_rollout.paths import SetupError
 
 from . import analysis_host
-from .service import private_text
 
 REGISTRY = "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com"
 
 
 def settings():
-    p = PRIVATE / "environment.json"
-    config = json.loads(private_text(p)) if p.exists() else {}
-    options = config.get("registry", {"mode": "local"})
-    if options == {"mode": "local"}:
+    options = config.load()["registry"]
+    if options.get("mode") == "local":
         return None
     instance = options.get("instance", "")
     if options.get("mode") != "analysis" or not re.fullmatch(
@@ -30,10 +27,13 @@ def settings():
 
 
 def credential():
-    rows = list(csv.reader(private_text(PRIVATE / "Aliyun-AccessKey.csv").splitlines()))
-    if len(rows) != 2 or len(rows[1]) != 2 or not all(rows[1]):
-        raise SetupError("ACR 凭据格式无效")
-    return rows[1]
+    options = config.load()["registry"]
+    fields = (
+        ("username", "password")
+        if options["mode"] == "local"
+        else ("access_key_id", "access_key_secret")
+    )
+    return tuple(config.required(options, k) for k in fields)
 
 
 def token(instance):
@@ -71,8 +71,7 @@ def token(instance):
 
 def verify(refs, instance, *, standalone=False):
     if standalone:
-        analysis_host.configure(json.loads(private_text(PRIVATE / "environment.json")))
-    private_text(PRIVATE / "analysis-ssh.key")
+        analysis_host.configure(dict(analysis=config.analysis()))
     if not refs or not all(
         re.fullmatch(re.escape(REGISTRY) + r"/[a-zA-Z0-9._/-]+@sha256:[a-f0-9]{64}", r)
         for r in refs

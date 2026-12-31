@@ -5,7 +5,7 @@ import subprocess
 import zipfile
 
 from general_rollout.engine.files import encoded, read, sha, write
-from general_rollout.paths import BASE, LOCAL, SetupError, secure
+from general_rollout.paths import BASE, LOCAL, SetupError, prefer_cli, secure
 
 from .fetch import github
 
@@ -98,7 +98,7 @@ def worker(interpreter, module):
     ]
 
 
-def abra_cli(offline=False):
+def abra_cli():
     if shutil.which("abra"):
         return "available"
     if not shutil.which("npm"):
@@ -114,8 +114,6 @@ def abra_cli(offline=False):
         "--no-audit",
         "--no-fund",
     ]
-    if offline:
-        args.append("--offline")
     process = subprocess.run(args, capture_output=True)
     if process.returncode or not shutil.which(
         "abra", path=str(target / "node_modules/.bin")
@@ -123,22 +121,5 @@ def abra_cli(offline=False):
         raise SetupError(
             "Abra CLI 安装失败，请检查内部 npm 源访问权限或提前安装 @spxix/abra-cli@0.1.21"
         )
+    prefer_cli(target / "node_modules/.bin")
     return "installed"
-
-
-def templates():
-    """Create editable private configurations, preserving every existing file."""
-    from general_rollout.paths import CONFIGS, PRIVATE
-
-    secure(PRIVATE / "llm")
-    created = []
-    for source, target in [
-        ("environment.json", "environment.json"),
-        ("models.json", "models.json"),
-        ("service.env.example", "llm/ds_flash_1214_gateway.env"),
-    ]:
-        path = PRIVATE / target
-        if not path.exists() and not path.is_symlink():
-            write(path, (CONFIGS / source).read_bytes())
-            created.append(target)
-    return dict(created=created)

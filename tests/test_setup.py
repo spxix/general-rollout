@@ -7,10 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
+from general_rollout import config
 from general_rollout.abra import checks, registry, registry_worker
 from general_rollout.data.recipe import Recipe
 from general_rollout.engine.files import sha
-from general_rollout.paths import SetupError
+from general_rollout.paths import EXAMPLE, SetupError
 
 
 class Setup(unittest.TestCase):
@@ -44,23 +47,39 @@ class Setup(unittest.TestCase):
                 )
                 self.assertEqual(proc.returncode, expected)
                 self.assertNotIn(b"fixture", proc.stdout + proc.stderr)
-                return json.loads(proc.stdout)
+                return json.loads(proc.stdout) if proc.stdout else {}
 
-            self.assertEqual(len(cli("setup", "config")["created"]), 3)
-            target = work / ".private/llm/ds_flash_1214_gateway.env"
+            self.assertEqual(cli("setup")["created"], ".private/config.yaml")
+            target = work / ".private/config.yaml"
             self.assertEqual(target.stat().st_mode & 0o777, 0o600)
-            target.write_text(
-                "token=fixture\nurl=https://llm-gw-pre.simplexfoundry.com/v1\n"
+            self.assertEqual(target.parent.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(target.read_bytes(), EXAMPLE.read_bytes())
+            self.assertFalse((work / "config.yaml").exists())
+            content = b"# fixture\n" + target.read_bytes().replace(
+                b"slots: 32", b"slots: 17"
             )
-            self.assertEqual(cli("setup", "config")["created"], [])
-            self.assertIn("fixture", target.read_text())
+            for data in (b"token: [fixture", b"key: fixture\nkey: 1", b"{}", content):
+                target.write_bytes(data)
+                before = target.stat().st_mtime_ns
+                cli("setup", expected=1)
+                self.assertEqual(
+                    (target.read_bytes(), target.stat().st_mtime_ns), (data, before)
+                )
+            target.chmod(0o644)
+            cli("setup", expected=1)
+            self.assertEqual(target.stat().st_mode & 0o777, 0o644)
+            target.chmod(0o600)
             self.assertFalse(cli("doctor", expected=1)["checks"]["eval_pre_session"])
             self.assertEqual(cli("models")["models"][0]["alias"], "flash")
+            alternate = work / "other"
+            target.rename(alternate)
+            target.symlink_to(alternate)
+            cli("setup", expected=1)
+            self.assertEqual(alternate.read_bytes(), content)
 
     def test_only_pinned_registry_receives_temporary_authorization(self):
         with (
             patch.object(registry, "token") as token,
-            patch.object(registry, "private_text"),
             patch.object(registry.analysis_host, "ssh") as ssh,
         ):
             with self.assertRaises(SetupError):
@@ -90,27 +109,44 @@ class Setup(unittest.TestCase):
                 registry_worker.inspect("repo@sha256:" + sha(b"other"), {}), "digest"
             )
 
-    def test_login_only_fills_placeholders(self):
+    def test_login_resolves_identity_without_editing_yaml(self):
         from general_rollout.abra import platform
-        from general_rollout.paths import CONFIGS
 
         with (
             tempfile.TemporaryDirectory() as tmp,
-            patch.object(platform, "PRIVATE", Path(tmp)),
+            patch.object(config, "CONFIG", Path(tmp) / "config.yaml"),
+            patch.object(platform, "LOGIN", Path(tmp)),
+            patch.object(
+                platform,
+                "identity",
+                return_value={"id": "user", "email": "me@example.org"},
+            ) as identity,
         ):
-            path = Path(tmp) / "environment.json"
-            path.touch(mode=0o600)
-            path.write_bytes((CONFIGS / "environment.json").read_bytes())
-            account = dict(id="tester", email="tester@example.org")
-            platform.configure_identity(account)
-            saved = path.read_bytes()
-            self.assertEqual(json.loads(saved)["owner"], "tester")
-            self.assertEqual(json.loads(saved)["email"], account["email"])
-            platform.configure_identity(account)
-            with self.assertRaises(SetupError):
-                platform.configure_identity(dict(account, id="other"))
+            config.create()
+            path = config.CONFIG
+            saved = b"# my comment\n" + path.read_bytes().replace(
+                b'tenant: ""', b'tenant: "test"'
+            )
+            path.write_bytes(saved)
+            with (
+                patch("subprocess.call", return_value=0) as login,
+                patch.object(platform, "secure"),
+            ):
+                self.assertEqual(platform.ensure_login(), "authorized")
+                login.assert_called_once()
+            (Path(tmp) / "session.json").touch()
+            self.assertEqual(platform.ensure_login(), "reused")
+            self.assertEqual(
+                config.check_identity(identity.return_value)["owner"], "user"
+            )
             self.assertEqual(path.read_bytes(), saved)
-            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            account = yaml.safe_load(saved)
+            account["abra"]["owner"] = "other"
+            path.write_text(yaml.safe_dump(account))
+            changed = path.read_bytes()
+            with self.assertRaises(SetupError):
+                platform.ensure_login()
+            self.assertEqual(path.read_bytes(), changed)
 
     def test_workspace_cli_is_installed_only_when_missing(self):
         from general_rollout.data import environments
@@ -123,13 +159,16 @@ class Setup(unittest.TestCase):
                 environments, "secure", return_value=Path("/workspace/.local/abra")
             ),
             patch.object(environments.subprocess, "run") as npm,
+            patch.dict(os.environ),
         ):
             self.assertEqual(environments.abra_cli(), "available")
             npm.assert_not_called()
             npm.return_value.returncode = 0
-            self.assertEqual(environments.abra_cli(offline=True), "installed")
+            self.assertEqual(environments.abra_cli(), "installed")
             args = npm.call_args.args[0]
-            self.assertIn("--offline", args)
+            self.assertEqual(
+                os.get_exec_path()[0], "/workspace/.local/abra/node_modules/.bin"
+            )
             self.assertIn("@spxix/abra-cli@0.1.21", args)
             self.assertEqual(args[args.index("--prefix") + 1], "/workspace/.local/abra")
 

@@ -1,20 +1,21 @@
 """Read-only checks. No probe runs and no registry mutations."""
 
-import json
+import base64
 import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
+from general_rollout import config
 from general_rollout.benchmarks import adapter
 from general_rollout.engine import inventory
 from general_rollout.engine.files import encoded, read, sha
-from general_rollout.paths import PRIVATE, SetupError
+from general_rollout.paths import SetupError
 
 from . import abra, analysis_host, platform, registry
 from .abra import require
-from .service import private_text
 
 REGISTRY = registry.REGISTRY
 
@@ -52,36 +53,47 @@ def images(recipe):
 
 
 def verify_image(ref):
-    p = subprocess.run(
-        [
-            "skopeo",
-            "inspect",
-            "--authfile",
-            str(PRIVATE / "registry.json"),
-            "--raw",
-            "docker://" + ref,
-        ],
-        capture_output=True,
-        timeout=90,
-    )
+    if not ref.startswith(REGISTRY + "/"):
+        raise SetupError("镜像仓库不匹配")
+    user, password = registry.credential()
+    token = base64.b64encode(f"{user}:{password}".encode()).decode()
+    with tempfile.TemporaryFile(dir="/dev/shm") as auth:
+        auth.write(encoded({"auths": {REGISTRY: {"auth": token}}}))
+        auth.seek(0)
+        p = subprocess.run(
+            [
+                "skopeo",
+                "inspect",
+                "--authfile",
+                f"/proc/self/fd/{auth.fileno()}",
+                "--raw",
+                "docker://" + ref,
+            ],
+            pass_fds=(auth.fileno(),),
+            capture_output=True,
+            timeout=90,
+        )
     if p.returncode or "sha256:" + sha(p.stdout) != ref.split("@")[1]:
         raise SetupError("无法核验镜像 " + ref + "，请检查只读仓库权限和网络")
 
 
 def profile(alias):
-    env = json.loads(private_text(PRIVATE / "environment.json"))
-    if alias not in env["models"]:
-        raise SetupError("模型别名未登记")
-    model = env["models"][alias]
-    require(
-        set(model) == {"service", "model", "quota"}
-        and all(type(x) is str and x for x in model.values())
+    cfg = config.load()
+    models = config.aliases(cfg)
+    if alias not in models:
+        raise SetupError("模型别名未登记，请检查 .private/config.yaml 的 services")
+    account = cfg["abra"]
+    identity = {k: account.get(k) for k in ("owner", "email")}
+    if not all(identity.values()):
+        identity = config.check_identity(platform.identity())
+    identity = dict(
+        owner=identity["owner"],
+        tenant=config.required(account, "tenant"),
+        email=identity["email"],
     )
-    host = env["analysis"]
-    require(set(host) == {"host", "host_key", "user", "mount"})
-    identity = {k: env[k] for k in ("owner", "tenant", "email", "analysis")}
+    identity["analysis"] = config.analysis()
     analysis_host.sessions(identity)
-    return dict(**identity, **model)
+    return dict(**identity, **models[alias])
 
 
 def route(c):
@@ -95,29 +107,29 @@ def route(c):
 
 def local(recipe, alias):
     result = {}
+    tools = ["abra", "ssh", "uv"]
     try:
-        instance = registry.settings()
-        if instance:
-            registry.credential()
-        else:
-            private_text(PRIVATE / "registry.json")
+        if registry.settings() is None:
+            tools.append("skopeo")
+        registry.credential()
         result["registry"] = True
     except Exception:
         result["registry"] = False
-        instance = None
-    for tool in ("abra", "ssh", "uv") + (() if instance else ("skopeo",)):
+    for tool in tools:
         result[tool] = shutil.which(tool) is not None
-    for filename in ("environment.json", "models.json", "analysis-ssh.key"):
-        path = PRIVATE / filename
-        result[filename] = (
-            path.is_file()
-            and not path.is_symlink()
-            and path.stat().st_mode & 0o777 == 0o600
-        )
     for name, fn in (
+        (".private/config.yaml", config.load),
+        (
+            "analysis",
+            lambda: (
+                config.analysis(),
+                config.required(config.load()["analysis"], "password"),
+            ),
+        ),
         ("eval_pre_session", platform.session),
         ("build", lambda: build(recipe)),
-        ("model", lambda: route(profile(alias))),
+        ("tenant", lambda: config.required(config.load()["abra"], "tenant")),
+        ("model", lambda: route(config.aliases(config.load())[alias])),
     ):
         try:
             fn()
@@ -146,7 +158,6 @@ def judge(cfg):
 
 def online(recipe, c, own, *, provision=False):
     analysis_host.configure(c)
-    private_text(PRIVATE / "analysis-ssh.key")
     require(route(c) == c["route"])
     if recipe.needs_judge:
         require(judge(recipe.config["judge"]) == c["judge_route"])
@@ -178,7 +189,6 @@ def image_inventory(recipe, *, verify, standalone=False):
     if verify and (instance := registry.settings()):
         registry.verify(refs, instance, standalone=standalone)
     elif verify:
-        private_text(PRIVATE / "registry.json")
         with ThreadPoolExecutor(max_workers=4) as workers:
             list(workers.map(verify_image, refs))
     return refs

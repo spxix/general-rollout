@@ -15,7 +15,8 @@ POOLS = DATA / "pools"
 RUNS = WORK / "runs"
 ROOT = BASE.parents[1]
 RECIPES = ROOT / "recipes"
-CONFIGS = ROOT / "configs"
+CONFIG = PRIVATE / "config.yaml"
+EXAMPLE = ROOT / "config.example.yaml"
 
 
 def artifacts(root):
@@ -54,9 +55,12 @@ def initialize():
     os.environ["XDG_CONFIG_HOME"] = str(PRIVATE)
     WORK.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any((p / ".git").exists() for p in (WORK, *WORK.parents)):
-        for root in (DATA, PRIVATE, LOCAL, RUNS):
+        for path in (
+            CONFIG,
+            *(p / "placeholder" for p in (DATA, PRIVATE, LOCAL, RUNS)),
+        ):
             if subprocess.run(
-                ["git", "check-ignore", "-q", str(root / "placeholder")], cwd=WORK
+                ["git", "check-ignore", "-q", str(path)], cwd=WORK
             ).returncode:
                 raise SetupError(
                     "请先配置 .data/、.private/、.local/ 和 runs/ 的 Git 忽略规则"
@@ -64,5 +68,10 @@ def initialize():
     for root in (RAW, PROCESSED, POOLS, PRIVATE, LOCAL, RUNS):
         secure(root)
     binary = LOCAL / "abra/node_modules/.bin"
-    if (binary / "abra").is_file() and str(binary) not in os.get_exec_path():
+    if (binary / "abra").is_file():
+        prefer_cli(binary)
+
+
+def prefer_cli(binary):
+    if str(binary) not in os.get_exec_path():
         os.environ["PATH"] = os.pathsep.join([str(binary), *os.get_exec_path()])

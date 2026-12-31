@@ -159,6 +159,20 @@ class Run(unittest.TestCase):
         rec = abra.reserve(self.root, self.c, "answer", meta, data)
         rid = rec["run_id"]
         self.assertNotIn("private-fixture", json.dumps(rec))
+        self.assertNotIn(b"private-fixture", data)
+        from general_rollout.abra.checks import route
+
+        cfg = dict(self.c, route=route(self.c))
+        wire = json.loads(abra.authorize(data, cfg))
+        self.assertEqual(
+            json.loads(wire["env"]["ABRA_MODELS_JSON"])["providers"]["fixture"][
+                "apiKey"
+            ],
+            self.provider["apiKey"],
+        )
+        with patch.dict(self.provider, baseUrl="https://changed.invalid"):
+            with self.assertRaises(ValueError):
+                abra.authorize(data, cfg)
         self.assertEqual(
             ctl.owners(self.root, ctl.receipts(self.root), self.rows)[
                 ("answer", group[0])

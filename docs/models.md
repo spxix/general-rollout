@@ -1,92 +1,55 @@
-# 登记模型服务
+# 登记和切换模型
 
-[首页](../README.md) · [环境配置](../README.md#环境配置) · [运行评测](../README.md#运行评测)
+所有服务都在工作目录的 `.private/config.yaml` 中登记。首次执行 [`uv run rollout setup`](../README.md#首次使用) 自动生成该文件。保留默认服务 `ds_flash_1214_gateway`，BrowseComp-Plus、HLE-Diamond、AA-LCR 和 AA-Omniscience 使用它做[固定裁判](../recipes/general_eval_v2/recipe.json)。
 
-每个别名绑定一个服务、一个模型 ID 和一个额度账户。先运行 `uv run rollout setup`，只修改工作目录下的 `.private/` 副本。默认别名 `flash` 已登记。
+## 新增服务
 
-## 接入一个新服务
+在现有的 `services` 下增加以下 `lab` 项，与 `ds_flash_1214_gateway` 同级。将示例地址、令牌、模型 ID 和推理等级换成实际值。这个示例使用兼容 OpenAI Chat Completions 的推理服务。
 
-以下示例把别名 `candidate` 绑定到服务 `lab` 的 `reasoner-v1`。示例域名不可访问，请替换为实际地址、模型 ID 和支持的推理等级。保留已有的网关配置，四项基准需要它做裁判。文件路径均相对工作目录。
-
-### 1. 服务地址和令牌
-
-在 `.private/llm/` 新建 `lab.env`。服务名只能含英文、数字、下划线和短横线，必须与文件名和下一步的服务键一致。目录权限 0700，文件权限 0600。用编辑器填写，避免将令牌留在命令历史中。
-
-```ini
-url=https://inference.example.org/v1
-token=
-sandbox_url=https://sandbox.example.org/v1
-models=reasoner-v1
+```yaml
+  lab:
+    url: https://inference.example.org/v1
+    sandbox_url: https://sandbox.example.org/v1
+    token: ""
+    quota: lab-team
+    api: openai-completions
+    authHeader: true
+    compat:
+      supportsDeveloperRole: false
+      supportsReasoningEffort: true
+    models:
+      candidate:
+        id: reasoner-v1
+        reasoning: true
+        thinkingLevelMap: {max: high}
+        compat:
+          maxTokensField: max_tokens
 ```
 
-- `url` 和 `token` 必填。每行一个键值，直接填入值，无需引号或 `export`。地址使用 HTTPS 服务根路径，不能含用户名、密码、查询串或片段。末尾没有 `/v1` 或 `/v2` 时自动补 `/v1`，不要填写具体的聊天接口路径。
-- 同一个地址在开发机和沙盒内都能访问时，删除 `sandbox_url`。否则填写沙盒可达的地址。两者使用同一个令牌。
-- `models` 可省略。保留时只允许使用其中列出的模型 ID，多个 ID 用英文逗号分隔。
-
-### 2. 服务协议和模型能力
-
-将下面对象中的 `lab` 键合入 `.private/models.json` 的 `providers` 对象。示例为兼容 OpenAI Chat Completions 的推理模型。
-
-```json
-{
-  "lab": {
-    "api": "openai-completions",
-    "authHeader": true,
-    "compat": {
-      "supportsDeveloperRole": false,
-      "supportsReasoningEffort": true
-    },
-    "models": [
-      {
-        "id": "reasoner-v1",
-        "reasoning": true,
-        "thinkingLevelMap": {"max": "high"},
-        "compat": {"maxTokensField": "max_tokens"}
-      }
-    ]
-  }
-}
-```
-
-`thinkingLevelMap` 将配方的 `max` 映射到服务实际支持的最高等级。这里发送 `high`，样例网关发送 `max`。按服务协议设置 `maxTokensField`。多轮请求必须回传推理内容时，参考[网关模板](../configs/models.json)的 `requiresReasoningContentOnAssistantMessages`。
-
-v2 固定 temperature 和 top_p 为 1，闭卷上下文 / 最大输出为 400,000 / 262,144，工具题为 320,000 / 65,536。服务需支持流式响应和对应的请求参数。全套还需要图片输入和多轮工具调用。不要在服务配置里覆盖采样参数。某项能力不支持时，仅选择支持的基准并标明范围。若需变更协议，应另建配方。
-
-### 3. 运行别名和额度
-
-将以下对象中的 `candidate` 键合入 `.private/environment.json` 的 `models` 对象。
-
-```json
-{
-  "candidate": {
-    "service": "lab",
-    "model": "reasoner-v1",
-    "quota": "lab-team"
-  }
-}
-```
-
-| 配置项 | 绑定规则 |
+| 字段 | 填写方式 |
 |---|---|
-| `service` | 对应服务文件名和 `providers` 下的键 |
-| `model` | 必须在该服务的 `models` 数组中唯一匹配一个 `id` |
-| `quota` | 按实际共享的计费或限额账户命名。同额共用同一名称，独立额度分开命名。不同批次仍需人工分配总并发 |
+| `lab`、`candidate` | 服务名和模型别名，只用字母、数字、下划线或短横线。别名全局唯一 |
+| `url`、`sandbox_url` | 开发机和沙盒共用一个地址时删掉 `sandbox_url`。填写 HTTPS 服务根地址，末尾没有 `/v1` 或 `/v2` 时自动补 `/v1`。不要包含凭据、查询参数或聊天接口路径 |
+| `token` | 两个地址共用的密钥。用引号包裹，直接在私有文件中编辑 |
+| `quota` | 共享同一额度的服务使用相同名称。与网关裁判共用额度时填 `ds_flash_1214_gateway`。多个批次仍需分配各自的并发 |
+| `id` | 服务实际接受的模型 ID。同一服务新增模型只需在 `models` 下追加一个别名及其能力，ID 在该服务内唯一 |
+| `thinkingLevelMap`、`compat` | 将配方的 `max` 映射到支持的推理等级，并指定输出上限字段。需要回传推理内容时参考[默认模板](../config.example.yaml) |
 
-同一服务新增模型时，在原服务的数组里追加一个模型对象，按需扩展 `models=`，再增加一个别名。相同模型部署在两个服务上时，分别登记服务文件和服务键。若被测服务与网关裁判共用额度，`quota` 同样填 `ds_flash_1214_gateway`。
+v2 固定 temperature 和 top_p 为 1。闭卷的上下文和最大输出分别为 400,000 和 262,144，工具题为 320,000 和 65,536。服务需支持流式响应和相应参数，全套还需支持图片和多轮工具调用。若能力有限，可用 `--dataset` 选择支持的基准。修改评测协议请[新建配方](development.md#配方版本)。
 
-## 验证和切换
+## 切换模型
+
+将 `defaults.model` 改成 `candidate` 即可切换默认模型。只对本次评测切换时可用命令行覆盖。先确认别名和预检结果。
 
 ```bash
 uv run rollout models
 uv run rollout doctor --model candidate --online
 ```
 
-`models` 列出别名、服务、模型与额度名称。若 `model` 检查失败，先检查权限、服务文件、URL、模型白名单和两处 ID。若 `judge` 失败，检查固定网关地址和令牌。BrowseComp-Plus、HLE-Diamond、AA-LCR、AA-Omniscience 使用[配方裁判](../recipes/general_eval_v2/recipe.json)。更换作答模型不改变裁判。
+`model` 失败时核对所选服务、令牌格式和模型 ID，`judge` 失败时核对默认网关。预检不会调用模型，服务连通性、令牌有效性和真实请求兼容性在正式运行时验证。
 
-预检不会调用模型。地址可达性、密钥有效性和真实请求兼容性要在运行中核对。完成数据准备并分配好并发后，以下命令会提交正式任务。
+以下命令会提交正式评测。切换模型时使用新批次名，既有批次继续使用原服务和协议。
 
 ```bash
-uv run rollout run --name candidate-v2 --model candidate --slots "${SLOTS:?set SLOTS}"
+uv run rollout run --name candidate-v2 --model candidate
 ```
-
-切换回默认模型时，将 `--model candidate` 改为 `--model flash` 并使用新批次名。已有批次续跑时保留原模型、服务地址与协议。
