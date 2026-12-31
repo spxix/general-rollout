@@ -1,6 +1,7 @@
 """Optional ACR maintenance. Normal evaluation only uses immutable references."""
 
 import base64
+import json
 import os
 import re
 import shutil
@@ -91,15 +92,15 @@ def verify(refs):
         repo, digest = split(ref)
         wanted[repo].add(digest)
     api = connect()
-    missing = sum(
-        len(digests.difference(tags(api, repo).values()))
-        for repo, digests in wanted.items()
-    )
-    if missing:
-        raise SetupError(f"仓库可用标签中缺少 {missing} 个锁定摘要")
+    for repo, digests in wanted.items():
+        missing = digests.difference(tags(api, repo).values())
+        if missing:
+            raise SetupError(
+                f"{repo} 可用标签中缺少 {len(missing)} 个锁定摘要，请用 --inspect 核对原始清单"
+            )
 
 
-def skopeo(*args, auth=None, copy=False):
+def skopeo(*args, auth=None, copy=False, source=False):
     if not shutil.which("skopeo"):
         raise SetupError("同步或读取原始清单需要先安装 skopeo")
     with tempfile.TemporaryFile(dir="/dev/shm") as f:
@@ -126,6 +127,18 @@ def skopeo(*args, auth=None, copy=False):
         )
     if proc.returncode:
         raise SetupError("skopeo 操作失败，请检查版本、网络和仓库权限")
+    if source:
+        variants = json.loads(proc.stdout).get("manifests")
+        if variants is not None:
+            candidates = [
+                m["digest"]
+                for m in variants
+                if m.get("platform", {}).get("os") == "linux"
+                and m["platform"].get("architecture") == "amd64"
+            ]
+            if len(candidates) != 1:
+                raise SetupError("来源镜像缺少唯一的 linux/amd64 清单")
+            return candidates[0]
     return "sha256:" + sha(proc.stdout)
 
 
@@ -159,7 +172,7 @@ def sync(source, target):
         source,
     ):
         raise SetupError("请指定来源镜像的仓库、路径和标签或摘要")
-    if skopeo(source) != digest:
+    if skopeo(source, source=True) != digest:
         raise SetupError("来源清单与目标版本锁不一致")
     api = connect()
     available = tags(api, repo)

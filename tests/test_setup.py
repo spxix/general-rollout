@@ -126,7 +126,7 @@ class Setup(unittest.TestCase):
             tool.return_value = digest
             self.assertTrue(registry.sync(source, target))
             probe, copy, verify = tool.call_args_list
-            self.assertEqual(probe.kwargs, {})
+            self.assertEqual(probe.kwargs, {"source": True})
             self.assertTrue(copy.kwargs["copy"])
             self.assertTrue(copy.args[0].endswith("@" + digest))
             self.assertEqual(verify.args, (target,))
@@ -150,3 +150,25 @@ class Setup(unittest.TestCase):
             proc.return_value.stdout = b"{}\n"
             with self.assertRaises(SetupError):
                 registry.inspect([ref])
+
+    def test_public_source_selects_only_locked_linux_amd64(self):
+        with (
+            patch.object(registry.shutil, "which", return_value="skopeo"),
+            patch.object(registry.subprocess, "run") as proc,
+        ):
+            item = dict(
+                digest="sha256:" + "d" * 64,
+                platform=dict(os="linux", architecture="amd64"),
+            )
+            other = dict(item, platform=dict(os="linux", architecture="arm64"))
+            proc.return_value.returncode = 0
+            proc.return_value.stdout = json.dumps(
+                dict(manifests=[other, item])
+            ).encode()
+            self.assertEqual(
+                registry.skopeo("public.example/image:1", source=True), item["digest"]
+            )
+            for variants in [[item, item], [other]]:
+                proc.return_value.stdout = json.dumps(dict(manifests=variants)).encode()
+                with self.assertRaises(SetupError):
+                    registry.skopeo("public.example/image:1", source=True)

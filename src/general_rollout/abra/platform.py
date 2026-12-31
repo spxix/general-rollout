@@ -106,7 +106,7 @@ def inventory():
     path = "runs"
     while True:
         page = get(path)
-        rows.extend(page["runs"])
+        rows.extend(dict(runId=r["runId"], status=r["status"]) for r in page["runs"])
         cursor = page.get("cursor")
         if not cursor:
             return rows

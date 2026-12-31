@@ -163,8 +163,6 @@ def _judge(folder, b, ref, answer, model, provider, paused, stop):
                 # Holding the exclusive sample lock proves the preceding writer is gone.
                 write(result, encoded(dict(transport="interrupted")))
         else:
-            if b == "dr_tulu2" and not mod.enabled(ref.get("split")):
-                raise ValueError("inactive DR subset")
             if result.exists():
                 raise ValueError("judge result without request")
             if paused():

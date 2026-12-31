@@ -2,9 +2,10 @@ import io
 from pathlib import Path
 from threading import BoundedSemaphore
 
-from general_rollout.abra.batch import Batch
 from general_rollout.benchmarks.material import checked, local
 from general_rollout.engine.files import read
+
+from .batch import Batch
 
 _math_workers = BoundedSemaphore(2)
 
@@ -80,53 +81,20 @@ def score_answer(src, lock, ref, answer):
 
 
 def grade_batch(items):
-    import inspect
     import json
     import subprocess
 
+    from general_rollout.data.environments import worker
     from general_rollout.paths import LOCAL
 
-    pins = read(Path(__file__).with_name("matharena.json"))
-    code = (
-        """import hashlib,json,sys,os
-from pathlib import Path
-import resource
-resource.setrlimit(resource.RLIMIT_AS, (12<<30, 12<<30))
-pins,items=json.load(sys.stdin)
-sys.path.insert(0, str(Path.cwd()))
-for name,meta in pins.items():
-    if hashlib.sha256(Path(name).read_bytes()).hexdigest()!=meta['sha256']:raise ValueError('math source drift')
-from sympy.parsing.latex import parse_latex
-if str(parse_latex('x+1'))!='x + 1':raise ValueError('LaTeX parser unavailable')
-from matharena.parser import extract_answer
-import signal
-"""
-        + inspect.getsource(grade)
-        + """
-for ref,answer in items:
-    r,w=os.pipe()
-    pid=os.fork()
-    if not pid:
-        os.close(r)
-        signal.alarm(180)
-        try:os.write(w,json.dumps(grade(ref,answer)).encode())
-        finally:os._exit(0)
-    os.close(w)
-    with os.fdopen(r,'rb') as f:raw=f.read()
-    _,status=os.waitpid(pid,0)
-    print(raw.decode() if raw and not status else 'null',flush=True)
-"""
-    )
-    timeout = 180 * len(items) + 30
     with _math_workers:
-        folder = LOCAL / "math"
         raw = subprocess.run(
-            [folder / "bin/python", "-I", "-B", "-c", code],
-            cwd=folder / "sources",
-            input=json.dumps([pins, items]).encode(),
+            worker("math/bin/python", "general_rollout.grading.matharena"),
+            cwd=LOCAL / "math/sources",
+            input=json.dumps(items).encode(),
             capture_output=True,
             check=True,
-            timeout=timeout,
+            timeout=180 * len(items) + 30,
         ).stdout
     if len(raw.splitlines()) != len(items):
         raise RuntimeError("incomplete math result")
@@ -134,3 +102,45 @@ for ref,answer in items:
         json.loads(line) or RuntimeError("math grade unavailable")
         for line in raw.splitlines()
     ]
+
+
+def evaluate(items):
+    import json
+    import os
+    import resource
+    import signal
+    import sys
+
+    resource.setrlimit(resource.RLIMIT_AS, (12 << 30, 12 << 30))
+    for name, meta in read(Path(__file__).with_name("matharena.json")).items():
+        checked(Path(name), meta["sha256"])
+    sys.path.insert(0, str(Path.cwd()))
+    from matharena.parser import extract_answer
+    from sympy.parsing.latex import parse_latex
+
+    if not callable(extract_answer) or str(parse_latex("x+1")) != "x + 1":
+        raise ValueError("math parser unavailable")
+
+    # Share imports, but bound symbolic parsing time for each response separately.
+    for ref, answer in items:
+        r, w = os.pipe()
+        pid = os.fork()
+        if not pid:
+            os.close(r)
+            signal.alarm(180)
+            try:
+                os.write(w, json.dumps(grade(ref, answer)).encode())
+            finally:
+                os._exit(0)
+        os.close(w)
+        with os.fdopen(r, "rb") as f:
+            raw = f.read()
+        _, status = os.waitpid(pid, 0)
+        print(raw.decode() if raw and not status else "null", flush=True)
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+
+    evaluate(json.load(sys.stdin))

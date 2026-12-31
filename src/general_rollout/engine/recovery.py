@@ -39,7 +39,7 @@ def digest(path):
 
 
 def delivery_error(rows, events):
-    """Executed beside the verified journal. No free-form error text leaves the host."""
+    """Classify a verified interruption without exporting any free-form error text."""
     import re
 
     if any(e["type"] in ("answer", "run.completed") for e in events) or not any(

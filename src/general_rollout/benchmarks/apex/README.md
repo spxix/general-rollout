@@ -10,7 +10,7 @@
 
 ## 判分
 
-与 ArXivMath 共用 MathArena 解析器，按完整末答的数学等价性计分。分析机需安装锁定环境。
+与 ArXivMath 共用 MathArena 解析器，按完整末答的数学等价性计分。首次 setup 会在本地安装锁定的判分环境。
 
 ## 入口
 

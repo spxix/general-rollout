@@ -46,7 +46,7 @@ uv run rollout images --inspect
 
 1. 确认来源版本、许可证、架构和原始清单摘要。DeepSWE 的来源在各题来源锁的 `source`。自建运行镜像应先构建并验证，再按锁定摘要同步。
 2. 在新配方的来源锁或 `build.json` 写入目标仓库和摘要。同步更新 `inventory.json` 的 `source_lock` 和 `recipe.json` 的 `reuse_build_sha256`，使用相应文件原始字节的 SHA-256。检查 `images --recipe` 输出。
-3. 指定来源完整地址、配方名和清单中的一条目标地址。下列命令会写入仓库。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
+3. 指定来源完整地址、配方名和清单中的一条目标地址。下列命令会写入仓库。多架构来源选取唯一的 Linux amd64 清单。先核对来源摘要和已有标签，仅复制缺失的摘要，使用摘要派生的标签，再回读目标原始清单。
 
 ```bash
 uv run rollout images --recipe "$RECIPE" --sync "$SOURCE" "$TARGET"
