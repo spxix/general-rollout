@@ -6,25 +6,22 @@
 
 `general-eval-v2` 是专用评测分支。只需这一份代码。11 个基准各自包含数据准备脚本、版本锁、适配器和说明。仓库不分发题库、账号和密钥。正式评测需要自己的 eval-pre、模型服务、分析机、镜像与数据访问权。
 
-在 Linux 上安装 Git 和 uv，把 `REPO_URL` 设为仓库地址或本地 Git bundle 路径。
+在 Linux 上安装 Git 和 uv，拉取评测分支并初始化配置。
 
 ```bash
-git clone --single-branch --branch general-eval-v2 "${REPO_URL:?set REPO_URL}" general-rollout
+git clone --single-branch --branch general-eval-v2 https://github.com/spxix/abra-rollout.git general-rollout
 cd general-rollout
 uv sync --locked
 uv run rollout setup config
-uv run rollout data verify --dataset aa
 ```
-
-最后一条仅准备和校验 AA 数据。去掉 `--dataset aa` 可校验完整题单、题序和材料。受限来源先配置访问令牌，也可[导入授权快照](docs/environment.md#离线导入)。
 
 ## 配置账号和模型
 
-按[环境与数据](docs/environment.md)安装 Abra CLI，登录本工作目录，填写 `.private/` 中的配置，配置分析机。**[登记新模型服务](docs/models.md)** 介绍如何使用自己的服务、让多个模型共用一个地址或切换被测模型。
+按[环境与数据](docs/environment.md)安装 Abra CLI，在 `.private/` 中配置模型、数据源、分析机和镜像仓库。**[登记新模型服务](docs/models.md)** 介绍如何使用自己的服务、让多个模型共用一个地址或切换被测模型。
 
 ```bash
 uv run rollout login
-uv run rollout models
+uv run rollout setup analysis-math
 uv run rollout doctor --model flash --online
 ```
 
@@ -32,7 +29,7 @@ uv run rollout doctor --model flash --online
 
 ## 正式评测
 
-`run` 会实际提交。先核对共享额度，将 `SLOTS` 设为本批已获分配的作答并发数。每次新评测使用不同名称。
+`run` 自动准备和校验数据，随后提交评测。先核对共享额度，将 `SLOTS` 设为本批已获分配的作答并发数。每次新评测使用不同名称。
 
 ```bash
 uv run rollout run --name my-eval --model flash --slots "${SLOTS:?set SLOTS}"

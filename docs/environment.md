@@ -75,10 +75,9 @@ uv run rollout login
 ## 分析机
 
 - 在 `analysis` 中填写主机、用户名、经管理员核实的 SSH 主机公钥（如 `ssh-ed25519 AAAA…`）和 eval-pre 挂载根目录。将登录密码单行写入 `.private/analysis-ssh.key`，权限 0600。程序固定核对主机公钥。分析机需要 Linux x86_64、Python 3.11 或更高版本，以及该租户及 owner 的 sessions 目录读取权限。
-- Apex 和 ArXivMath 还需在分析机准备数学判分环境。先运行本机的 `setup math`。下列最后一步通过 SSH 向当前账号的 `~/.private/general-rollout/math` 安装，需有写入权限。已有环境时只做检查。
+- Apex 和 ArXivMath 还需在分析机准备数学判分环境。以下命令会准备本机依赖，并通过 SSH 向当前账号的 `~/.private/general-rollout/math` 安装，需有写入权限。已有环境时只做检查。
 
 ```bash
-uv run rollout setup math
 uv run rollout setup analysis-math
 ```
 

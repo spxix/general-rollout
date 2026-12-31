@@ -10,4 +10,3 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked --python 3.12
       - run: uv run --no-sync python -B -m unittest discover -s tests
-      - run: uv build

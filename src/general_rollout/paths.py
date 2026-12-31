@@ -13,9 +13,8 @@ RAW = DATA / "raw"
 PROCESSED = DATA / "processed"
 POOLS = DATA / "pools"
 RUNS = WORK / "runs"
-RECIPES = BASE / "recipes"
-if not RECIPES.is_dir():  # editable checkout
-    RECIPES = BASE.parents[1] / "recipes"
+ROOT = BASE.parents[1]
+RECIPES = ROOT / "recipes"
 
 
 class SetupError(Exception):

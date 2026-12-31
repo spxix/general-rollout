@@ -19,16 +19,6 @@ rollout = "general_rollout.cli:main"
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/general_rollout"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"recipes" = "general_rollout/recipes"
-"examples" = "general_rollout/examples"
-
-[tool.hatch.build.targets.sdist]
-include = ["/src", "/recipes", "/examples", "/docs", "/tests", "/README.md", "/uv.lock", "/.gitignore"]
-
 [tool.ruff.lint]
 select = ["E4","E7","E9","F","I"]
 

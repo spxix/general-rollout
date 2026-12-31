@@ -83,7 +83,7 @@ def validator(fetch, kind):
 
 
 def worker(interpreter, module):
-    """Load the evaluator after the worker's own dependencies, even from a wheel."""
+    """Load the checkout after the worker's own dependencies."""
     return [
         LOCAL / interpreter,
         "-I",
@@ -98,9 +98,9 @@ def worker(interpreter, module):
 def templates():
     """Create editable private examples, preserving every existing file."""
     from general_rollout.engine.files import write
-    from general_rollout.paths import PRIVATE, RECIPES
+    from general_rollout.paths import PRIVATE, ROOT
 
-    examples = RECIPES.parent / "examples"
+    examples = ROOT / "examples"
     secure(PRIVATE / "llm")
     created = []
     for source, target in [
