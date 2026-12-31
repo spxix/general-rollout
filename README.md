@@ -6,6 +6,8 @@
 
 ## 首次使用
 
+默认分支 `main` 用于开发。以下命令直接检出独立评测分支 `general-eval-v2`。
+
 使用 Linux x86_64，安装 Git、uv、OpenSSH 客户端和原生 Abra CLI，先用 `abra login https://eval-pre.simplexfoundry.com` 登录。已有有效登录的用户可直接开始。账号需要有提交任务、读取会话原件和使用配方镜像的权限。本机需要能访问数据源、被测服务、固定裁判和挂载了 AgenticFS 的分析机。
 
 ```bash
