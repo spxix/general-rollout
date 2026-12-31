@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [运行与恢复](operations.md) · [配方](../recipes/general_eval_v2/README.md)
 
-只做数据准备时，主机需要 Linux x86_64、Git、uv、Python 3.12 和所选来源的访问权。AutomationBench 另用 Python 3.13。uv 可以在首次安装时获取解释器。正式运行还需要 Abra CLI、模型服务、分析机、K3 分词器和镜像仓库的读取权限。
+只做数据准备时，主机需要 Linux x86_64、Git、uv、Python 3.12 和所选来源的访问权。AutomationBench 另用 Python 3.13。uv 可以在首次安装时获取解释器。正式运行还需要 Abra CLI、模型服务、分析机和镜像仓库的读取权限。
 
 ## 工作目录
 
@@ -14,7 +14,7 @@
 | `.data/processed/` | 本地转换结果、逐题输入、参考及判分证据 |
 | `.data/pools/` | 以摘要命名的题单 |
 | `.private/` | 私有配置、密码与密钥 |
-| `.local/` | 独立 Python 环境、校验器、分词器与额度状态 |
+| `.local/` | 独立 Python 环境、校验器与额度状态 |
 | `runs/` | 运行账本、回执、异常与报告 |
 
 这些目录均排除在 Git 之外。建议先执行 `umask 077`。首次运行会创建私有目录并检查权限，私有目录用 0700，数据和凭据文件用 0600。整套含检索语料的本地数据约 12 GiB，另需环境、派生材料和每次作答的归档空间。不要将整个工作目录打包分享。
@@ -72,14 +72,12 @@ uv run rollout login
 
 编辑 `.private/environment.json`。将 `owner` 和 `email` 分别填为 eval-pre 账号 ID 与邮箱（对应平台 `/api/v1/auth/me` 的 `id` 和 `email`）。`tenant` 填该项目在 AgenticFS 的租户 ID。三者须与实际作业归属一致。检查[模型登记](models.md)，填写网关或自有服务凭据。
 
-## 分析机与计量
+## 分析机
 
-- 在 `analysis` 中填写主机、用户名、经管理员核实的 SSH 主机公钥（如 `ssh-ed25519 AAAA…`）和 eval-pre 挂载根目录。将登录密码单行写入 `.private/analysis-ssh.key`，权限 0600。程序固定核对主机公钥。分析机需要 Linux x86_64、Python 3.11 和该租户及 owner 的 sessions 目录读取权限。
-- 将 `K3_DIR` 设为已授权的 Kimi-K3.1-Pro 快照目录。只提取[计量清单](../src/general_rollout/grading/tokenizer.json)列出的文件，不复制权重。默认下载两份锁定的 wheel，离线可追加 `--wheels "$WHEELS" --offline`。
+- 在 `analysis` 中填写主机、用户名、经管理员核实的 SSH 主机公钥（如 `ssh-ed25519 AAAA…`）和 eval-pre 挂载根目录。将登录密码单行写入 `.private/analysis-ssh.key`，权限 0600。程序固定核对主机公钥。分析机需要 Linux x86_64、Python 3.11 或更高版本，以及该租户及 owner 的 sessions 目录读取权限。
 - Apex 和 ArXivMath 还需在分析机准备数学判分环境。先运行本机的 `setup math`。下列最后一步通过 SSH 向当前账号的 `~/.private/general-rollout/math` 安装，需有写入权限。已有环境时只做检查。
 
 ```bash
-uv run rollout setup tokenizer --source "$K3_DIR"
 uv run rollout setup math
 uv run rollout setup analysis-math
 ```

@@ -118,7 +118,6 @@ def local(recipe, alias):
         ("eval_pre_session", platform.session),
         ("build", lambda: build(recipe)),
         ("model", lambda: route(profile(alias))),
-        ("tokenizer", tokenizer),
     ):
         try:
             fn()
@@ -136,12 +135,6 @@ def local(recipe, alias):
     return result
 
 
-def tokenizer():
-    from general_rollout.grading.measure import bundle
-
-    bundle()
-
-
 def judge(cfg):
     p = abra.provider(cfg)
     require(
@@ -154,7 +147,6 @@ def judge(cfg):
 def online(recipe, c, own):
     analysis_host.configure(c)
     private_text(PRIVATE / "analysis-ssh.key")
-    tokenizer()
     require(route(c) == c["route"])
     if recipe.needs_judge:
         require(judge(recipe.config["judge"]) == c["judge_route"])
@@ -162,7 +154,7 @@ def online(recipe, c, own):
     analysis_host.ssh(
         "test -r "
         + shlex.quote(analysis_host.sessions(c))
-        + " && python3 -c 'import sys;assert sys.version_info[:2]==(3,11)'"
+        + " && python3 -c 'import sys;assert sys.version_info>=(3,11)'"
     )
     if {"arxivmath", "apex"}.intersection(recipe.order):
         from general_rollout.grading.matharena import grade_batch

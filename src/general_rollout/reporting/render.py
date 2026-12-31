@@ -144,6 +144,8 @@ def page(r):
         key=lambda v: v[1]["mean"] if v[1]["mean"] is not None else -1, reverse=True
     )
     items.append(("全部基准", r["lengths"]))
+    total = r["lengths"]["total"]
+    usage = f"共 {total:,} 个输出 token" if total is not None else "输出用量缺测"
     ceiling = max([1] + [v["mean"] or 0 for _, v in items])
     lengths = []
     for n, v in items:
@@ -172,5 +174,5 @@ def page(r):
     <h2>每题输出长度 <small>1K = 1,000 tokens</small></h2><div><table>
     <thead><tr><th>基准</th><th>有效 / 计划</th><th>均值对比</th><th>均值</th><th>中位数</th><th>P95</th></tr></thead>
     <tbody>{"".join(lengths)}</tbody></table></div>
-    <p>只计已判分作答的各轮输出，含思考和工具调用，不含工具返回与裁判。未纳入 {r["lengths"]["missing"]} 题。汇总按有效题重算。</p>
+    <p>按 {esc(r["model"])} 逐轮返回的用量统计，{usage}。只计已判分作答，含思考和工具调用，不含工具返回与裁判。未纳入 {r["lengths"]["missing"]} 题。</p>
     <footer>AbraNext · {esc(r["commit"][:12])}　 /　题单 · {esc(r["index_sha256"][:12])}</footer></main></html>"""

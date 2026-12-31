@@ -4,7 +4,7 @@
 
 ## 首次安装
 
-`general-eval-v2` 是专用评测分支。只需这一份代码。11 个基准各自包含数据准备脚本、版本锁、适配器和说明。仓库不分发题库、账号和密钥。正式评测需要自己的 eval-pre、模型服务、分析机、镜像与数据访问权，以及授权的 K3 分词器。
+`general-eval-v2` 是专用评测分支。只需这一份代码。11 个基准各自包含数据准备脚本、版本锁、适配器和说明。仓库不分发题库、账号和密钥。正式评测需要自己的 eval-pre、模型服务、分析机、镜像与数据访问权。
 
 在 Linux 上安装 Git 和 uv，把 `REPO_URL` 设为仓库地址或本地 Git bundle 路径。
 
@@ -20,7 +20,7 @@ uv run rollout data verify --dataset aa
 
 ## 配置账号和模型
 
-按[环境与数据](docs/environment.md)安装 Abra CLI，登录本工作目录，填写 `.private/` 中的配置，准备分析机和计量环境。**[登记新模型服务](docs/models.md)** 介绍如何使用自己的服务、让多个模型共用一个地址或切换被测模型。
+按[环境与数据](docs/environment.md)安装 Abra CLI，登录本工作目录，填写 `.private/` 中的配置，配置分析机。**[登记新模型服务](docs/models.md)** 介绍如何使用自己的服务、让多个模型共用一个地址或切换被测模型。
 
 ```bash
 uv run rollout login
@@ -70,7 +70,7 @@ src/general_rollout/
   data/                  下载、导入、校验与抽样
   engine/                派发、收集、账本、重放与核销
   abra/                  平台、沙盒、分析机与请求审计
-  grading/               共用检查器、裁判与计量
+  grading/               共用检查器、裁判与轨迹复核
   reporting/             汇总、对比与页面
 tests/                   不依赖平台凭据的合成测试
 docs/                    环境、运行与维护

@@ -82,42 +82,6 @@ def validator(fetch, kind):
                     write(target, data)
 
 
-def tokenizer(model, wheels=None, offline=False):
-    """Use an authorized K3 snapshot. The worker needs only the locked files."""
-    from pathlib import Path
-
-    import requests
-
-    from general_rollout.grading.measure import LOCK, bundle
-
-    from .fetch import Fetch
-
-    fetch = Fetch(offline=offline)
-    for name, digest in LOCK["assets"].items():
-        target = LOCAL / "tokenizer" / name
-        if target.exists():
-            fetch.get(target, digest)
-        elif name.endswith(".whl") and wheels is None:
-            if offline:
-                raise SetupError("缺少分词器 wheel，请指定 --wheels")
-            project, version, *_ = name.split("-")
-            response = requests.get(
-                f"https://pypi.org/pypi/{project}/{version}/json", timeout=30
-            )
-            response.raise_for_status()
-            (url,) = (
-                x["url"]
-                for x in response.json()["urls"]
-                if x["filename"] == name and x["digests"]["sha256"] == digest
-            )
-            fetch.get(target, digest, url)
-        else:
-            source = Path(wheels if name.endswith(".whl") else model) / name
-            with source.open("rb") as stream:
-                fetch.get(target, digest, origin=stream)
-    bundle()
-
-
 def worker(interpreter, module):
     """Load the evaluator after the worker's own dependencies, even from a wheel."""
     return [

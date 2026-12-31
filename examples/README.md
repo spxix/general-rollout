@@ -8,4 +8,4 @@
 | [models.json](models.json) | `models.json` | 网关服务和模型能力 |
 | [service.env.example](service.env.example) | `llm/ds_flash_1214_gateway.env` | 网关地址与令牌，默认令牌为空 |
 
-目录权限 0700，文件权限 0600。其他服务在 [模型登记](../docs/models.md) 中有完整示例。数据源、分析机密码、分词器和镜像访问的设置见[环境与数据](../docs/environment.md)。
+目录权限 0700，文件权限 0600。其他服务在 [模型登记](../docs/models.md) 中有完整示例。数据源、分析机密码和镜像访问的设置见[环境与数据](../docs/environment.md)。

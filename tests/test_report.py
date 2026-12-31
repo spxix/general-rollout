@@ -114,8 +114,40 @@ class Reports(unittest.TestCase):
         self.assertEqual(report.output_tokens(self.root, s, row), 65)
         self.assertEqual(
             report.lengths([65, None, 0]),
-            dict(count=2, missing=1, mean=32.5, median=32.5, p95=65),
+            dict(count=2, total=65, missing=1, mean=32.5, median=32.5, p95=65),
         )
         write(path, b"{}", replace=True)
         with self.assertRaises(SetupError):
             report.output_tokens(self.root, s, row)
+
+    def test_selected_model_usage_and_unreported_turns(self):
+        sample = ledger.Sample("aa", "synthetic", 1)
+        path = archive.packet(self.root, sample, "answer") / "r/archive.json"
+
+        def count(wire, usage, model="candidate"):
+            record = dict(
+                assistants=[dict(model=model, thinkingLevel="max", usage=usage)],
+                wire=[["abra.response", wire]],
+            )
+            write(path, encoded(record), replace=True)
+            return report.output_tokens(
+                self.root,
+                sample,
+                dict(
+                    archive_verified=True,
+                    identity=dict(run="r"),
+                    teacher=dict(model="candidate"),
+                    archive_sha256=sha(encoded(record)),
+                ),
+            )
+
+        self.assertEqual(count(dict(completion_tokens=12), dict(output=30)), 12)
+        self.assertEqual(count({}, dict(output=9)), 9)
+        self.assertEqual(count(dict(prompt_tokens=12, completion_tokens=0), {}), 0)
+        self.assertIsNone(
+            count(dict(prompt_tokens=0, completion_tokens=0), dict(output=0))
+        )
+        self.assertIsNone(count({}, {}))
+        self.assertIsNone(report.lengths([None])["total"])
+        with self.assertRaises(SetupError):
+            count(dict(completion_tokens=12), {}, model="judge")

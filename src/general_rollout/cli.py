@@ -42,7 +42,7 @@ def parser():
     p.add_argument(
         "--runtime", action="store_true", help="同时准备工具镜像所需的完整语料和索引"
     )
-    p = cmds.add_parser("setup", help="准备隔离环境和分词器")
+    p = cmds.add_parser("setup", help="准备配置和隔离环境")
     p.add_argument(
         "component",
         choices=[
@@ -51,11 +51,9 @@ def parser():
             "validators",
             "math",
             "analysis-math",
-            "tokenizer",
         ],
     )
     p.add_argument("--source", type=Path)
-    p.add_argument("--wheels", type=Path)
     p.add_argument("--offline", action="store_true")
     p = cmds.add_parser("run", help="创建并运行一个正式批次")
     selection(p)
@@ -103,11 +101,7 @@ def perform(args):
         kind = args.component
         if kind == "config":
             return environments.templates()
-        if kind == "tokenizer":
-            if not args.source:
-                raise SetupError("请使用 --source 指定授权的 K3 分词器目录")
-            environments.tokenizer(args.source, args.wheels, args.offline)
-        elif kind == "analysis-math":
+        if kind == "analysis-math":
             from .grading.install_math import install
 
             install(Fetch(args.source, args.offline))

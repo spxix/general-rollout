@@ -14,6 +14,7 @@ from . import render
 
 
 def output_tokens(root, sample, row):
+    """Use the evaluated model's output usage, once per response."""
     if not row["archive_verified"]:
         return None
     path = (
@@ -36,12 +37,11 @@ def output_tokens(root, sample, row):
         tokens = wire.get("completion_tokens")
         if tokens is None:
             tokens = usage.get("output")
-        if (
-            type(prompt) is int
-            and type(tokens) is int
-            and min(prompt, tokens) >= 0
-            and prompt + tokens
-        ):
+        if type(tokens) is not int or tokens < 0:
+            continue
+        # Failed requests can carry an all-zero placeholder. A positive output
+        # count is usable even when a provider omits its input count.
+        if tokens > 0 or (type(prompt) is int and prompt > 0):
             counted.append(tokens)
     return sum(counted) if counted else None
 
@@ -50,6 +50,7 @@ def lengths(values):
     valid = sorted(v for v in values if v is not None)
     return dict(
         count=len(valid),
+        total=sum(valid) if valid else None,
         missing=len(values) - len(valid),
         mean=mean(valid) if valid else None,
         median=median(valid) if valid else None,

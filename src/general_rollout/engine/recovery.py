@@ -1,8 +1,10 @@
 """Verified answer outages. Keep every Run and retry only its original frozen sample."""
 
+import inspect
 from collections import Counter
 
 from general_rollout.abra import abra
+from general_rollout.grading import journal
 
 from . import archive, grade, ledger
 from .dispatch import TERMINAL
@@ -84,31 +86,15 @@ def delivery_error(rows, events):
 def verified_interruption(source):
     if not source or not source.get("verified"):
         return False
-    import inspect
-    import shlex
-
-    from general_rollout.abra.analysis_host import ssh
-    from general_rollout.grading.measure import bundle
-
     code = (
         inspect.getsource(delivery_error)
         + """
-import base64,io,json,sys,tempfile,zipfile
-with tempfile.TemporaryDirectory() as folder:
-    with zipfile.ZipFile(io.BytesIO(base64.b64decode(sys.stdin.buffer.readline()))) as z:
-        z.extractall(folder)
-    sys.path.insert(0,folder)
-    import reader
-    print(int(delivery_error(*reader.source_rows(json.load(sys.stdin)))))
+print(int(delivery_error(*source_rows(json.load(sys.stdin), join_sessions))))
 """
     )
-    raw = ssh(
-        "umask 077; python3 -B -c " + shlex.quote(code),
-        bundle(screen=True).encode() + b"\n" + encoded(source),
-        timeout=90,
-    )
-    require(raw.strip() in (b"0", b"1"))
-    return raw.strip() == b"1"
+    raw = journal.execute(code, source, timeout=90).strip()
+    require(raw in (b"0", b"1"))
+    return raw == b"1"
 
 
 def cause(a, files, item):

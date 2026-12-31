@@ -27,7 +27,7 @@ def evidence(root, s):
     return {f.name: sha(f.read_bytes()) for f in files if f.is_file()}
 
 
-def independent(root, s, meta, proof, measurement):
+def independent(root, s, meta, proof, journal):
     raw, files = grade.original(root, s, proof, "answer")
     abra.require(not raw.get("ready_conflict") and not grade.incomplete_reason(raw))
     finishes = [v.get("finish_reason") for k, v in raw["wire"] if k == "abra.response"]
@@ -40,7 +40,7 @@ def independent(root, s, meta, proof, measurement):
             abra.require(
                 not raw["stops"]
                 and proof["platform"] == "failed"
-                and measurement["delivery"] == ["run.started", "run.failed"]
+                and journal["delivery"] == ["run.started", "run.failed"]
             )
             abra.require(
                 not list(
@@ -51,15 +51,13 @@ def independent(root, s, meta, proof, measurement):
             )
             return dict(
                 origin="independent_replay", score=0, label="content_filter"
-            ), dict(
-                fragment_sha256=raw["answer_sha256"], events=measurement["delivery"]
-            )
-        if not any(finishes[-1:]) and "answer" not in measurement["delivery"]:
+            ), dict(fragment_sha256=raw["answer_sha256"], events=journal["delivery"])
+        if not any(finishes[-1:]) and "answer" not in journal["delivery"]:
             return None, dict(issue="no_delivery")
     raise ValueError("requires audit")
 
 
-def resolve(root, s, meta, measurement, unit, c, schedule):
+def resolve(root, s, meta, journal, unit, c, schedule):
     folder = root / s.path
     answer = read(folder / "answer.json")
     identity = answer["identity"]
@@ -86,7 +84,7 @@ def resolve(root, s, meta, measurement, unit, c, schedule):
         sha(raw) == proof["archive_sha256"]
         and a["source"] == proof["source"]
         and source["verified"]
-        and measurement["source_sha256"] == sha(encoded(source))
+        and journal["source_sha256"] == sha(encoded(source))
     )
     inputs = archive.inputs(root, s, "answer", meta["backend"])
     spec = read(inputs / "task_spec.json")
@@ -174,7 +172,7 @@ def resolve(root, s, meta, measurement, unit, c, schedule):
             if info["stage"] != "grade":
                 raise ValueError("unresolved collection incident")
             elif proof["stop"] == "error":
-                result, detail = independent(root, s, meta, proof, measurement)
+                result, detail = independent(root, s, meta, proof, journal)
             else:
                 result = replay.recorded_score(root, s, meta)
         else:
@@ -248,7 +246,7 @@ def resolve(root, s, meta, measurement, unit, c, schedule):
         usage=proof.get("usage"),
         timing=proof.get("timing"),
         **({"http": http} if http else {}),
-        **measurement,
+        **journal,
     )
 
 
@@ -279,12 +277,11 @@ def _pending_row(root, s, unit, c, review_detail, *, answer=None):
         usage=answer.get("artifacts", {}).get("usage") if answer else None,
         timing=answer.get("artifacts", {}).get("timing") if answer else None,
         trace={},
-        k3={},
     )
 
 
 def assess(root, cache, *, historical=False):
-    from general_rollout.grading.measure import measure
+    from general_rollout.grading import journal
 
     c = read(root / "config.json")
     analysis_host.configure(c)
@@ -309,16 +306,14 @@ def assess(root, cache, *, historical=False):
             qpath = root / "quarantine" / s.path / "incident.json"
             abra.require(qpath.is_file())
             quarantined_missing[s] = read(qpath)
-    stamps = {}
-    remaining = {s: src for s, src in sources.items() if s not in stamps}
-    if remaining:
-        stamps.update(measure(remaining, cache / "counts"))
+    stamps = dict(journal.verify(sources, cache / "journals"))
+    reviewed = cache / "decisions" / root.name / journal.version()
 
     def review(s):
         import traceback
 
         key = sha(encoded(vars(s)))
-        path = cache / "decisions" / root.name / (key + ".json")
+        path = reviewed / (key + ".json")
         try:
             unit = units[s.dataset, s.case]
             if s in unverified_answers:
