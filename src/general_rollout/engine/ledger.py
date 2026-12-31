@@ -56,14 +56,7 @@ def protocol(root):
     isolation_mode(config)
     isolation_limits(config)
     schedule = read(root / "schedule.json")
-    for key in (
-        "isolation_mode",
-        "slots",
-        "grading_workers",
-        "verification_slots",
-        "archive_workers",
-        "sandbox_slots",
-    ):
+    for key in ("isolation_mode", "slots", "verification_slots"):
         config.pop(key, None)
     return dict(config=config, schedule=schedule)
 
@@ -170,13 +163,12 @@ def record_score(root, sample, result):
     )
 
 
-def summary(root, base, metrics, *, rows=None, packages=None):
+def summary(root, base, metrics, *, rows=None):
     from general_rollout.benchmarks import adapter
 
     from .groups import aggregate, case_stats
     from .progress import Journal
 
-    packages = packages or {}
     groups = {}
     cases = {}
     rows = rows if rows is not None else manifest(root, base)
@@ -227,9 +219,7 @@ def summary(root, base, metrics, *, rows=None, packages=None):
         for key, allowed in metrics[sample.dataset].items():
             if allowed is None:
                 # A continuous metric needs the adapter's scoring evidence for validation.
-                if not adapter(packages.get(sample.dataset, sample.dataset))[
-                    0
-                ].valid_metric(key, result):
+                if not adapter(sample.dataset)[0].valid_metric(key, result):
                     raise ValueError("invalid continuous metric")
             elif type(result[key]) is not int or result[key] not in allowed:
                 raise ValueError("invalid metric")
@@ -250,7 +240,7 @@ def summary(root, base, metrics, *, rows=None, packages=None):
                 return r["score"] == 1
 
             if metrics[name].get("score") and min(metrics[name]["score"]) < 0:
-                passed = adapter(packages.get(name, name))[0].passed
+                passed = adapter(name)[0].passed
             g["sampling"] = aggregate(
                 {
                     cid: case_stats(v, metrics[name], passed)

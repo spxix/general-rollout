@@ -48,16 +48,6 @@ class Recipe:
             raise ValueError("invalid recipe")
         if not set(self.protocol["image_inputs"]) <= set(order):
             raise ValueError("invalid image input requirements")
-        if any(
-            k in self.protocol
-            for k in (
-                "resources",
-                "resources_by_dataset",
-                "limits",
-                "limits_by_dataset",
-            )
-        ):
-            raise SetupError("沙盒资源只能在配方 dind 中声明")
         tools = {n for n in order if adapter(n)[2] == "dind"}
         if tools or "dind" in self.config:
             abra.validate_dind(self.config.get("dind"), tools)

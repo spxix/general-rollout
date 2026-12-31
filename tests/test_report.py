@@ -71,24 +71,6 @@ class Reports(unittest.TestCase):
         freeze(root / "decisions.json", values)
         freeze(root / "decisions.sha256", sha(encoded(values)))
 
-    def test_archived_dataset_is_identified_only_by_unique_materials(self):
-        sample = ledger.Sample("archived", "item", 1)
-        rows = {sample: {"reference": "synthetic", "files": {}}}
-        info = dict(materials_sha256=sha(encoded(list(rows.values()))))
-        name = "aa_omniscience_public_v1_1"
-        inv = {"datasets": {name: info}}
-        with patch.object(report, "read", return_value=inv):
-            self.assertEqual(
-                report.report_packages("demo", ["archived"], rows), {"archived": name}
-            )
-            with self.assertRaises(SetupError):
-                report.report_packages(
-                    "demo", ["archived"], {sample: {"reference": "other"}}
-                )
-            inv["datasets"]["another_version"] = info
-            with self.assertRaises(SetupError):
-                report.report_packages("demo", ["archived"], rows)
-
     def test_negative_scores_and_offline_comparison(self):
         self.seal("ABBCD")
         with patch("general_rollout.abra.abra.cli", side_effect=AssertionError):

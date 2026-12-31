@@ -172,7 +172,6 @@ def retire(root, metrics):
     else:
         ledger.summary(root, BASE, metrics, rows=rows)
         require(all(v["result"] or v["review"].get("issue") for v in final.values()))
-        require(not any((root / "unit-holds").glob("*")))
     recs = receipts(root)
     active = owners(root, recs, rows)
     require(not list((root / "holds").glob("*")))

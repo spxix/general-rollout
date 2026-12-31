@@ -85,11 +85,6 @@ def harness(c):
     return repo
 
 
-def recorded_repo(c):
-    """Sealed v2 records used the key harness before explicit repo selection."""
-    return c["repo"] if "repo" in c else c["harness"]
-
-
 def lite_settings(c, tools):
     opts = dict(c.get("lite_settings", {}))
     for old, key in (

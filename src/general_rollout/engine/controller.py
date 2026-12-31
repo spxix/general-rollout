@@ -960,7 +960,7 @@ def run(root):
                 and all(retry[k] == float("inf") for k in inaccessible)
             ):
                 raise SetupError(
-                    "AgenticFS 会话原件不可读，已停止派发。核对访问权限和 incidents/ 后用 resume 继续原批次"
+                    "AgenticFS 会话原件不可读，已停止派发。核对访问权限和 incidents/ 后用 resume 恢复评测"
                 )
             complete = len(scored) + len(progress.quarantine) == len(rows)
             if (

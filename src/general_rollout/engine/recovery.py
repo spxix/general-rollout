@@ -313,9 +313,7 @@ def commit(root, plan):
             (root / n).exists()
             for n in (
                 "decisions.json",
-                "evaluation.json",
                 "retirement.json",
-                "certification.json",
             )
         )
     )

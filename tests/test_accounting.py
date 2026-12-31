@@ -109,7 +109,19 @@ class Attempts(unittest.TestCase):
         self.assertEqual(result["repeat_attempts"], 1)
         self.assertEqual(result["failures"], {"http_503": 1})
         self.assertEqual(result["answer"]["peak"], 1)
+        receipt = folder / "receipt.json"
+        original = receipt.read_bytes()
+        for key in ("repo", "provider", "model"):
+            modified = read(receipt)
+            del modified[key]
+            write(receipt, encoded(modified), replace=True)
+            with self.subTest(missing=key), self.assertRaises(KeyError):
+                audit()
+            write(receipt, original, replace=True)
         for path, field, value in (
+            (receipt, "repo", "other"),
+            (receipt, "provider", "other"),
+            (receipt, "model", "other"),
             (first / "x.released.json", "failure", "stream_interrupted"),
             (first / "x.infra.json", "attempt", 3),
             (first / "x.superseded.json", "termination", "stop"),

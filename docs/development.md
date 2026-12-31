@@ -11,13 +11,13 @@
 | [cli.py](../src/general_rollout/cli.py)、[config.py](../src/general_rollout/config.py)、[paths.py](../src/general_rollout/paths.py) | 解析显式运行参数、私有配置、权限和工作路径 |
 | [abra/](../src/general_rollout/abra/) | 复用原生登录，绑定模型和裁判，处理 AbraLite 请求、AgenticFS 采集和参数核验。镜像维护按需读取凭据 |
 | [data/](../src/general_rollout/data/) | 按配方加载基准，校验下载、隔离环境、题序和材料 |
-| [engine/](../src/general_rollout/engine/) | 编排批次、并发与额度，按固定 UUID 派发，通过账本续跑、归档、复判和封存 |
+| [engine/](../src/general_rollout/engine/) | 调度评测任务，管理并发与额度，按固定 UUID 派发，通过账本续跑、归档、复判和封存 |
 | [grading/](../src/general_rollout/grading/) | 共享数学判分、隔离校验器、裁判请求和轨迹复核 |
 | [reporting/](../src/general_rollout/reporting/) | 读取封存裁决，按固定分母汇总得分、用量与缺测，离线生成报告 |
 
-`init` 只在配置缺失时创建文件。`setup` 只读已有配置，缺项或主机指纹未受信时直接报错。服务配置遵循[原生模型格式](models.md)。作答按 `--provider` 和 `--model` 联合定位，ID 在各服务内唯一。配方在 `judge` 中锁定裁判的原始模型 ID 和服务地址摘要。启动时解析对应 provider，与同一服务上的作答模型共享额度。批次只冻结非敏感的任务标识和摘要。凭据只在实际调用时交给对应服务，独立验证使用离线配置。
+`init` 只在配置缺失时创建文件。`setup` 只读已有配置，缺项或主机指纹未受信时直接报错。服务配置遵循[原生模型格式](models.md)。作答按 `--provider` 和 `--model` 联合定位，ID 在各服务内唯一。配方在 `judge` 中锁定裁判的原始模型 ID 和服务地址摘要。启动时解析对应 provider，与同一服务上的作答模型共享额度。评测记录只冻结非敏感的任务标识和摘要。凭据只在实际调用时交给对应服务，独立验证使用离线配置。
 
-`run` 从命令行读取作答并发 `--slots`。选中的适配器提供 `judge_payload` 时须传 `--judge-slots`，提供 `verification` 时须传 `--verification-slots`。调度器、裁判线程池和服务预算共用同一份批次参数。`resume` 读取原批次记录。归档复判只解析已有裁判记录。
+`run` 从命令行读取作答并发 `--slots`。选中的适配器提供 `judge_payload` 时须传 `--judge-slots`，提供 `verification` 时须传 `--verification-slots`。调度器、裁判线程池和服务预算共用同一组并发参数。`resume` 读取已保存的评测参数。归档复判只解析已有裁判记录。
 
 ## 新增基准
 
@@ -25,7 +25,7 @@
 
 基准 ID 取完整官方名称，保留官方版本号、年份和区分子集的名称。未发布版本号时不补版本。统一用 [benchmark_id](../src/general_rollout/benchmarks/__init__.py) 计算 `re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")`，不缩写、不拆驼峰。比如 `AutomationBench v1.0.6` 对应 `automationbench_v1_0_6`，`MMMU-Pro Vision-only` 对应 `mmmu_pro_vision_only`。包名、配方键和 `--dataset` 必须相同。
 
-各版本独立建包并锁定来源。使用 `fetch.raw` 下载到 `.data/raw/<基准 ID>/`，适配器的 `src` 指向同一目录。保留题号和上游文件名。仅改基准 ID 时，重新计算题单与题序摘要，逐项核对材料摘要不变。历史报告保留封存时的 ID，目录变更后按逐题材料摘要唯一定位报告元数据和计分规则。
+各版本独立建包并锁定来源。使用 `fetch.raw` 下载到 `.data/raw/<基准 ID>/`，适配器的 `src` 指向同一目录。保留题号和上游文件名。仅改基准 ID 时，重新计算题单与题序摘要，逐项核对材料摘要不变。报告使用评测记录中的基准 ID 加载对应版本的计分规则。
 
 | 文件 | 接入约定 |
 |---|---|
@@ -117,7 +117,7 @@ uv run rollout images --recipe general_eval_v2 --repo abralite --sync "$SOURCE" 
 
 ## 会话归档
 
-平台请求复用 Abra CLI 的服务地址和登录状态。采集时在分析机 `~/MOUNTS.txt` 列出的 Sessions 挂载中按 Session ID 唯一定位目录。通过 SSH 临时执行只读 Python，按 Run、Session、Task 和执行 ID 核对会话日志、事件、工具产物及 UID/GID。原轨保留在 AgenticFS，批次保存索引、摘要及判分所需文件。采集失败按原账本续读。数学判分环境由本机 `setup` 管理。复判使用原有裁判记录和独立测试输出。
+平台请求复用 Abra CLI 的服务地址和登录状态。采集时在分析机 `~/MOUNTS.txt` 列出的 Sessions 挂载中按 Session ID 唯一定位目录。通过 SSH 临时执行只读 Python，按 Run、Session、Task 和执行 ID 核对会话日志、事件、工具产物及 UID/GID。原轨保留在 AgenticFS，评测目录保存索引、摘要及判分所需文件。采集失败按原账本续读。数学判分环境由本机 `setup` 管理。复判使用原有裁判记录和独立测试输出。
 
 ## 检查
 

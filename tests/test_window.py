@@ -32,6 +32,29 @@ class InitialWindow(unittest.TestCase):
             archive.supplement(self.root, self.sample, {}, self.a)
         return self.a["context_estimates"][0]
 
+    def test_declared_output_limit_must_match_the_wire(self):
+        entry = dict(
+            id="fixture",
+            maxTokens=65536,
+            contextWindow=360000,
+            thinkingLevelMap={"max": "high"},
+        )
+        params = dict(
+            model="fixture",
+            stream=True,
+            reasoning_effort="high",
+            max_completion_tokens=65536,
+        )
+        wire = {k: fingerprint(v) for k, v in params.items()}
+        for lite in (True, False):
+            check_params(wire, entry, 65536, lite=lite)
+            for value in (None, True, 0, -1, 65535, 65537):
+                with (
+                    self.subTest(lite=lite, limit=value),
+                    self.assertRaises(ValueError),
+                ):
+                    check_params(wire, entry, value, lite=lite)
+
     def test_first_request_uses_exact_pi_limit(self):
         tokens = self.estimate()
         self.assertEqual(tokens, 140001)

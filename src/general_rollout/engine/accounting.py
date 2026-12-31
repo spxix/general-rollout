@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from general_rollout.abra.abra import recorded_repo, require
+from general_rollout.abra.abra import require
 
 from . import archive, ledger, recovery
 from .files import encoded, read, sha
@@ -176,17 +176,14 @@ def audit(root, rows, final):
         kind = rec["kind"]
         folder = root / "runs" / rid
         require(
-            all(rec[k] == config[k] for k in ("commit", "image", "revision"))
-            and recorded_repo(rec) == recorded_repo(config)
+            all(rec[k] == config[k] for k in ("repo", "commit", "image", "revision"))
             and (folder / "settled.json").is_file()
         )
         if kind == "answer":
             require(rec["endpoint_sha256"] == read(root / "answer-endpoint.sha256"))
-            if "repo" in config:
-                require(
-                    rec["provider"] == config["service"]
-                    and rec["model"] == config["model"]
-                )
+            require(
+                rec["provider"] == config["service"] and rec["model"] == config["model"]
+            )
         observed = {x["id"]: x for x in read(folder / "observed.json")["cases"]}
         for cid, v in rec["inputs"].items():
             s = ledger.Sample(**v["sample"])

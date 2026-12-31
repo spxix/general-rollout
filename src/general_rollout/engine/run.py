@@ -86,9 +86,6 @@ def config(recipe, request):
         request_sha256=sha(encoded(request)),
         scoring=dict(require_complete=True),
         isolation_mode="sample",
-        require_trajectory=True,
-        trajectory_storage="agenticfs",
-        direct_dispatch=True,
     )
     if recipe.needs_judge:
         c["judge_route"] = checks.judge(p["judge"])
@@ -250,7 +247,7 @@ def status(root):
         recipe=request["recipe"],
         provider=c["service"] if "service" in c else request["provider"],
         model=c["model"],
-        repo=abra.recorded_repo(c),
+        repo=c["repo"],
         commit=c["commit"],
         **(
             {"target_capacity": allocation.current(root, c)}

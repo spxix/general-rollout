@@ -276,7 +276,7 @@ def _pending_row(root, s, unit, c, review_detail, *, answer=None):
     )
 
 
-def assess(root, cache, *, historical=False):
+def assess(root, cache):
     from general_rollout.grading import journal
 
     c = read(root / "config.json")
@@ -383,14 +383,14 @@ def assess(root, cache, *, historical=False):
     if errors:
         write(cache / (root.name + "-errors.json"), encoded(errors), replace=True)
         raise ValueError("audit incomplete", len(errors))
-    if not historical:
-        from . import accounting
+    from . import accounting
 
-        verified = accounting.audit(root, rows, dict(zip(rows, values, strict=True)))
-        freeze(root / "accounting.sha256", sha(encoded(verified)))
-        freeze(root / "decisions.json", values)
-        freeze(root / "decisions.sha256", sha(encoded(values)))
-    return dict(zip(rows, values, strict=True))
+    final = dict(zip(rows, values, strict=True))
+    verified = accounting.audit(root, rows, final)
+    freeze(root / "accounting.sha256", sha(encoded(verified)))
+    freeze(root / "decisions.json", values)
+    freeze(root / "decisions.sha256", sha(encoded(values)))
+    return final
 
 
 def effective(root, rows):

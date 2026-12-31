@@ -44,10 +44,7 @@ def scale(root, **requested):
         raise SetupError("评测尚未完成初始化")
     folder = root / "scaling"
     with locked(folder):
-        if any(
-            (root / p).exists()
-            for p in ("decisions.json", "evaluation.json", "retirement.json")
-        ):
+        if any((root / p).exists() for p in ("decisions.json", "retirement.json")):
             raise SetupError("评测已结束，不能调整并发")
         previous = current(root, read(root / "config.json"))
         target = updated(previous, changes)

@@ -1,7 +1,6 @@
 import hashlib
 import json
 import warnings
-from functools import lru_cache
 
 from general_rollout.abra.service import is_gateway
 
@@ -23,46 +22,24 @@ def fingerprint(value):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-@lru_cache(maxsize=4)
-def legacy_limits(cap):
-    # Old journals only contain SHA-256. The integer domain is small and bounded.
-    return {fingerprint(n) for n in range(1, cap + 1)}
-
-
-def check_params(params, entry, output_limit=None, context_tokens=None, *, lite=False):
+def check_params(params, entry, output_limit, context_tokens=None, *, lite=False):
     """Check the wire audit against Pi's native options without building requests."""
     compat = entry.get("compat", {})
     sampling = dict(entry.get("samplingParams", {}))
     extra = sampling.pop("extra_body", {})
     field = compat.get("maxTokensField", "max_completion_tokens")
     cap = entry["maxTokens"]
-    # Pi simple-options.js reserves 4096 tokens after estimating the used
-    # context. Only accept a smaller request when the journal explains it.
-    if lite:
-        require(type(output_limit) is int)
-        if context_tokens is not None:
-            require(
-                output_limit
-                == min(cap, max(1, entry["contextWindow"] - context_tokens - 4096))
-            )
-    elif cap >= 262144 and output_limit != cap:
-        if context_tokens is None and cap == entry["contextWindow"]:
-            require(
-                type(output_limit) is int
-                and 0 < output_limit <= entry["contextWindow"] - 4096
-            )
-        else:
-            require(type(context_tokens) is int and context_tokens > 0)
-            require(
-                output_limit
-                == min(cap, max(1, entry["contextWindow"] - context_tokens - 4096))
-            )
-    if output_limit is None:
-        digest = params.get(field)
-        require(digest == fingerprint(cap) or digest in legacy_limits(cap))
-    else:
-        require(type(output_limit) is int and 0 < output_limit <= cap)
-        require(params.get(field) == fingerprint(output_limit))
+    require(type(output_limit) is int and 0 < output_limit <= cap)
+    require(params.get(field) == fingerprint(output_limit))
+    # Pi reserves 4096 tokens after estimating the used context.
+    reduced = cap >= 262144 and output_limit != cap
+    if not lite and reduced:
+        require(type(context_tokens) is int and context_tokens > 0)
+    if context_tokens is not None and (lite or reduced):
+        require(
+            output_limit
+            == min(cap, max(1, entry["contextWindow"] - context_tokens - 4096))
+        )
     expected = {
         "model": entry["id"],
         "stream": True,
@@ -379,7 +356,7 @@ def audit_wire(wire, entry, allowed, skipped=(), estimates=None):
             route = check_params(
                 data["params"],
                 entry,
-                data.get("output_limit"),
+                data["output_limit"],
                 estimates[requests - 1] if estimates else None,
                 lite=lite,
             )

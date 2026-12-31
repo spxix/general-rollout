@@ -152,7 +152,7 @@ def page(r):
     date = (r.get("observed_at") or "")[:10]
     stamp = f" <time>{esc(date)} UTC</time>" if date else ""
     note = (
-        "对照批次为 " + esc(baseline(r)) + "，变化按百分制分值计算。"
+        "对照评测为 " + esc(baseline(r)) + "，变化按百分制分值计算。"
         if comparison
         else ""
     )
