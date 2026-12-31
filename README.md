@@ -9,7 +9,7 @@
 使用 Linux x86_64，安装 Git、uv、OpenSSH 客户端和原生 Abra CLI，先用 `abra login https://eval-pre.simplexfoundry.com` 登录。已有有效登录的用户可直接开始。账号需要有提交任务、读取会话原件和使用配方镜像的权限。本机需要能访问数据源、被测服务、固定裁判和挂载了 AgenticFS 的分析机。
 
 ```bash
-git clone --single-branch --branch general-eval-v2 https://github.com/spxix/abra-rollout.git general-rollout
+git clone --single-branch --branch general-eval-v2 https://github.com/spxix/general-rollout.git
 cd general-rollout
 uv sync --locked
 uv run rollout setup
