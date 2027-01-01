@@ -6,7 +6,7 @@ from importlib import import_module
 from general_rollout.abra import abra, checks
 from general_rollout.benchmarks import adapter, benchmark_id, describe, directory
 from general_rollout.engine.files import encoded, freeze, read, sha
-from general_rollout.engine.ledger import Sample, locked
+from general_rollout.engine.ledger import Sample, locked, sample_counts
 from general_rollout.paths import LOCAL, POOLS, RAW, RECIPES, SetupError, secure
 
 from .fetch import Fetch
@@ -67,7 +67,16 @@ class Recipe:
 
     @property
     def count(self):
-        return sum(self.inventory["datasets"][n]["count"] for n in self.order)
+        return sum(
+            sum(
+                sample_counts(
+                    dict(self.config, samples_per_case=1),
+                    n,
+                    self.inventory["datasets"][n]["count"],
+                )
+            )
+            for n in self.order
+        )
 
     @property
     def needs_judge(self):
@@ -137,13 +146,19 @@ class Recipe:
                         sha256=self.inventory["public"][n]["decrypted_sha256"],
                     )
                 )
-        return dict(
+        schedule = dict(
             order=self.order,
             samples_per_case=1,
             ids=groups,
             bindings=bindings,
             units={n: dict(dataset=n, ids=v) for n, v in groups.items()},
         )
+
+        if "sample_counts" in self.config:
+            schedule["sample_counts"] = {
+                n: v for n, v in self.config["sample_counts"].items() if n in self.order
+            }
+        return schedule
 
     def verify(self, cases, schedule):
         ordered = []
@@ -158,7 +173,12 @@ class Recipe:
                 != self.inventory["datasets"][name]["materials_sha256"]
             ):
                 raise SetupError(f"{name} 逐题输入或参考摘要与基准不一致")
-            ordered.extend(vars(Sample(name, cid, 1)) for cid in ids)
+            counts = sample_counts(schedule, name, len(ids))
+            ordered.extend(
+                vars(Sample(name, cid, i))
+                for cid, n in zip(ids, counts, strict=True)
+                for i in range(1, n + 1)
+            )
             materials.extend(group)
         if self.order == self.config["order"]:
             if (

@@ -1,0 +1,66 @@
+{
+  "index_sha256": "be3266a54eee501b4d7998e8087ac8fd4d27c79a0eeea53c31569d06050b8935",
+  "order": [
+    "gsm8k",
+    "math_500",
+    "mmlu_pro",
+    "swe_bench_pro_v2_hard_51",
+    "swe_smith_multilingual",
+    "ultraterminal"
+  ],
+  "image_inputs": [],
+  "judge": {
+    "model": "deepseek-v4.1-flash-1214",
+    "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a"
+  },
+  "dind": {
+    "outer_sandbox": {
+      "cpuMillis": 4000,
+      "memoryMiB": 12288,
+      "ephemeralStorageGiB": 50
+    },
+    "inner_container": {
+      "cpu": 2,
+      "memory_mib": 8192
+    },
+    "overrides": {
+      "swe_bench_pro_v2_hard_51": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 100
+        }
+      },
+      "swe_smith_multilingual": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 100
+        }
+      }
+    }
+  },
+  "solve_timeout_sec": 10800,
+  "tool_limits": {
+    "contextWindow": 360000,
+    "maxTokens": 65536,
+    "reserveTokens": 32768
+  },
+  "single_turn_context_window": 400000,
+  "single_turn_max_tokens": 262144,
+  "thinking_level": "max",
+  "sampling_params": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "builds": {
+    "abralite": "6298501d29ee0d22bad64d84a379c809063bbe0b89f719d2763644cf995bf6dc"
+  },
+  "sample_counts": {
+    "swe_smith_multilingual": [
+      2,
+      2,
+      1,
+      1
+    ],
+    "ultraterminal": [
+      9
+    ]
+  }
+}

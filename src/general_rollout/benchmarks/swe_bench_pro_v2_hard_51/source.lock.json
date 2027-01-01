@@ -1,0 +1,774 @@
+{
+  "dataset_id": "swe_bench_pro_v2_hard_51",
+  "repo": "scaleapi/SWE-bench_Pro-os",
+  "revision": "66f92766bba642462d4bbe5479e83f91f9211862",
+  "repository": "swe-bench-pro-v2",
+  "cases": {
+    "e42b05cf0338f0841f5f04e3c5ce09c7cb3f1ac5f23c6868a538a695582f1b84": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:267632c93bae96eb120292b36e68227a41f2b6edd8e8ff5d7a3bdd7ef4af3b6b"
+      },
+      "files": {
+        "instruction.md": "52de1203b5077923e832ebc37bd73e5a51bff564f027fd89bb4a6558540a5971",
+        "task.toml": "db729b373648ee7f24d8dd66ed777c40aef55458562fb60d156b02d9e6d833cc",
+        "tests/config.json": "37020fb848461705272eaa28ea7ce10c1e46771e0aa091b53ffb391fd0bbc730",
+        "tests/parser.py": "55c2418512e1f11fac1893043e2a588d6c0809071c373b989a6c3d86906cbd97",
+        "tests/run_script.sh": "f7ae8ff66fd6a77a26a909b2812c84cfb5bfc3b369effc1e8bb683e7dfc56a47",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "e06925e85187c01f93ad6a0aee28df14ce851775fe98c9e3c60645eb844cb409"
+      }
+    },
+    "387fadd80a7b766a2cc7171bcf019402070bd083c3c9e09be0ee57107fd0bc6e": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:74ef826866ce57312db8311f14ec0c2ce2d03570028b5951653607f0ed72fb79"
+      },
+      "files": {
+        "instruction.md": "b29415050a1a07795fb0c1440322e6c641c36176b53d339ad47578f06c3b5ebe",
+        "task.toml": "6f1785dcd2155ef84c9c66b621d6828b60645b84111ac170f8abf178e0edae49",
+        "tests/config.json": "c81048dbcc64292fd982abe97baef23c7d10fabb7b7754096aa4230a02e4f39f",
+        "tests/parser.py": "05d883836419ddacd90d2a706859bf8896f460898b4c65bdd115db6b936db893",
+        "tests/run_script.sh": "65434604d5957c1c35ace39a30fcfe8e0b66224385fb7ee0348f3d7998b59d85",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "c2adaed9ada7f0a5d16dab15c58970612abccaf8f9a21010cca3d6b2a076d615"
+      }
+    },
+    "b47f67c824fae9c2b085ffa83dc968321547a437bd6b9a99f84dbd13df87269e": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:f543293f942bf3593e4674dd8f720df8ecf2884ec4833e501225953267da98b3"
+      },
+      "files": {
+        "instruction.md": "1af88816c11462de0d2cfd5157e855c7c50db006e794521c658d0c9be106e8ec",
+        "task.toml": "ae8ae532b7c91894c019f46bddf1c615b0a1cf3271b8b46f11ad5950b820eb3e",
+        "tests/config.json": "cc61ec636b9b80f6044868062ead1ffc516c957ddd5badd3c93d6f37c370da3b",
+        "tests/parser.py": "3bb7f471aa61ea90f7c8992cb901f61c14efc2a703dee9a14cd682840006c2dd",
+        "tests/run_script.sh": "e8c61cf1ba381c6f91c5457d248152cf1b0339d52252d0af0d1ea60c2ba483b7",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "581787b4340cdb6a0715c189b3a623808e376a6a07926d24c0dd7dc76407341c"
+      }
+    },
+    "e081a0a91b76cb4b101e3685c16c9d660d3896a38844cec9dcf142fa8e77d58d": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:a5aca5b8129b78dd72d652f77b5b83a1d07c49882e65471ba7d2fff739a99e9f"
+      },
+      "files": {
+        "instruction.md": "b8c3df7e7877544a1480fe209c88d879b3ec55382922429c16115e3c2302c7d9",
+        "task.toml": "b0cfa71c0f1cf40384d839ef884809ef5983c4cf3d6d2b6ffd23189074d1fe5a",
+        "tests/config.json": "188dfc4bbf448ec65dbc19beddb32803b24affbfbc2bd5e865510d977d1b6faf",
+        "tests/parser.py": "0f4ab63305c466c87689bd5d1581f6601666a4175269db58830014464111f761",
+        "tests/run_script.sh": "40028a824c4136731ee165431aafb3fbc855a1782a6b2dcb812e36d528758cea",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "974966b12d7bc62d95748fb7b00d1b9099e934dc5053c5a6c650f20811cf0f25"
+      }
+    },
+    "ec3caa9d172ecd14a551192a2d482f0e89dfcac2d512d89fc2105d3f541d497b": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:4cf51f69dad7c8cb966fa2af791058ba72e3b4124461d7418239bda01b5a6a9f"
+      },
+      "files": {
+        "instruction.md": "5379b1581e024fcf9ba14d29f6b6a7821031a17e1ed0d20b4141aa50c3c282d2",
+        "task.toml": "1a3c8842c8c8a1d527a943c6a7464f3a51c6cda01a509060d02caff3c5d24034",
+        "tests/config.json": "52d7bb2e0d472babc4848ee88d9822d1a9ff84f95be21936482005a53901a9f1",
+        "tests/parser.py": "5ea7efbbcec4ef823ad414bfcfffaf1fa7d0f3ab8e748ea465c03bc839b3721b",
+        "tests/run_script.sh": "6266fd04d263adc7fe7356680ccc934e5a1d9668898e553c54671104487dc0f8",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "137e9111031d731aab6a98cfbeace83ba6115d9beb87a5362bb7ec96b76b63d1"
+      }
+    },
+    "854b5ffc115724bb77d880cf6294b73701744aca8c1b3da8886f14e84d8ca21b": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:5886dc437c80fa58b347bf930c7e044b4bc9813b183ab01761b801907d82dfc0"
+      },
+      "files": {
+        "instruction.md": "e8538e435727e8f24bed64ba8ae84878fe6c876509d5176568c057777a8950b6",
+        "task.toml": "55393fa8edc09c1a4ed7b7db00bfae191e56d89ddab430f0212578be206a7d80",
+        "tests/config.json": "528b2fb7ca398af81da6acb3374bc2a1239d9a758f56d06af569658183f38d64",
+        "tests/parser.py": "5ea7efbbcec4ef823ad414bfcfffaf1fa7d0f3ab8e748ea465c03bc839b3721b",
+        "tests/run_script.sh": "6266fd04d263adc7fe7356680ccc934e5a1d9668898e553c54671104487dc0f8",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "f494dd235876d3bde1ddf50a5a397f6b6c74cb83424a9270fe11b9ded9dbe327"
+      }
+    },
+    "9121fc6b289f44ebd7688eb8d81afb2465c9a3d99f3e17e2d97909c5f234304b": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:422becdc2bbc8f7b6d5ff1cc7b83fcebeb66591c2f3dd92e68ba12fde979fc73"
+      },
+      "files": {
+        "instruction.md": "2ff23898524d5dcdf614f7a335fac456778aaac3954e5331cb7e5f53f2da3224",
+        "task.toml": "fcbfd8d6429181a201681b00a093632b9aa1f427929e47feb636858342702d0c",
+        "tests/config.json": "2a4e82e750cb9822d5779fd317c1ac2d592f4d5899d5f5911feab5dab576a1f3",
+        "tests/parser.py": "0ad85c886278e14022e44b64f2913a02e477ce5f817a9531a50e779d0d59cd62",
+        "tests/run_script.sh": "9cb6b5eaa80e44f78790edb0366869a436c0e95dbcbdec9730e38fdab261aad5",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "eccae77eedb07ddeb163672c2d687275588d9847b4031f67b23661b65dd434b3"
+      }
+    },
+    "e04ec096f32c0e8996c5118e705cf6fe42ed32cc252bda6d77fe5653a1a4df6c": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:31ebe11c8cb1c5e3f74b15e0345fce7f9adc7eb406209131828f8b49bf4b7f61"
+      },
+      "files": {
+        "instruction.md": "29c2d716704de616f08a8631814ff5869fa778d284a61420481e209375c1b016",
+        "task.toml": "e5d213a440a621fd48af37dfb15a6a11b03ce7e4b174a1aabf4e93e299a813bd",
+        "tests/config.json": "359ee0d41b364c4997ecd0021a1a050c195933e82f1a05b8f014b2cba820f6c3",
+        "tests/parser.py": "3bb7f471aa61ea90f7c8992cb901f61c14efc2a703dee9a14cd682840006c2dd",
+        "tests/run_script.sh": "e8c61cf1ba381c6f91c5457d248152cf1b0339d52252d0af0d1ea60c2ba483b7",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "917eb4a1e1682ef089c6402244dc5cc6bfd7434470c18bb4041947c084160d80"
+      }
+    },
+    "88d28a62d597156526f09a94cad32fd2bdc17b23c02d83e8e9db9f872f9c055a": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:2a3df24ea4ac85f3f01c2c23a1d3382cf1116765abcb37119d0148ef52129fa0"
+      },
+      "files": {
+        "instruction.md": "23dd37e1ec4b5116d90b05b62398132c95a51c1b0f486961dbc35ebc33645f6f",
+        "task.toml": "3278aaa1e18871ae4bc1615aa0099d76233fc2b508b285954591ba8557c78e7f",
+        "tests/config.json": "a1aa42c7082d31f7c3c362aeb32d922c27be7a1297360814baa0b1cbca58ad0e",
+        "tests/parser.py": "0f4ab63305c466c87689bd5d1581f6601666a4175269db58830014464111f761",
+        "tests/run_script.sh": "285a6163b889a7867388525f28f4a8c445f2a9a8adaf7cb7addb8cb7909d3453",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "ee64f45b66b4b84450bc0c0f05fda0243a2131f6d3cf536c8a170ee20da49ae0"
+      }
+    },
+    "8277dd1f3d7966e4881d66b268fec65f62393b9f59e3ebe9e890ce7c31167249": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:7f953d05e1c799e9d4443db13402d5c408ecc59579e33404a7f3960ac5abefb1"
+      },
+      "files": {
+        "instruction.md": "fc3412996cd956cb5a422d7126fe1a9850172a0933515b0e96a47868782c76c5",
+        "task.toml": "ec4359000ede68e1fd844716651f6c686392e8a1f6fb975a834a83685d41c319",
+        "tests/config.json": "c335103182ce2c7b10fb5b28afb760c185cd40be25bfed885ed82db2d7c68d68",
+        "tests/parser.py": "53aff51506358c3895f23046a9e1e374fff838d4110b4355e6dea257efe54db2",
+        "tests/run_script.sh": "8fa955298afd7223f9d1f7196c614de668ce66e77799fe2ec6d6f43d41082246",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "f2e3c0e437560e6edd518a46ea23f9491396c8bd76ef325d5cf9fa2eb2883d39"
+      }
+    },
+    "5340c7f93d17fe3a35248104188db3396cce33cf811a85980a374efa28e5612b": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:d00b6d7d6ecd96aa73bf62ef1a1c4a17b4973e2aea335118d7492ff0f5ba9a24"
+      },
+      "files": {
+        "instruction.md": "99940e870b59ff2f25ed8f4dd3c0dd87b37934a7de94e30c088c9fd0b6ec019c",
+        "task.toml": "363c91019d044cb42d917e5f4ed194527477dd6eee3f6bf2f7463be76cbf8222",
+        "tests/config.json": "baa9631faaf64df14d0dc2e61eace803766860665665f5437a7a3f0c2342b07c",
+        "tests/parser.py": "53aff51506358c3895f23046a9e1e374fff838d4110b4355e6dea257efe54db2",
+        "tests/run_script.sh": "8fa955298afd7223f9d1f7196c614de668ce66e77799fe2ec6d6f43d41082246",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "33d76db1629939d882597e889430cb01ab345820191d8d8288b0997da41499fe"
+      }
+    },
+    "768f8160dff77e958f305e0a3b2992d6cfd0954e2a85424173f07aa7e6129ba0": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:807fb8ab2e02372cc9b597e5b7432f35afcca267fc267a1fec95f16eaabaa5b2"
+      },
+      "files": {
+        "instruction.md": "65160c88a09bb5827f02fa4d66ef428f0d9eaff8d0bef4f7f485b4bf14d17105",
+        "task.toml": "b12106d88724b24434263a863b5d87f293229a6d5a9d22197c0838a0d61d52e0",
+        "tests/config.json": "1eecf0549336faaa4e6c69729826af41dafd5e2db7cbf21a42ea756c8f4539cd",
+        "tests/parser.py": "53aff51506358c3895f23046a9e1e374fff838d4110b4355e6dea257efe54db2",
+        "tests/run_script.sh": "8fa955298afd7223f9d1f7196c614de668ce66e77799fe2ec6d6f43d41082246",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "747b8b0d93d92233f065a45223c669813f95ece58840f62cbe8b3fdcc46ac3eb"
+      }
+    },
+    "6eacd7aa8ae030856ad34a8e70eab546d167487a90f2807466c429a22ef43488": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:b05662eed301c0c6fa444dd54e7038b1f75c439ea57e620519661c5f778aa86c"
+      },
+      "files": {
+        "instruction.md": "ee9ae5cb0ceb125bc9ff635c1ae90cc8b7933903f0fa8b1e7fdf073e83855d18",
+        "task.toml": "35087aa878dad175a19de745d53aab2972f11acf558750e369208d0e646e4a0a",
+        "tests/config.json": "43af7cc7571e7e83d8255f28353407fe4050d1c6e1781c4553a64933e15ab70f",
+        "tests/parser.py": "53aff51506358c3895f23046a9e1e374fff838d4110b4355e6dea257efe54db2",
+        "tests/run_script.sh": "8fa955298afd7223f9d1f7196c614de668ce66e77799fe2ec6d6f43d41082246",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "c903a9892014bb33aef6663c06f017fbc053cc05101d3f8b4e824dcadc3c1140"
+      }
+    },
+    "3a2dfe30dc91803e42a5608b4f79491d778dd81c3acea93fb3869f5546efc3ff": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:7faec9a8ccea58ff60e9c4d75c5b51e0f1ab9edab361069b92d02e4ac2dff616"
+      },
+      "files": {
+        "instruction.md": "bb81e79521bc3cbd9271c6db7e2c8cb4617336a0193103e438f52503d2d18021",
+        "task.toml": "a4db2493655a30e52bd2e231d8662a4788c24c0f9b854d6a5a81024a7bad5ac5",
+        "tests/config.json": "43af9795e62d16a6587613ed7be7d01bebf119978ddeba52d7941feabe098570",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "0245e18826207129d646c5a657f22d111cb6029c7613c84ac9729a383d90768d",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "27d61c9dc9162440d4efc4e91064c0b65928de8e895439dd141e596530a1b130"
+      }
+    },
+    "927960d2bcd84f7ed1916aa1bf305e60635dc030631fd7a3bedfbf11f8dfc2e8": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:83c676dc11544ab213f9c59a3322e33b4d0113af8aa6043c1c2b29c6aeca55ba"
+      },
+      "files": {
+        "instruction.md": "181f6a603193b804da53ab74e4904851b9581c1216f88ceae1584858177c2581",
+        "task.toml": "7ab9ec62923117eaf5a2df8e86869fe440677929d194dbce445709048036ce0d",
+        "tests/config.json": "a6636147e328886e3dffe0a4527b92efd0164a372c0337fa2e95bd87fc466b49",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "06afa0210da1aed07348ecff6a354c2d46d1a83b434f1d2b8f483fb8146435dc",
+        "tests/test.sh": "eee7907a42c7a30b51c239e03a27208b72c695f026299122f26de3327d8513eb",
+        "tests/test_patch.patch": "03e87fbf19579efef7906e882213bac5107b46f4a19f0ce24bda928aa1eea10c"
+      }
+    },
+    "2a420a509d36a647a56c3c937b0ee31d07cc4acd398fda1fc41a7a6693457c68": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:3e22d74aee90feeb81e56bf39af968f91aed67da27dc192fa52486efac3c59be"
+      },
+      "files": {
+        "instruction.md": "2d4722ba7655e8d0ca06b89aff9ec597976324aea86b43dbd7af046b10658bbe",
+        "task.toml": "0efaf742f4ea48b5adc022ac17ebe33ad2d34246a619e8ca4c2c87b1f1fece27",
+        "tests/config.json": "316b08147db64abb32cba88dc3e5d465cff2ec583e96327e1898ed751c5240d0",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "e4ac04709cc0e37a765c12aedc5c87c76d7e6b3a52eb5347635d2ca2cfb3639c",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "d0eb516405300e254616724a29745e850b17d89281bd4317ba434c9f2108b9a9"
+      }
+    },
+    "dfa2b3fecba80ee5a033cd6b33172b0105889adf891559b0475ea2c58f43b796": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:000203ab948b2b1ec3f09e0fa2abb1f07b574d5e4196e7563dd2bc586d918032"
+      },
+      "files": {
+        "instruction.md": "8687ad7f16f047248d98bc08ba4f0839bfafda05d9dcb99a9c7821a2dbdc882e",
+        "task.toml": "ddc6954d14e8fcdcfec8215f677acd33b755ea9d880ce883c2c71a4d4a5acada",
+        "tests/config.json": "e2d257a50ee0d0c2fbb6f2378756999b6842f1bdde6275c735c1f545901498ea",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "4f1ffe791646ea95a532fc0959ba7258a3fbc91368d87c9c25770b307915bd9a",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "b0acd00a7f85063a98c61924dd4f394c1824ec7bae15b9161a5de5fa659b3194"
+      }
+    },
+    "ddc34204eb9c1d71362844abc6dbf0767b25935c144d14efc4dd6f00d69037b9": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:8e2458836acf6d14616949c3573584a86449c29eb4a0bb09fab9a9b5ec8b53e9"
+      },
+      "files": {
+        "instruction.md": "2118c192eb59efef24b7b009d85e34a0b5dc3ce7cc11222446901d0325dbe556",
+        "task.toml": "ee3beaad7b161072cc51eeb549a47e9630d79c9083c7528005be1e6be0d66209",
+        "tests/config.json": "0327174f5a9e2e7a021aeaa06b0c3b6bf66fbbab8a5240e4cc20d508180bf800",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "fe41c05d0eadf245bced5de8f55179c3e4c88834bf565d8e46fbd27d284fcb05",
+        "tests/test.sh": "21f317de295ee655b51cf449f75bfc68fed00ec20850a864aaef3c1c35a5d26a",
+        "tests/test_patch.patch": "b32fa3b601051584a419624459df7f96dcd7edd57ff0efb80a3449d89a75f268"
+      }
+    },
+    "24377fb10823b9a128efae20627169eef786488a278cfb1201d6fd2a7a87e089": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:58487e5228163329485953a68e912a8e07ce196858b1343320516b2d0b5de5b0"
+      },
+      "files": {
+        "instruction.md": "2309d9d2d04455c1575a2aa75311dfeab1b036706af5bb3539b0287a48a77153",
+        "task.toml": "36bc4f688bb4d31777d574155482479435274060bce41dd63a66b210058ca55e",
+        "tests/config.json": "f19af7aa3b9418ac8fdd535d75afa280e2d293641805154a0855395223a9f110",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "6ae13eba754c34ee3f3e0f82578b57d1e5c21be29270507c7bc76052cfd4648e",
+        "tests/test.sh": "92bf02068676b61c79f4415241b94705d8bd3c431e5f18eeef4d3fbaae238e32",
+        "tests/test_patch.patch": "f8aeabb877f1bbf39c74cdb5a0da9b3ecdbf212954fcbbf9ba26a658550b8e3b"
+      }
+    },
+    "e060dc7da52ab76b0696328d700325e798ea0baf58058026b3768080d6d7e85c": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:0d69bb686032bf1a248e5e4ccafb53e905bb6424bd38a7c1a0c6d37bb261b404"
+      },
+      "files": {
+        "instruction.md": "e5512437ab8ccfe0cf52fc4d86781db8987006f6cdb12c0047b8d789b4369ad7",
+        "task.toml": "74a0079963c7a78edbead65ec210283fa6a68c1787a636e0e704dcd0eeefaf99",
+        "tests/config.json": "0c94bc7980ed9807023dce8f159e908eda4c6b19e8f3b1f3b77251bbc83127c6",
+        "tests/parser.py": "fedec88f7bb3094f8c694a517fc4894d26cc508a5e932fd2099a0355dbcbd81a",
+        "tests/run_script.sh": "371e632cfaae16f8eace322e85f6120a871206971361b7f491c41d4008e96886",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "7639f2c15e181c49ffed9cba7ef54065d3c3f8476973dc3aa14cbd3e8496a78c"
+      }
+    },
+    "659ebd6cf8cfb13f52e11a2b95d925a949dc72318e91fa596746203c2973042a": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:ce030de85a57473a9b52d493fd023ab90871959e7129b4281edb1b2e5038d078"
+      },
+      "files": {
+        "instruction.md": "af6603b670df6eedfb4f9748597f3c13516f2c739d8c2a6a82780415d3a8ed28",
+        "task.toml": "f28e6d55df23044b8d87723c9cdbed141ffed63c588ab0b5edffc7413d2cb248",
+        "tests/config.json": "2c6f78cbcb78692ca28cecb4236977e0f7c7041c11f72bad5ca617d36b68e748",
+        "tests/parser.py": "bfd3ba2ec189b525d683cfaedf80ac597395a956a3413ef1369ae49a7e830fc5",
+        "tests/run_script.sh": "cbbc1f288084a4092e3c72e3739d6ab4b1d9ded323bf9a056e203bba7d3e0f2c",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "ac252058b503ce5ff70ee03bc1c2874fa6db2f12280e0ec384b31be15f6c055d"
+      }
+    },
+    "ee357b1287d8ec202365a36e49d9c4ff0417b9eff9c391bb2f82e642020af298": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:78589d52b083b76adf455a17b9580771c9d268d5ac8e2877f6df7c7f418c3ba4"
+      },
+      "files": {
+        "instruction.md": "64de849ef2cf3fc8bb7002e452f54d0c5f36a1557f5d24a997bd888dba3bdfbe",
+        "task.toml": "92bdd6151bfe0b0b541e0ed6f5462a2e3dd99ff92fbbd8df46559571d1677762",
+        "tests/config.json": "3f89f5a76c32f7bc111fa32a2c50aa5a18926b2f437d2734a7c397d5c88ef74a",
+        "tests/parser.py": "bfd3ba2ec189b525d683cfaedf80ac597395a956a3413ef1369ae49a7e830fc5",
+        "tests/run_script.sh": "30a684e22ff51166126775b5cc19ced9a53c32e1d329ab43d822394d698440ed",
+        "tests/test.sh": "84378cfbd7d7fe9e5350f6a576fd6f80c330b76724e04d225ac5911356e9ac40",
+        "tests/test_patch.patch": "f01771fad8c0335ab62f5fad3e20fadf9b3416cbabb1b9854f22cf3075910bed"
+      }
+    },
+    "ce21de33715e2e0d1716994a2e4cc1297d83867c25e0f5c6fe2049f0c97f0516": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:13ccab4cac7106571fd71c80d622d32004c8c7d347e3339ce2015e18f25658e0"
+      },
+      "files": {
+        "instruction.md": "3474a617e50efa037af5457ac534b647834c8c94cce87b34e4e7f5f1ff36ac3f",
+        "task.toml": "9b14cba26c4241c330f8a40b17401fa115c0a9d9e52a5384ab96da1891a3fc18",
+        "tests/config.json": "18b694096d3b7a5cb63f5d5cf212d2aa5887a405cafdbe81607192011bba82c7",
+        "tests/parser.py": "8f82b95b81f4d391e435abc336ec3564fadf8975f5fcd57f9c3fd167bff37ac9",
+        "tests/run_script.sh": "0002619a203a7ed5bb533bf3083568b606bb868ae8b46e47dedcf067808fede2",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "f5ef64b7377e38e69f7b24aa018ef9a153cd13ff29c0a73224b15bc64a6d2a23"
+      }
+    },
+    "866642e8fee6e4edd4447b8bde8ac7dec9673054f671bcea05f46d41870fcf16": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:1aee15022a4e086e0d7929ed1046bddb922b4382f9f0a39645fd01d821ae2287"
+      },
+      "files": {
+        "instruction.md": "5fbfbd559759cfec906a12effd0ac06f9c249bffeeaffd8aa4fb4ce58296b27e",
+        "task.toml": "9feb72b3e41d18111576b07220820d13f76156ada1f37d407d4461c07d90b398",
+        "tests/config.json": "62843f0950026fa9958db663554dea88b93b051eb90f8f21bc9ede30d2bee5fb",
+        "tests/parser.py": "8f82b95b81f4d391e435abc336ec3564fadf8975f5fcd57f9c3fd167bff37ac9",
+        "tests/run_script.sh": "d20dababadecb8e817be097257b08662f1c881c21973d40907b4129fb3cc1f96",
+        "tests/test.sh": "84378cfbd7d7fe9e5350f6a576fd6f80c330b76724e04d225ac5911356e9ac40",
+        "tests/test_patch.patch": "0ac30d5ecaa82c5071d4fa4888d15c8c5fc78b44fb0a755b906d92ffb64b1040"
+      }
+    },
+    "37461c229e0b2521bdbd44f4f382310e4e78ffad9c6172fcd6612dfdfc2961a2": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:632578dca791946b2c223c944706656007d8c930eab510dd50d7553c827c48ff"
+      },
+      "files": {
+        "instruction.md": "dff482a373984c9be10d26066d44e6a742affbaa259e90835680b72250ec8ebe",
+        "task.toml": "81fb105e9ab1b4f4001736109c460797d6a3a5337cbaed2297ffff28996d9d6d",
+        "tests/config.json": "a4c9cf4540d83ea839fe09a411262756beb093463ca49bf3d525dbf82299fc30",
+        "tests/parser.py": "9a0f04486e3680a6e2f577e54fa9151da15e5bc0b2cc4804177a9da28adc1b17",
+        "tests/run_script.sh": "3f162dcc5391ad61ef9a4a807ce52e32874f9d1fad764604fb8d39605ade119a",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "c93c43838f955801e29f7c0be1903bcd1c764d8887f0fb6eac9e78892b60942b"
+      }
+    },
+    "06a795fbee3ffd266ee308ddb3339db680bf4f30e4ba75c1eda92b8966752bbc": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:79cc62083ee6186c30fe3cd455b993344b92da3bbda87c792abee5bf130f57c4"
+      },
+      "files": {
+        "instruction.md": "8a9aeafd26d9bde0c0d96f62c03fceec4cb47426dd1356a1ed16a7521c07afb2",
+        "task.toml": "3fcb7a9ce5c0bef8284680e378c1b3edb1552dbd6dfc73eb21cc1ffe3590a103",
+        "tests/config.json": "17779024f0efc4c7387eddd5f7c6869d5cd1d6d735957ca7c7d743932c882fe3",
+        "tests/parser.py": "f9317549f89bd177c0fcad18141e0576278c7a9d7ac181e2b598758d578a79af",
+        "tests/run_script.sh": "60f774059dee9300f49292e0b67f8883a6355757fcebe97d91e21266b3678cfc",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "0b40b83b97f8bebf7598b87d253e3901aa112a9ebf2b501b2ca11bc8e2db3df9"
+      }
+    },
+    "b3b7629a8d95275956fb10b14da2a80cf568272a8f34443bd847b5cad4ccc086": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:635b51862982f689649d792ee5ac3d6b7b546830e21b68d8693a6029ddb96b41"
+      },
+      "files": {
+        "instruction.md": "e2e7333bab00e99557d44ea12fadd22f81b9e98dbdbcee1539946cb58013a1fe",
+        "task.toml": "c6ca31ae4d0722dfbcb5b56bd148fa65f7a3069c2fdeecbf94f6d6d641b1ce40",
+        "tests/config.json": "2b244c6a30a3a8262450ae935084ec2c393749e832937aa7087c3caebf5b730b",
+        "tests/parser.py": "264b094594a765a5dd6812a45154203110e3032c7de4704c993b09b2b4418534",
+        "tests/run_script.sh": "bf4ed3a70ddd3c05e31ad83cda87dff72103b1ae8f10c5500dadc129c9031ffe",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "322d8ec4da18da241143249088e493272b28d5a5a817d836a76b120670d78d0c"
+      }
+    },
+    "a7a9cfdd8163475b32bc90af0a340a0b3ca7f3a494682577490be2c0fffe5faa": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:83645a1c5565267675a19af0916ba1eed14131c315d92cedb05abea398a03527"
+      },
+      "files": {
+        "instruction.md": "22dc680321dc8f645117a605cd6c565437b537d82d99bca6b57a75304f9720c0",
+        "task.toml": "d75efe76e526a229670ff036e5a7cc821eb2803eb5a4c588f658259a0e9a4550",
+        "tests/config.json": "40eff46f34cf9492ec21701012d4940b960f2f43efb1f106f8b04ad53b6e6629",
+        "tests/parser.py": "264b094594a765a5dd6812a45154203110e3032c7de4704c993b09b2b4418534",
+        "tests/run_script.sh": "6fb7e44b14d82b80ff4b3488106ea410fb890332aa988c79914e5536633d0ddd",
+        "tests/test.sh": "9dcc9dfbf255bfa077f060458f878f2ffe03f9c8a310e74e165d111858874913",
+        "tests/test_patch.patch": "55e696ae5518c82e32ab228df1a3bcb5c718609878956a002006a8de5cceffa0"
+      }
+    },
+    "a534d7fd37b4d4959c7bb0c9a5992099b4c66d6969580bf8c7d8a30c26ec05de": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:80f5acc1379b45b272a75d70dd78e80e5fbe2edcee0496ccf7913eaeabdda839"
+      },
+      "files": {
+        "instruction.md": "0a4cd279f9826393dbd9f53ea7f3b2d3edb46b23d9c62c0d94af972fdcf11d92",
+        "task.toml": "69387781e07367909320d2c010620703b1c968b58a88863b0dd43ac4eb0d7c97",
+        "tests/config.json": "bffffd3e65fa7263b60db72713e2b2f0bcb84aa309bf13ca5eb6744853804f39",
+        "tests/parser.py": "9a0f04486e3680a6e2f577e54fa9151da15e5bc0b2cc4804177a9da28adc1b17",
+        "tests/run_script.sh": "83238ac3e564d14475f3fbf86d82f648a84e1f37d94e824af3a40755465abdfb",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "f3bbcd10fbcfd0640a9adf52729aef2282d8f0803815b3fa74dd454915430d53"
+      }
+    },
+    "5066c7fec9d556a166687056d8be1bd5b323acb6cf60302e6a71f416f954d216": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:5c89297876b6164c38e30194e0055a222ec4df9ddeeb5b206370c31cce77f841"
+      },
+      "files": {
+        "instruction.md": "e0cdc2d251246d012f5c835931cf1b87e7bfd65ec3b617907146a596ee2784fb",
+        "task.toml": "a2b81f078a069e806d309d1ae979bdead8b1c0c5e9723def8992d61384e11813",
+        "tests/config.json": "bea352c597b0d069d078e0ad750aaebfdf60a5ac27a1931df850b1d58b439edc",
+        "tests/parser.py": "9a0f04486e3680a6e2f577e54fa9151da15e5bc0b2cc4804177a9da28adc1b17",
+        "tests/run_script.sh": "95319ab849a86c51036276ce0976b224f59d345509bbcc41f3f5984842e84597",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "862d57a974bc96ec704d27ab4ffcbe87f50681c2a53961147b673da9346cd5b1"
+      }
+    },
+    "835e096d9c509eeaec878baa78da9b509b54357a0b9dd3439000510157d2c8f9": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:e577f3213ab319585b714b4a534141576bcd4d2991a93bcbd862ae464e81804a"
+      },
+      "files": {
+        "instruction.md": "a45af577fe6f15631ac7aec4833f8486293e0ea37cffd203cd49c1b688abc920",
+        "task.toml": "de413e370676af2f2e63b3c91e5e4f2e7bef266bbcabdb70954bb8b83321b160",
+        "tests/config.json": "dd61278003ea52f9d2d508c55632187c3c79b4d46e02ad51817c9a30caca2007",
+        "tests/parser.py": "86c163ab2b1732bc41c95ffec34ea221086a1e0e8d64981aed4310daafbfc241",
+        "tests/run_script.sh": "2b0d5c5faa75910185f2e082fd90567f6cde67eb252b446174a6421795c01b1c",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "c337a913d89dc0c7fc732a9762343e744f2ee7590ba4a6b9e10e4774448e2d47"
+      }
+    },
+    "df4d8b8b17fc6776f0ec9915728e06ca31e6dea68540cd176835621133c67a8a": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:bc38d36c23ecc5f3a2d6db194dabcc1fb67146105629d0385ed1a9a3d67e6939"
+      },
+      "files": {
+        "instruction.md": "3402f67717d1903b935bc0f07ca16bb9e066cb42af0bc0c6e273168985334df3",
+        "task.toml": "85cf4d8d86aa6b47257b57774089b1bc585da72fbff10c1db5f2207f3c7391fd",
+        "tests/config.json": "c9b66e860513c369db3c2263146aa9e46b4f9f66f6f9688d76bf557709f5d1b5",
+        "tests/parser.py": "303ceda2c97816c27383b767baa9e2f28f8e9b0cebed4dd5d6159c6760770b66",
+        "tests/run_script.sh": "fb718e857bfa0f770097ed6a1278935ccb52c256db782f13b8e70ae9db4a5b9f",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "dadd0c7e6e11e5994b49112f5aabbd35ac0b2bc9ad446cd09e87e036df610cd5"
+      }
+    },
+    "b67be53b6d049605eb9dcd0ed9f7da1139ca507577d09a35177fbb14e1cc19c3": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:c4f917e70ee7ef568f248a25783b7629eec4fe05c5d092d42c8d1e380efb7c5b"
+      },
+      "files": {
+        "instruction.md": "b1bac0666c501fe2cf9f17d5ce7de54b7a1d76fb8642d901599cbd24acedbd5a",
+        "task.toml": "d8942aabe86e918e148a445e1321e85ea3579a60f0865c7bb3d0b8ba90848c23",
+        "tests/config.json": "ecbbd671f7a0682e1f74ba59e81d61bed9ee1ef0734ad9622485c6cb1c84d805",
+        "tests/parser.py": "954c0a68c4cd45d6848774a59b093b825333b2f8bc51b8393ebac77bd4ff91ca",
+        "tests/run_script.sh": "9426c5d3b174c487acc5d90873a7461c604cc23682c3809b418a50c0c3066875",
+        "tests/test.sh": "72978b0ed03ba132c5adc82866cac95701c26c78b5ccb9db25dd90783a0030bb",
+        "tests/test_patch.patch": "37f57bfea5d9627089852bf673adf0fb645fa0ebabd66267f0d90cbae4f45ab3"
+      }
+    },
+    "d3539f49092ba9c8e35b4c9dfd500b4bcef873e13170a33b0c11554cd78fe2ba": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:212ef6274d32aff8b5aa5118165a820ecab4dee13230560fba6957c38b5d6be0"
+      },
+      "files": {
+        "instruction.md": "d0b2c469892300c54bd636349a91cad587620c505ce6883e6502b4a9d6e5bad5",
+        "task.toml": "a2613b6d82cc4eaefc09672777ab1ac84de61aa3b9dc6357eb5812ca3045f97b",
+        "tests/config.json": "5fa62bd94c02ed68bfa25f6a5a1a9824b02c09feca4531e1ba75b38adea3cf24",
+        "tests/parser.py": "d37ab52a833e2a9b496c27f80d169170a098ddaaa73ce1ea497a8946f85ebd8e",
+        "tests/run_script.sh": "a13206a28a3e01af4a05657eb392d6e6d6ccfda1f04a5824591315e179fe4e2c",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "3644b25682bbe5d2ed1d846e88f3cf788d9c1af3d06487fbfc9efc81e4e80543"
+      }
+    },
+    "a4ed4c9f8ebc19a0a4e44481388784df2395b0698cff9b87890571767be3a8f1": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:e250a1bb35b380c4f4af3e841d7ddb11b234b5c697977ff5a906c41b6e01ee23"
+      },
+      "files": {
+        "instruction.md": "a14e7e48a407931bd46376c05474df55f7ff92fb71a4320070041cbe34edd6d0",
+        "task.toml": "b36f9a8049fcffcf6f9b0dd89cb543429ed6225075fe59b1605c4a6d1c16a8a9",
+        "tests/config.json": "1fd5d8cfe218515ba382955ff1cdc84af879a7305c32ff893d4250e35bb96d61",
+        "tests/parser.py": "43f72efbb50a5f62c3b0053e00de954099b673045c365164e532bf5f1e2bc058",
+        "tests/run_script.sh": "1ca04a777141fde51b2ddc9f35171f7df3531645c4909954d73febe6f89cd6d2",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "a25c39cb12a4b0929f04e50bdc3a01a74aefd1d5ec14c26676f9ad19e1066ae6"
+      }
+    },
+    "e7496b3cf8900d2b7c192f95fd97737216dda1403464eea69ff9e1abbe698a98": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:8f510e7ba129a3a9b06a0e0aeecade57261246e0664caa07ac76ffd5efac40f6"
+      },
+      "files": {
+        "instruction.md": "fcf0f5bbec3446961d8c2d358435e15f69da1c436e2af389103a6f87eddb9594",
+        "task.toml": "9b742996cb23da5108741161a2d3c9f53b62a4ce3df680f559a816c7a67a9092",
+        "tests/config.json": "cbc1446a89ce3b42e0a93c3a55c148e15d73034ce15dba9a48ec172eace029b3",
+        "tests/parser.py": "7903ec52b2cc4c0328af0501531bf2e90f18fd4a354376813b90054070afbdb1",
+        "tests/run_script.sh": "780b23d4db1a0cf34c19de2bca36daf06f52ef0715736ce245c4aa94e7af19ac",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "beb595baa2948932090a0292dbc929e2df3426ce8c5569c28ff7fd1b45280bb5"
+      }
+    },
+    "064a4a4804277c67a67a5371d44b32e56d3b8e07e333e8e33eb481af67162dac": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:0b94ba783c6b2431a9db74374a4b7efeb8bcc60c6792e3fff70a0d374dacd0ad"
+      },
+      "files": {
+        "instruction.md": "7e25436e8996e18c45a70472ee240054c70b065c9d616eac678483ed4c7ee1dd",
+        "task.toml": "05202ed35e15cf87c139c3c99b6796859516552d35cb511e61b5d751c55c149c",
+        "tests/config.json": "44b43f965187533edc1e4cdb931c65cee85659b57b373e880f687e7478f9a7ed",
+        "tests/parser.py": "7903ec52b2cc4c0328af0501531bf2e90f18fd4a354376813b90054070afbdb1",
+        "tests/run_script.sh": "780b23d4db1a0cf34c19de2bca36daf06f52ef0715736ce245c4aa94e7af19ac",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "22476bc9f072120f054f672934d8b5b5377209fb6364a4f2e85e3c83206155e9"
+      }
+    },
+    "8d278e2f1900d2dfdf9f9a971f37aa87cbce1e5ac4a510cce7b3863eaadc1896": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:db698fbb2f50522f181849bd38245f448f3feb287b5d6ebabcf527bf3da901d2"
+      },
+      "files": {
+        "instruction.md": "f335c2f35598b25cfff340a02dce6af59dc87bc0b7f78e3ab75ec90d62c5e97a",
+        "task.toml": "0b643381c712578447362f55f15ae770abdbfcdb68d536e877ea0e0fb549c1bf",
+        "tests/config.json": "b71b1e53affaf4b58f2dc6c3a352bc9d63bca17ae346b36ab23678d1ed886220",
+        "tests/parser.py": "d8167fbf57e7abc29ea6f97708fbf74bdc559a695cf254cf32206eca0726d549",
+        "tests/run_script.sh": "1ca04a777141fde51b2ddc9f35171f7df3531645c4909954d73febe6f89cd6d2",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "21a27a98c6209b5f9cad05034865951cc99ed66364f9415e4194923c6d6fad89"
+      }
+    },
+    "3459e98a9d39a9cf2450944b74545f7c28bc75632a926a2776344e7448af13d6": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:dbc99fae60462c154dad4d1bfa8d27bfc08e50ddd8a6a6fe156d089498c3ead5"
+      },
+      "files": {
+        "instruction.md": "03b3d1228c0d0dcd1c7e2c7a4f94118352dcc75bf705749afd201c5e392783ff",
+        "task.toml": "03dcacaa4f4385af0251c1986125eac6e31b41efbe64c9546fcc5ef9cb90951c",
+        "tests/config.json": "5ba59da944550185d694eb226e7767a0a40054120c695e81867df3787cbdb0a8",
+        "tests/parser.py": "b1c0279417bc528109d5022e6ac4e0ba27899b09dfc7500e020be0754ee21039",
+        "tests/run_script.sh": "517e804600737e726b3bbc10d521c1e4e5557968b8363afb0b4ce7f2dcff5e49",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "798799ab0a6eaf8233c09f494eb2b7029fea410752db1552769fead678315bdc"
+      }
+    },
+    "a9646ed4aa728a185bc72fab7e784d8098b05b4cc3549d5a23522c9a2294762d": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:3f506b30838750b681489f4e7a476379ebe4d9d4acc67b9bbb0299c6531841dc"
+      },
+      "files": {
+        "instruction.md": "f97cd8e6d174d974c35b00e8d033d758e9774712452fe03077d9e3638d73391f",
+        "task.toml": "962105e6cbf11b50aa6508f336c15f137fd8a65f229b82b92a307e2caf6306ac",
+        "tests/config.json": "c6e519f12c1251743a66bb7cf066a099bbbd1347d76a530f012bf7f2d537e907",
+        "tests/parser.py": "b1c0279417bc528109d5022e6ac4e0ba27899b09dfc7500e020be0754ee21039",
+        "tests/run_script.sh": "2edf94c06b2c060b1e627a66193bc28db11fc441f49808db2fa6894f2b3b0a64",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "e9ac8512811f2a994f47f3441b2be4993c63f9ec250194da0c3e34585e111b1c"
+      }
+    },
+    "d5c71220cc469e0bfc7c29a20bf758a69e00a0c5891fee4fb78c99656a8bfb6c": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:bd1f52e0267398ec26f33e99dcec4c262f9aba6ba841aab3c723941fc8f36b2b"
+      },
+      "files": {
+        "instruction.md": "2c468f82fbfe9286a1ddafef05dc68284f132e75b727d2649179f56a350b5823",
+        "task.toml": "a94c62d3d2113988133a9cf835d5c6cf7cea0b3b68d6c05ec8ab368a51fadaa2",
+        "tests/config.json": "7cbe9b656f69a37856595827510b94467eea4ecbb77a4829d5b3cc34a9f63aa7",
+        "tests/parser.py": "b1c0279417bc528109d5022e6ac4e0ba27899b09dfc7500e020be0754ee21039",
+        "tests/run_script.sh": "ce21a04fa3c250ff1462927d7675298ebc704ce5102a2eff49dfd1015ae96872",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "9577bff0e96c48f55f79d2805acdad9dbcb0673ce6df97f74529f90756a56d3c"
+      }
+    },
+    "60fc6bffde735083a89afbe07955228696a730375c17dd44a7565d838f29dd89": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:3bfddf53621093a8fd5e7742f8d4d080b1aeabbfb415c22d625f0c6a87464ba9"
+      },
+      "files": {
+        "instruction.md": "be55489e21e1fcf80f3f2a0ceb68c9c206d3ef6a15f312d94ec97346d9b636e8",
+        "task.toml": "e7810a674f1783b8302275ccd9adf631f8372246d3bb27538d328023eb131305",
+        "tests/config.json": "cca1770e297f353a9bb56232271933fe3f431895afde7a8237899c5f6d25aca1",
+        "tests/parser.py": "ed9fdce7768825057db4726a21a7545863df541ec25e64e0cd6c566097534142",
+        "tests/run_script.sh": "11d00d8f7dbe86bbccbcae84466db6da990fa22a3ad76a65387817dddfdfed50",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "d8a660eb0192c8d927ed86541aeb3a85ba986a89c0c34f6a3444995bcb68c293"
+      }
+    },
+    "b4fbe81377602b7c14f6798847aa67ac48903b836430fdfd4527049dd899da7f": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:ca4e551334e84cd67d942aa9d74e801c0f1f2be387e9a77c7a73a68e17056526"
+      },
+      "files": {
+        "instruction.md": "757bb975fa545acaff58ab9046260ae79fe9a90910d6f7c1a6985c7e294d52f4",
+        "task.toml": "423800620d83f3d6a16db7de22e7400a678ea27bb60fccc549a189a8c0fb4560",
+        "tests/config.json": "464fc9535e3942cbced4b54e9ed6e66eef4b1f372586784b8ed363451b683de5",
+        "tests/parser.py": "b9ab810bdad23626e75fd4e831e5cbb93656775b107904c147353b27eec1c2e2",
+        "tests/run_script.sh": "9310a87b6e012c3fa937de4cb10fd4d72a69df9555f37bf2a338cc494ec238c6",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "b1af1962ecc93d8ae82f620c7a922155b6d84012a39dda188eedc32efcc0dc21"
+      }
+    },
+    "c02b935902fcae7f33994fca9b72a3b7ba28c7b14404ea4eb5e850477e931810": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:48c8f7c7552cbd2ab7d734d7ab8e4961ba105db00e4cc0de51a2a04c783f08d0"
+      },
+      "files": {
+        "instruction.md": "e6c614217dcf4856b3eaa9d491d908484f0da21c495684dec2c9507dd3fc1446",
+        "task.toml": "2a120da88d5639780ba5543b229d358df1d1e98bd43dcf702349950427ed1e3c",
+        "tests/config.json": "647be3310806312db979a5baac1fbeeb8eea4cae251b44689c9f2a75ed23c386",
+        "tests/parser.py": "ed9fdce7768825057db4726a21a7545863df541ec25e64e0cd6c566097534142",
+        "tests/run_script.sh": "11d00d8f7dbe86bbccbcae84466db6da990fa22a3ad76a65387817dddfdfed50",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "d3a79b7c6ddaa80bbcf35c8cdbcf9943df0be398fe08724173ff5e7cab7e9d11"
+      }
+    },
+    "721686bad7b3d5da0c03bd1c48a71fe6b05ad1d0515059a4fd04f5d831104c25": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:1f7a7757d6bc1eb0264e50ad5c3385016fa77e0d92cf8d827a180e86ab7fae03"
+      },
+      "files": {
+        "instruction.md": "957a448fb0dffe83353b87828761add8e97e13dcaeb5b9e70eddf1d4f522cb34",
+        "task.toml": "c53ddf0db5a442aabd2a561e6e7375fb40183968457a7524286d29ff92c3cb24",
+        "tests/config.json": "24e78c4f479ea5d8310d707b1ed543e7fde0ee46c63a20c23d0655de6d33cd28",
+        "tests/parser.py": "b9ab810bdad23626e75fd4e831e5cbb93656775b107904c147353b27eec1c2e2",
+        "tests/run_script.sh": "9310a87b6e012c3fa937de4cb10fd4d72a69df9555f37bf2a338cc494ec238c6",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "e85bef3c8e097152cc52e4bbf4634ddd89546f85f91b9e9db31d8a6f64c89b56"
+      }
+    },
+    "94f34352046e13956af5597b1f0b64a10bc415800e5328854074306dcc00f88a": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:61c22479df649f471ab2ed603deffaf7c290c96ff0b1fe725a62f588d7f4dc9d"
+      },
+      "files": {
+        "instruction.md": "9fc5e6dacf38b7fb6c798afcc692151fb7136637e966f71ac56da295757456fb",
+        "task.toml": "ec3c190976efd03d3ec2ba75fca12a5b91f639654b9e7a39f51905605602eaeb",
+        "tests/config.json": "47b7561ba12c9423f9800b819c83524dbdb1485871048417222945f79e3b1d71",
+        "tests/parser.py": "ed9fdce7768825057db4726a21a7545863df541ec25e64e0cd6c566097534142",
+        "tests/run_script.sh": "11d00d8f7dbe86bbccbcae84466db6da990fa22a3ad76a65387817dddfdfed50",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "aed33267a1d2fa1a5a984b7b51094676e83032bffd5c248093def6691b4bb244"
+      }
+    },
+    "aa94e8bfdddd5a408671b7ee1d219aab32adcd8ea9f26848a25b37a3f8e9cb2f": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:9222ac9b8a480eff3f234f8e46361e81d78385da4aa3e03f8b796cf013324eba"
+      },
+      "files": {
+        "instruction.md": "03a6962f4beefca85fec7e9a2eca9b377f267ff8ea1a1cf6b9c31f90947eb5b6",
+        "task.toml": "fe89eb6adffe5106b942bf7842f73c8349cf97367a065751b87e2866e45bd175",
+        "tests/config.json": "8d61560b9e77d793134a65ebbacc532b0c6d6af4a79ef5a706f2815a2b7dbf5d",
+        "tests/parser.py": "dd9e16f9758617a0147b23dca25de01e1b8879c2f2cea60f07ea3bde80f56bdd",
+        "tests/run_script.sh": "558053613e52511b2f5dbb46919c2578b2369952a26efd0033e3bc75a9e6d9a1",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "116944c27dcced56bd2bbc3a865801c1faa843305bf8f3cfeda30ebfed1a0cff"
+      }
+    },
+    "0d578ec09272ec01ca49059b22f7896849dc5765f18310fce08dfed590f5fa3b": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:f2d98fc1a5c7fdb7a90fb16001e8b79a5a9ff86b0290bbcfbfd9c274b40c6ddb"
+      },
+      "files": {
+        "instruction.md": "8d42bdcc4b79b34a3f3e265f98901f4a5ee980cf76953ddde6e721a0b1f70411",
+        "task.toml": "5ce863f36fc4132e57b174538448a5cd239ce2fce93cc0aa612d3e00924dd027",
+        "tests/config.json": "5ddd3bf2da2f8be41695af3d9d45ec1088f97939a50d0b251c4219821c0bf65e",
+        "tests/parser.py": "eedbb04d9f71f140c4af38043d3bddb0fc6374799d2b84c95c5b8c8214efd4d6",
+        "tests/run_script.sh": "3d56cf4e07b5f0fe2f78edc6c759fa2bcb9d2422af64d51b91dc0d676c8f1505",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "fb22c8030c340594f9b3554af4f64ab438dd7cdcc57534222d8e97c18a7745d8"
+      }
+    },
+    "5b0e365bb64c4b41f4071d7e11005c8a1cd1f0332eb58e127771056dfccc58aa": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:ec0ac49e675ad869af892e7fcc6c863d61b4461decf08321a4c16147b1a84311"
+      },
+      "files": {
+        "instruction.md": "43cafe938402cac5221123690992e42e2984b4d8825a996cdbb25db51826ff36",
+        "task.toml": "9486e59aa5287a895675eccb7b1f527db7612471005b52fad32437308cbf9740",
+        "tests/config.json": "ee083210e9e7afb2110e77ef2b05e5abb318757bc75686cc5cc344bf44ad051e",
+        "tests/parser.py": "dd9e16f9758617a0147b23dca25de01e1b8879c2f2cea60f07ea3bde80f56bdd",
+        "tests/run_script.sh": "b37fbfccd022046cd034c3797f0d3c1f65fb79c6ba9b9aa90e48a552e2556d84",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "23ad77108e04855a30bee4f585906b88b98315a25ceade3ea53c99398aeb8676"
+      }
+    },
+    "83c350a64046a21d152b4ea629e8c73369639743568c30bcd51faf03469274c1": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:0997a6321343fcdc4d6d7d7484cce85b9a989ea4650e05172b6ce0ed552de636"
+      },
+      "files": {
+        "instruction.md": "3096a4735e61797a943e5131ec5e3b3ebc7efd37f667e5f3754bf0b9fd3e7a67",
+        "task.toml": "89f68c2ac056b882a7d525a350a8e5750913884f7921eb34ad0bf3a7175fae65",
+        "tests/config.json": "422bfea040fafaf493f9af6e4ebe672f55250d84f4b3e1f93a9088a7cdbf7d6e",
+        "tests/parser.py": "8cc7284cbaecf3a0bec4af491e796ec8c0942115794f1c640c49a99bb4f13f0a",
+        "tests/run_script.sh": "662406b54bc318a1167a5006959a35dc1b8e3aa325b4a98d7c4ed3e7db5f0f4c",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "8440676ea29c03f6401235d5e33e67e333245746c354e1d64c69b2e0f37f6a04"
+      }
+    },
+    "b243ca15994d7e06585cff4c3a13ef7eebd94311ef6ef95dc8e1d419be62901d": {
+      "image": {
+        "repo": "spx-sandbox/swe-bench-pro-v2",
+        "digest": "sha256:e7b8d6619890971c47d9b9eac31a8ac3c0d3218f3eba3590b5b1be33d00bbbe3"
+      },
+      "files": {
+        "instruction.md": "e194da19b6c4ec3a1c7937afb01e98b659206096f4e2c014de8640576df323d9",
+        "task.toml": "a800b6a817091b9363358055b175e915d8220f482a52ad5ca68e5fd607cf091e",
+        "tests/config.json": "0aa4fe998a5b10d426e288beba8abc1b1221d18a5adae4deee44665274be7e84",
+        "tests/parser.py": "ea3fa4eb00a0c620abebdc04ecf45e03041d68752abeee7f88b5373d519fde89",
+        "tests/run_script.sh": "06b023990a3434cb6922319a6eb7eb012f9318e1a916135ea9c2740452d1c315",
+        "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
+        "tests/test_patch.patch": "0cd372e3f0b75f0308b92b3b3822c56e1ad9f4196d868dec53b3d093d0da7133"
+      }
+    }
+  },
+  "list_sha256": "6e35e84708a26443e1746ae928940555a3188654c90f3a2eb691f4f699482bd1"
+}

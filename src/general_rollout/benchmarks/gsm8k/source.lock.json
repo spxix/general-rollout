@@ -1,0 +1,13 @@
+{
+  "dataset_id": "gsm8k",
+  "assets": {
+    "gsm8k.jsonl": {
+      "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl",
+      "sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+    },
+    "lm-eval.tar.gz": {
+      "url": "https://codeload.github.com/EleutherAI/lm-evaluation-harness/tar.gz/52df63b7b30da53c481ed9090598d9189fab1d91",
+      "sha256": "c1f9de92a6eca64d3a68f5e74226482d1468731fbbbcb3802572656b6e25104d"
+    }
+  }
+}

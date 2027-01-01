@@ -67,12 +67,30 @@ def snapshot(base, files):
     }
 
 
+def sample_counts(schedule, dataset, count):
+    """Optional repetitions align with the frozen question order, never with grades."""
+    default = schedule["samples_per_case"]
+    overrides = schedule.get("sample_counts", {})
+    if (
+        type(default) is not int
+        or default < 1
+        or not isinstance(overrides, dict)
+        or overrides.keys() - set(schedule["order"])
+    ):
+        raise RolloutError("invalid_config", "manifest", field="samples_per_case")
+    counts = overrides.get(dataset, [default] * count)
+    if (
+        not isinstance(counts, list)
+        or len(counts) != count
+        or any(type(n) is not int or n < 1 for n in counts)
+    ):
+        raise RolloutError("invalid_config", "manifest", field="samples_per_case")
+    return counts
+
+
 def check(root, base, files, cases):
     identity = protocol(root)
     schedule = identity["schedule"]
-    n = schedule["samples_per_case"]
-    if type(n) is not int or n < 1:
-        raise RolloutError("invalid_config", "manifest", field="samples_per_case")
     order = schedule["order"]
     if not order or len(set(order)) != len(order) or set(order) != set(cases):
         raise ValueError("dataset coverage")
@@ -89,7 +107,7 @@ def check(root, base, files, cases):
             or set(ids) - cases[dataset].keys()
         ):
             raise ValueError("invalid case selection")
-        for cid in ids:
+        for cid, n in zip(ids, sample_counts(schedule, dataset, len(ids)), strict=True):
             Sample(dataset, cid, 1)
             groups.append(
                 dict(dataset=dataset, case=cid, count=n, inputs=cases[dataset][cid])
