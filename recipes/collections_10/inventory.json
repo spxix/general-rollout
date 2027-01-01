@@ -577,8 +577,8 @@
     },
     "nemotron_terminal_synthetic_tasks_skill_based": {
       "count": 10,
-      "materials_sha256": "db57387461c246c4b092c56c333041b50739fc4a24ce807d0c951296d856101e",
-      "source_lock": "7f43990c1da3e69e8e19432f2d4f3b6265ad786bf821e294aa8311ff16fb2c92"
+      "materials_sha256": "5e37159b4019aff4920333b368878a0a4218015dd7f1d2ff0a3115828faa812c",
+      "source_lock": "518f0c46dfb3dc5ab130d6bfedc2133438f4543b23f425ad005eade6969cc86a"
     },
     "nemotron_rl_instruction_following": {
       "count": 10,
@@ -722,5 +722,5 @@
     }
   },
   "order_sha256": "ededd63a6f91c75551138bc8a6cf934c11efcc3eb483886f183f898ed39efaa0",
-  "materials_sha256": "4ba5e26c0bb9b07e3a3c8bc326e03a39ef9c4b6b427c1de8db83488d829c000a"
+  "materials_sha256": "527d4576070b68e7dd215c9d3d839d5e9006facbbe30c9a7616a79610e7baf24"
 }

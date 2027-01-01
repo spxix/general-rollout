@@ -10,6 +10,7 @@ from general_rollout.paths import RAW
 
 from .._collection import selected_pool
 from .._harbor import output
+from . import dependencies
 from .prelude import prepare as prelude
 
 NAMES = {
@@ -64,6 +65,9 @@ def prepare(src, lock, wanted=None):
                 setup = prelude(script)
                 if setup:
                     controls["prelude"] = setup
+            cpu = name == "nemotron" and dependencies.needs_torch(bundle["tests"])
+            if cpu:
+                controls["prelude"] = "export PYTHONPATH=/tests/cpu"
             prompt = (
                 r["prompt"]
                 + "\n\nUse the offline shell. Each command starts in "
@@ -117,13 +121,15 @@ def prepare(src, lock, wanted=None):
                 )
                 for k, v in private.items()
             }
-            files.update(private)
             post = dict(
                 command="python3 /tests/runner.py",
                 timeout_sec=int(d["timeout"]) + 120,
                 files=hidden,
                 outputs={"result.json": output("result.json")},
             )
+            if cpu:
+                private, post = dependencies.pack(private, post, lock)
+            files.update(private)
             spec = dict(
                 cwd="/app",
                 artifact_mode="final_message",

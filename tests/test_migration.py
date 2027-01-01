@@ -87,6 +87,7 @@ class ReplayTests(unittest.TestCase):
 
     def test_blank_followup_cannot_mask_a_missing_nonempty_turn(self):
         from unittest.mock import patch
+
         from general_rollout.abra.audit import audit_wire, fingerprint
 
         entry = dict(
@@ -135,3 +136,52 @@ class ReplayTests(unittest.TestCase):
         )
         self.assertIn("setsid --wait", spec["setup_command"])
         self.assertTrue(spec["allow_internet"])
+
+
+class HiddenDependenciesTests(unittest.TestCase):
+    def test_detect_verifier_imports_only(self):
+        import base64
+
+        from general_rollout.benchmarks._terminal.dependencies import needs_torch
+
+        def check(code):
+            return needs_torch({"test_outputs.py": base64.b64encode(code).decode()})
+
+        self.assertTrue(check(b"import sys, torch.nn as nn"))
+        self.assertTrue(check(b"def test():\n    from torch import tensor"))
+        self.assertFalse(check(b"# torch\nimport torchvision"))
+        self.assertFalse(check(b"def test("))
+
+    def test_only_hidden_mounts_and_pinned_wheels(self):
+        import io
+        import zipfile
+        from unittest.mock import patch
+
+        from general_rollout.benchmarks._terminal import dependencies
+        from general_rollout.engine.files import sha
+
+        with TemporaryDirectory() as t, patch.object(dependencies, "RAW", Path(t)):
+            path = Path(t) / "sample/cpu/runtime.whl"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"wheel")
+            lock = dict(
+                dataset_id="sample",
+                assets={"cpu/runtime.whl": {"sha256": sha(b"wheel")}},
+            )
+            hidden = {"adapter.py": b"hidden"}
+            spec = dict(
+                command="run", files={"adapter.py": dict(path="/tests/bridge.py")}
+            )
+            files, post = dependencies.pack(hidden, spec, lock)
+            self.assertEqual(set(files), set(post["files"]))
+            entry = post["files"]["verification.zip"]
+            self.assertEqual(entry["path"], "/tests/verification.zip")
+            self.assertEqual(entry["sha256"], sha(files["verification.zip"]))
+            with zipfile.ZipFile(io.BytesIO(files["verification.zip"])) as archive:
+                self.assertEqual(archive.read("bridge.py"), b"hidden")
+                self.assertEqual(archive.read("runtime.whl"), b"wheel")
+            self.assertTrue(post["command"].endswith(" && run"))
+            self.assertEqual(spec["command"], "run")
+            path.write_bytes(b"drift")
+            with self.assertRaises(ValueError):
+                dependencies.pack(hidden, spec, lock)
