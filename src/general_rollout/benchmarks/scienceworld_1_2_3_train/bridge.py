@@ -98,8 +98,16 @@ def main(action):
         os.umask(0o077)
         case = json.loads((here / "case.json").read_bytes())
         env = start(here)
-        state, _, _ = reset(env, case["name"], case["variant"])
-        if state["initial"] != case["initial"] or state["score"] >= 100:
+        # The same variation can randomize the description or the initial room.
+        # Only the exact frozen observation is allowed to reach the model.
+        deadline = time.monotonic() + 45
+        for _ in range(128):
+            state, _, _ = reset(env, case["name"], case["variant"])
+            if state["initial"] == case["initial"] and state["score"] < 100:
+                break
+            if time.monotonic() >= deadline:
+                raise TimeoutError("different initial state")
+        else:
             raise ValueError("different initial state")
         persist(state)
         with socketserver.UnixStreamServer(address, Handler) as server:

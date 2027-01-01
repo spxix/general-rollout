@@ -637,7 +637,7 @@
     },
     "scienceworld_1_2_3_train": {
       "count": 10,
-      "materials_sha256": "85d3e0a9a21f08a8b15ab05a4ea331e084d5f4da1a918cba6fbd622e191b7761",
+      "materials_sha256": "06a65d66e12bfa8276efd3d54508d2728ad5ded115c7dae7d0443bdeed40b973",
       "source_lock": "c10b56a37f990eb4f9c7898d744c0bf9ecd5a172a5ed184a298ec03d6fe83351"
     },
     "sequor_everything": {
@@ -722,5 +722,5 @@
     }
   },
   "order_sha256": "ededd63a6f91c75551138bc8a6cf934c11efcc3eb483886f183f898ed39efaa0",
-  "materials_sha256": "d2d18a307f27b750fba03904c5636154b3c442234436f27ff7204ebd234b542f"
+  "materials_sha256": "4ba5e26c0bb9b07e3a3c8bc326e03a39ef9c4b6b427c1de8db83488d829c000a"
 }
