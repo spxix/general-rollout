@@ -1,0 +1,184 @@
+{
+  "pool": "tmax",
+  "index_sha256": "52fca1f88ccc041e9ccec92aedefc6355b9e60c31f4687be068e560ccc92602e",
+  "archive_sha256": "37398f8cae62482f0cbdd2ff85015f8b4b86c7df8665311b2a704184ea5b03cd",
+  "cases": {
+    "7370fc725a3e4ddf766319f054048d9aec97a6a50612133ed4bae6f1668b079a": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "7370fc725a3e4ddf766319f054048d9aec97a6a50612133ed4bae6f1668b079a",
+      "source_sha256": "bb5696640a1da983a3eb9e7d89321ef5ac71280c751833fae81eebb1db0b23f2",
+      "recipe": "859aab596c67d88132a3b28efe8b20525edef5b8a53d6706de61de648c7f98b7",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:61688bbceaab2dfba63e69830e318cfdd519dd5ecd72620bee64bb96109f670a",
+        "tag": "task-7370fc725a3e4ddf766319f0-eacffd3a1feb"
+      },
+      "binding_sha256": "d58d5c5991db7719b3dd978d80d784a4039b5261a35aebbe26ea859b42d2a369",
+      "base_sha256": "eacffd3a1feb687cbecb529868a9dbd1d3435048f4a5abc095b22eb27d90c134"
+    },
+    "17d59b3a5071b40f70a17a6d632357b282911490bdc76ce23e228690b5c06f2b": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "17d59b3a5071b40f70a17a6d632357b282911490bdc76ce23e228690b5c06f2b",
+      "source_sha256": "f847f0c4cdeac9099e7edfd3a36322dc177e58de6782220e01bebd66fd51bc66",
+      "recipe": "30451b1d6dcb92321222c3f381421fc9c0ca093899721ecc4efa824408165cdb",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:f4e1ac0733347a8d428d7c694322fa60173db497d3d47c9967601009d654c039",
+        "tag": "task-17d59b3a5071b40f70a17a6d-3367db77052a"
+      },
+      "binding_sha256": "829271eccbe4b1bd71a09d9063df5f87d103f0a534b465a5d6254688eadde917",
+      "base_sha256": "3367db77052a3f7055b596e88ac7b8865896821443f728719d5492cda3ed9c16"
+    },
+    "34e420fc4e8242545aeef1edca58a3946c8df35a4cc65378f48b8ad5351dbb5c": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "34e420fc4e8242545aeef1edca58a3946c8df35a4cc65378f48b8ad5351dbb5c",
+      "source_sha256": "34cd110b51d3607be63c79d1acdd1f631ac0bfb5a7f48367ecfa845a0de7eb63",
+      "recipe": "dd62d490e2c37e8e0e24dfe635517a69c089f6bb72a948a7514bf8cec98714cb",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:d8f003ca30df148210465e0b4fd1acad45f7056bfa6ec98279861b7c7b89023b",
+        "tag": "task-34e420fc4e8242545aeef1ed-ff6318ef1e44"
+      },
+      "binding_sha256": "252644950bf3aeb387e1a66038a5bc263511505e8ce87cf6fbd5aa4ffe472b37",
+      "base_sha256": "ff6318ef1e4456d64ab8b6730c0e6b7968311add857d1b1beaa433d013d7a7f4"
+    },
+    "dd1d321ceda7327e94f31547ac4162f4c241ec67aa11f87607e2d6cd26d45104": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "dd1d321ceda7327e94f31547ac4162f4c241ec67aa11f87607e2d6cd26d45104",
+      "source_sha256": "70b064da0ebe8c9808d25667b4a1cce06ff55b5a7056f34898afc02cfe2cbab7",
+      "recipe": "2dc700eece5890e088f301eec50fccef97a99182718b80d8304d343279c332ad",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:fce63a6b3480f8cde8f3e4e4bee8475b1445b70355c6f851814f647b1bd5121e",
+        "tag": "task-dd1d321ceda7327e94f31547-0f08ef3e7c15"
+      },
+      "binding_sha256": "59700d56790c70efe85101abf29380cbcb273dc274b7e93de82507ce99cd4ae4",
+      "base_sha256": "0f08ef3e7c15338f41b776499dc5e28296fa51d4964b908807854b9d13a5bb28"
+    },
+    "e5d3641eaabaf491e28a08813de873f9e07e3de9903abddb6ea882e5136d1958": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "e5d3641eaabaf491e28a08813de873f9e07e3de9903abddb6ea882e5136d1958",
+      "source_sha256": "fcdba812b9ab5ec6eaf86dea93cd8c2dc4be8508034e77ad065ad1d0e377b544",
+      "recipe": "06d4ea728dff116120b967fb0c12c5eb35f6e0806f79dc40136bf1314b895de1",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:13dbd082481c9b3a19838dab8e5ff430aab83c5ad144f841e587cc2363a3a302",
+        "tag": "task-e5d3641eaabaf491e28a0881-dd31ccdc7b49"
+      },
+      "binding_sha256": "f061d4553dabb1d2f0fade907e26f12402eac04f1a2d9828470ca14f8f2c98c1",
+      "base_sha256": "dd31ccdc7b492d37670446271a3b714c6548662f3a6a5d332f01b6b3e7e42b0b"
+    },
+    "022fe4d1a5f64ba92fd3e0aab6a8a6bef670303b7d4535aeca8f5496ebcaf8fe": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "022fe4d1a5f64ba92fd3e0aab6a8a6bef670303b7d4535aeca8f5496ebcaf8fe",
+      "source_sha256": "cdd15161592d692ab95d3571f2f323d2993cbbccadc49ef07ca3ffde6320f27e",
+      "recipe": "41aa0b520005fa0ac945f090b8f2d356cbc91554751a852c59ab57b22eb10474",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:fba76f1c2640b67df357cb709ff68125169adacbc4ad489207dbf85f2bfa1bb6",
+        "tag": "task-022fe4d1a5f64ba92fd3e0aa-d31fb984f390"
+      },
+      "binding_sha256": "87d8593e1a3d3494da5501f878bef15ba5e2944970a950749503ce3ba61a9637",
+      "base_sha256": "d31fb984f39061bf7933f841e0f62c08140a15f7fe88bd24d612f68cbd93c906"
+    },
+    "ed6015a8e23383ea21a270761bd0ac57e2811919f3b07327dcdac16ca7245eab": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "ed6015a8e23383ea21a270761bd0ac57e2811919f3b07327dcdac16ca7245eab",
+      "source_sha256": "5b44789224e2d41795946d2e4eea2fc9b1b6558b57584694fa04a8a875a157bd",
+      "recipe": "840bd208e3920eb00b3069f1154905db7b8f93572076f68b5ecb2f2f2252cf4a",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:4be031567924d35dd5eac7ea338e93eb916cf1987b0ed298da3d8b8954eed034",
+        "tag": "task-ed6015a8e23383ea21a27076-19d23fb777e3"
+      },
+      "binding_sha256": "432c6c8a073e6315bcf537df9c17671beeec837fe2f7c601820b686da0743065",
+      "base_sha256": "19d23fb777e3699208c4de5c3843bc5c2ae5efbcdb7c1814373754e4956d99b5"
+    },
+    "7410ef38ff89011a0db55735f7a00f3d44b5922759b9466a1ea5e09c071113b4": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "7410ef38ff89011a0db55735f7a00f3d44b5922759b9466a1ea5e09c071113b4",
+      "source_sha256": "4d69095b4c4f3a4e9ffe13adefffc0a3f4573fdfe35a54728c84f555ea053a6a",
+      "recipe": "40dda0e1201e0c9b55cf1eea24495c6cbf781b267c79940e1332ceabb55d4cc4",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:6aec47f803e899c77f7462145ef4e567632574073dfc04c18626d0db70794e9b",
+        "tag": "task-7410ef38ff89011a0db55735-23348bd5b38d"
+      },
+      "binding_sha256": "685e258cb1e907a8f52c2c3d67ea02c6aa6464b350ee2f693f018011ec176685",
+      "base_sha256": "23348bd5b38d99cf143f178f05bffe9c337b0af913b6f9321f5446c9a03a6189"
+    },
+    "56d2f143c26bd3791d0273da477ecc99d580be2846fcdfa6218ea0db25453715": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "56d2f143c26bd3791d0273da477ecc99d580be2846fcdfa6218ea0db25453715",
+      "source_sha256": "09a927408497e58e57fa2e4f0a0073948d90b30e186300458c77d1661d4bfc77",
+      "recipe": "ae47d7ce553e40ed0c188ec9345f09f77c6494856bdec1c12ce0d146f98cbc8e",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:d554305a5d6ab61455854e7d74ceb3d03782823dab33cf4090f8dbe92d0c3a9c",
+        "tag": "task-56d2f143c26bd3791d0273da-dcfd2655897b"
+      },
+      "binding_sha256": "869ec29baaa9a93f321aa4aeaaad9cf073cb6a09ff3c00cc5051db1123f824ab",
+      "base_sha256": "dcfd2655897bd53227534d96e485fb0d02a7719d6b1fd6f8c2adeedb6aeb0e63"
+    },
+    "dbdae41cb19e6be6ae071de2ca6e355bea9a3e15f9ab173f7e1bb9690fd08328": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "tmax",
+      "case_sha256": "dbdae41cb19e6be6ae071de2ca6e355bea9a3e15f9ab173f7e1bb9690fd08328",
+      "source_sha256": "c88606f83ab126f00e263e54ff02b230262a57fb1374dcb9c5e67bcd1e47d49b",
+      "recipe": "288c0068404d6caa2cb09a7f01d6e4eeccb77e041d8b394dd2b2d74b617eeed0",
+      "repo": "tmax-v11",
+      "image": {
+        "repo": "spx-sandbox/tmax-v11",
+        "digest": "sha256:234f72269697e7672958ebea8a242a294ad3b480e75926e085b982eb7ac270fa",
+        "tag": "task-dbdae41cb19e6be6ae071de2-e78ce3872dc8"
+      },
+      "binding_sha256": "62089a6ed8f97c65272e7786bda5833f33da02724d21ff3af3dfbfb7d51800f3",
+      "base_sha256": "e78ce3872dc8a689c9d2b721f850a077608797fe0dd42a54735d46df3f96ee66"
+    }
+  },
+  "repository": "tmax-v11",
+  "pool_index": {
+    "count": 6851,
+    "sha256": "58a73cbee6768295454fb638d5225e8d6ffd0cb810f9a8d88e6b7963453a74f0",
+    "index_sha256": "176c78277da3b168e138ef6cba5c4690e59ed8ad2953955193d77417217fa30f",
+    "bytes": 15219375,
+    "source": {
+      "sha256": "58a73cbee6768295454fb638d5225e8d6ffd0cb810f9a8d88e6b7963453a74f0",
+      "index_sha256": "6e9730b70ea236b4db23837b685a4dc9ceef8f175b23c48e446a734b2d78c043",
+      "count": 6851,
+      "bytes": 15219375,
+      "source_sha256": "8b3f515ae3f47216ca79944e1da653e50f709bc8d7f617a4207a84fa5e7e66a3"
+    },
+    "full_count": 6851,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "tmax_13k_v1_1_harbor_filtered",
+  "ids_sha256": "287edff35498ca64d4c1f87f1aa257c7794555f645906bf91e0b14c3b182b138",
+  "assets": {
+    "tasks.zip": {
+      "sha256": "37398f8cae62482f0cbdd2ff85015f8b4b86c7df8665311b2a704184ea5b03cd"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/TMaxxx/tmax-13k-v1.1-harbor/tree/5305c26042bf4c312fe24cb1b6e3191a0057040a"
+}

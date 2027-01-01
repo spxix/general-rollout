@@ -1,0 +1,45 @@
+{
+  "index_sha256": "4b88ada828a58790325f00b25ef76c0bbb18dc6035c503ae4cb87f6bcca39443",
+  "order": [
+    "tmax_13k_v1_1_harbor_filtered"
+  ],
+  "image_inputs": [],
+  "judge": {
+    "model": "deepseek-v4.1-flash-1214",
+    "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a"
+  },
+  "dind": {
+    "outer_sandbox": {
+      "cpuMillis": 4000,
+      "memoryMiB": 12288,
+      "ephemeralStorageGiB": 50
+    },
+    "inner_container": {
+      "cpu": 2,
+      "memory_mib": 8192
+    },
+    "overrides": {
+      "tmax_13k_v1_1_harbor_filtered": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 100
+        }
+      }
+    }
+  },
+  "solve_timeout_sec": 10800,
+  "tool_limits": {
+    "contextWindow": 360000,
+    "maxTokens": 65536,
+    "reserveTokens": 32768
+  },
+  "single_turn_context_window": 400000,
+  "single_turn_max_tokens": 262144,
+  "thinking_level": "max",
+  "sampling_params": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "builds": {
+    "abralite": "6298501d29ee0d22bad64d84a379c809063bbe0b89f719d2763644cf995bf6dc"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "active": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966",
+    "blacklist": "50ffe7602d0b346e008e34067fb5188e6b9852ebe1e361dab1259dd7b469bc80",
+    "tmax_13k_v1_1_harbor_filtered": "2017a28d00a5593d0d4a1999700bd6e7a4a375557bf29aaac581b48e2caecabc"
+  },
+  "public": {
+    "tmax_13k_v1_1_harbor_filtered": {
+      "count": 6851,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "8e1cd11fc22ca536de5f43538a34af2851f245ab01b83fc2ea0cc89afe0ebeab"
+      }
+    }
+  },
+  "datasets": {
+    "tmax_13k_v1_1_harbor_filtered": {
+      "count": 10,
+      "materials_sha256": "901a547a1b114d0f555632dfad97b31228fd54da09b863bfd2d8c2a475c2748a",
+      "source_lock": "245608a88afcfcb8c5d73b8b6b0990be0c0c491d55f4030d3f2e8b5740ebf8e9"
+    }
+  },
+  "order_sha256": "d91f2dd4f56c88fb9b7b93752767037c98e40e03fa785f7865032c441b12549b",
+  "materials_sha256": "901a547a1b114d0f555632dfad97b31228fd54da09b863bfd2d8c2a475c2748a"
+}
