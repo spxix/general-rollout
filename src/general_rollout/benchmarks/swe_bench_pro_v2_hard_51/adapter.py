@@ -51,7 +51,7 @@ def verification(timeout):
     # Run the publisher's test harness even on a rejected patch. The independent
     # apply result takes precedence over any score obtained on the unpatched base.
     return f"""set -eu
-progress=/tmp/rollout-verification-stage
+progress=/logs/stage.txt
 echo setup > "$progress"
 cd /app
 log=$(mktemp -d)
@@ -102,7 +102,7 @@ def verify_input(src, cid, ref, archive, files):
             "test-stdout.txt",
         )
     }
-    outputs["stage.txt"] = dict(path="/tmp/rollout-verification-stage", required=True)
+    outputs["stage.txt"] = dict(path="/logs/stage.txt", required=True)
     return (
         data,
         dict(
