@@ -116,7 +116,13 @@ class Registry:
     def copy(self, src, dst, pin, tag, commit=None):
         raw = self.manifest(src, pin, pin)
         data = json.loads(raw)
-        media = data.get("mediaType", MEDIA[0])
+        # Some OCI publishers omit the optional top-level mediaType. ACR
+        # expects the type of the original manifest when mounting by digest.
+        oci = (
+            data["config"].get("mediaType")
+            == "application/vnd.oci.image.config.v1+json"
+        )
+        media = data.get("mediaType", MEDIA[1] if oci else MEDIA[0])
         check(data["schemaVersion"] == 2 and media in MEDIA)
         blobs = {}
         for d in [data["config"], *data["layers"]]:

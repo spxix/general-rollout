@@ -365,6 +365,15 @@ class DataPlane(unittest.TestCase):
         self.present = False
         self.mode = "ok"
         self.client.send = self.send
+        self.expected_type = mount.MEDIA[0]
+
+    def test_oci_config_with_implicit_manifest_type(self):
+        manifest = json.loads(self.manifest)
+        manifest["config"]["mediaType"] = "application/vnd.oci.image.config.v1+json"
+        self.manifest = json.dumps(manifest).encode()
+        self.pin = mount.digest(self.manifest)
+        self.expected_type = mount.MEDIA[1]
+        self.assertEqual(self.copy()["digest"], self.pin)
 
     def send(self, path, method="GET", body=None, **kwargs):
         import io
@@ -384,7 +393,7 @@ class DataPlane(unittest.TestCase):
         if "/manifests/" in path:
             if method == "PUT":
                 self.assertEqual(body, self.manifest)
-                self.assertEqual(kwargs["Content-Type"], mount.MEDIA[0])
+                self.assertEqual(kwargs["Content-Type"], self.expected_type)
                 return response(201, digest=self.pin)
             if self.mode == "corrupt" and path.startswith(DST):
                 return response(200, b"bad", self.pin)
