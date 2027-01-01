@@ -91,3 +91,14 @@ def verified_with_reference(raw, files, issues, ref):
     if checked != result:
         raise ValueError("inconsistent test evidence")
     return checked
+
+
+__all__ = [
+    "packed",
+    "prepare",
+    "verdict",
+    "verification",
+    "verification_env",
+    "verified_with_reference",
+    "verify_input",
+]

@@ -154,7 +154,7 @@ def verified_with_reference(raw, files, issues, ref):
         raise ValueError("official grading failed")
     evidence = json.loads(result.stdout)
     score = evidence["score"]
-    if type(score) != int or score not in (0, 1):
+    if type(score) is not int or score not in (0, 1):
         raise ValueError("invalid official result")
     return dict(
         score=score, label="correct" if score else "tests_failed", diagnostics=evidence

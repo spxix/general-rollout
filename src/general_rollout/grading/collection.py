@@ -10,7 +10,6 @@ import resource
 import signal
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 ENV = Path(sys.prefix)
@@ -62,7 +61,15 @@ def instructions(kind, ref, answer):
 
         # Use the pinned verifier and its actual base/result classes without
         # importing unrelated distributed training and remote judge clients.
-        scope = {**globals(), **locals(), "logger": logging.getLogger(__name__)}
+        scope = {
+            **globals(),
+            "dataclasses": dataclasses,
+            "ABC": ABC,
+            "abstractmethod": abstractmethod,
+            "Any": Any,
+            "instructions_registry": instructions_registry,
+            "logger": logging.getLogger(__name__),
+        }
         official = definitions(
             "open-instruct/open_instruct/ground_truth_utils.py",
             {

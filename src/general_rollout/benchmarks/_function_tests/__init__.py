@@ -111,3 +111,12 @@ def verified_with_reference(raw, files, issues, ref):
         expected=ref["count"],
         failures=failed,
     )
+
+
+__all__ = [
+    "prepare",
+    "verification",
+    "verification_env",
+    "verified_with_reference",
+    "verify_input",
+]

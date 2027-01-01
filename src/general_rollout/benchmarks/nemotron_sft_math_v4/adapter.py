@@ -64,3 +64,6 @@ def verdict(content):
         label="CORRECT" if correct else "INCORRECT",
         protocol=PROTOCOL,
     )
+
+
+__all__ = ["clean_answer", "judge_payload", "prepare", "verdict"]

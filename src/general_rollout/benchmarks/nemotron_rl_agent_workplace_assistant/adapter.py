@@ -97,7 +97,7 @@ def grade(ref, a, files, *, src, lock):
         raise ValueError("action log mismatch")
     if "reward.json" in files:
         value = json.loads(files["reward.json"])["score"]
-        if type(value) != int or value not in (0, 1):
+        if type(value) is not int or value not in (0, 1):
             raise ValueError("invalid Gym reward")
         return dict(
             score=value, label="correct" if value else "incorrect", origin="session"

@@ -115,8 +115,8 @@ def grade(ref, a, files, *, src, lock):
             score, done = event["score"], event["done"]
     if (
         (steps, score, done) != (e["steps"], e["score"], e["done"])
-        or type(done) != bool
-        or type(score) != int
+        or type(done) is not bool
+        or type(score) is not int
         or not -100 <= score <= 100
     ):
         raise ValueError("inconsistent final state")

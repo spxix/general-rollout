@@ -24,7 +24,6 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-from general_rollout.engine.errors import InconclusiveVerifier
 from general_rollout.engine.files import encoded, sha
 from general_rollout.paths import RAW
 
@@ -369,3 +368,6 @@ def grade(ref, a, files, *, src, lock):
         return dict(score=0, label="verifier_error")
 
     return dict(score=value, label="pass" if value else "fail")
+
+
+__all__ = ["allow_internet", "backend", "grade", "image", "prepare"]

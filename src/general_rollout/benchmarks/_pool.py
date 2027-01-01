@@ -2,7 +2,6 @@ import base64
 import json
 
 from general_rollout.engine.files import sha
-from general_rollout.paths import RAW
 
 from ._collection import image, raw_path, selected_pool
 from .material import local

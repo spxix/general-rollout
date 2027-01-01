@@ -110,3 +110,12 @@ def verified_with_reference(raw, files, issues, ref):
     }:
         raise ValueError("no property verdict")
     return dict(score=int(result["result"] == "pass"), label=result["result"])
+
+
+__all__ = [
+    "prepare",
+    "verification",
+    "verification_env",
+    "verified_with_reference",
+    "verify_input",
+]

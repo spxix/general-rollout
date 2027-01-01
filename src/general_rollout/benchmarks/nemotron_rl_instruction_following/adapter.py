@@ -10,3 +10,6 @@ def replay_score(src, lock, ref, answer, first):
             score_answer(src, lock, ref, answer, enumerate_paragraphs=True), first
         )
     return score_answer(src, lock, ref, answer)
+
+
+__all__ = ["prepare", "replay_score", "score_answer"]

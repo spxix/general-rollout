@@ -9,7 +9,7 @@ from pathlib import Path
 from general_rollout.abra.abra import require
 from general_rollout.engine.files import encoded, sha
 
-from .._collection import LOCAL, payload, selected_pool
+from .._collection import payload, selected_pool
 
 backend = "dind"
 allow_internet = False
@@ -95,3 +95,13 @@ def verdict_with_reference(ref, content):
         if not ref["calls_ok"]
         else "response",
     )
+
+
+__all__ = [
+    "allow_internet",
+    "backend",
+    "judge_payload",
+    "observations",
+    "prepare",
+    "verdict_with_reference",
+]

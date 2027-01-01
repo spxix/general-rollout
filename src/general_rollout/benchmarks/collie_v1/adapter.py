@@ -22,3 +22,6 @@ def score_answer(src, lock, ref, answer):
 
 def encoded_line(row):
     return json.dumps(row, ensure_ascii=False).encode() + b"\n"
+
+
+__all__ = ["clean_answer", "prepare", "score_answer"]

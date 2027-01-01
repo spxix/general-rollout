@@ -93,12 +93,12 @@ def verdict_with_reference(ref, content):
     bits, err, required = obj["correct"], obj["first_error"], obj["diagram_needed"]
     w = ref["weights"]
     if not (
-        type(required) == bool
+        type(required) is bool
         and isinstance(bits, list)
         and isinstance(err, list)
         and len(w) == len(bits) == len(err)
-        and all(type(x) == bool for x in bits)
-        and all(type(x) == int and x >= -1 for x in err)
+        and all(type(x) is bool for x in bits)
+        and all(type(x) is int and x >= -1 for x in err)
     ):
         raise ValueError("invalid subquestion verdict")
     fraction = sum(v * b for v, b in zip(w, bits)) / sum(w)

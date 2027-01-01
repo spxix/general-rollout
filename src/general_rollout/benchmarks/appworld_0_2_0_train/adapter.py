@@ -102,8 +102,8 @@ def grade(ref, a, files, *, src, lock):
         raise ValueError("action history mismatch")
     n, k = result["tests"], result["passed"]
     if (
-        type(n) != int
-        or type(k) != int
+        type(n) is not int
+        or type(k) is not int
         or n != ref["tests"]
         or not 0 <= k <= n
         or result["success"] is not (k == n)

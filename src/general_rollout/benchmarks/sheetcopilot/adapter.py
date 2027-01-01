@@ -2,7 +2,6 @@
 
 import base64
 import gzip
-import io
 import json
 import zipfile
 from pathlib import Path
@@ -114,3 +113,15 @@ def verified(raw, files, issues):
     if record["status"] == "error" and not record["score"]:
         raise InconclusiveVerifier("inconsistent_publisher_verdict")
     return dict(record, label="pass" if record["score"] else "workbook")
+
+
+__all__ = [
+    "allow_internet",
+    "backend",
+    "prepare",
+    "tools",
+    "verification",
+    "verification_env",
+    "verified",
+    "verify_input",
+]

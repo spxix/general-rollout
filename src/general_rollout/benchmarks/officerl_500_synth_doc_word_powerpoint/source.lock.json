@@ -10,7 +10,7 @@
   "verifier_files": {
     "lxml.zip": "63876be28efefa04a1df615b46770e82042cce445cfdce55160522f57b231ccb",
     "pillow.zip": "23aceaa007d6172b02c277f0cd359c79492bbb14f7072b4ede9fbcaf20648130",
-    "rules.zip": "c82cc3c0f37e1b05ded619878342a3833b9e946c6f2a7c27975338898ea8152f",
+    "rules.zip": "866f474acd04c7cb02a9347c1a55248e401220b6f808b566174c3ff901035773",
     "runner.py": "c36c48269297282ee8f5222280184c1bb213ad259e3c9a615828148e339d7856"
   },
   "data_sha256": "df9864c27c41dae6b3c76aae1df59e1e33d04da46eb3df6fc28c4647aa2dc998",
@@ -45,9 +45,13 @@
     },
     "renderer/rules.zip": {
       "sha256": "c82cc3c0f37e1b05ded619878342a3833b9e946c6f2a7c27975338898ea8152f"
+    },
+    "renderer/rules-with-schemas.zip": {
+      "sha256": "866f474acd04c7cb02a9347c1a55248e401220b6f808b566174c3ff901035773"
     }
   },
   "environments": [],
   "extract": [],
-  "publisher": "https://huggingface.co/datasets/baidu-frontier-research/OfficeRL-500/tree/f6af880165628ee53ff3423dd45af20b043c3e23"
+  "publisher": "https://huggingface.co/datasets/baidu-frontier-research/OfficeRL-500/tree/f6af880165628ee53ff3423dd45af20b043c3e23",
+  "rules_archive_sha256": "018f9a3774bc3afa7d2262bccd9b59f92cdd39c6022e6fc73ec561bb245d8d31"
 }

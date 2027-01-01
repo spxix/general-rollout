@@ -38,3 +38,6 @@ def grade(ref, a, files, *, src, lock):
     )
     ok = math.isfinite(number) and round(number, 5) == round(ref["answer"], 5)
     return dict(score=int(ok), label="pass" if ok else "numeric")
+
+
+__all__ = ["allow_internet", "backend", "grade", "prepare", "tools"]

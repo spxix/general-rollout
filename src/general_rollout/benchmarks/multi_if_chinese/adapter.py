@@ -5,7 +5,6 @@ import json
 import tarfile
 import threading
 import types
-from pathlib import Path
 
 from general_rollout.engine.files import sha
 from general_rollout.paths import RAW
@@ -64,3 +63,6 @@ def score_answer(src, lock, ref, answer):
             )
             bits.append(result["follow_instruction_list"])
     return score(bits)
+
+
+__all__ = ["prepare", "score_answer"]

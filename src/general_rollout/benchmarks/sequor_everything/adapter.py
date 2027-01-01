@@ -32,3 +32,6 @@ def verdict_with_reference(ref, content):
     ):
         raise ValueError("wrong verdict shape")
     return score(bits)
+
+
+__all__ = ["judge_payload", "prepare", "verdict_with_reference"]

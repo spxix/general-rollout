@@ -43,3 +43,6 @@ def judge_payload(ref, answer, model, **kwargs):
 
 def verdict(content, **kwargs):
     return call("verdict", {}, content, **kwargs)
+
+
+__all__ = ["judge_payload", "prepare", "verdict"]

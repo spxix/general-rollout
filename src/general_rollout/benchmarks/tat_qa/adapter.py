@@ -3,7 +3,6 @@
 import functools
 import tarfile
 import types
-from pathlib import Path
 
 from general_rollout.engine.files import sha
 from general_rollout.paths import RAW
@@ -76,3 +75,14 @@ def grade(ref, a, files, *, src, lock):
         scale_em=int(unit == scale),
         label="pass" if em else "answer",
     )
+
+
+__all__ = [
+    "allow_internet",
+    "backend",
+    "grade",
+    "metrics",
+    "prepare",
+    "tools",
+    "valid_metric",
+]

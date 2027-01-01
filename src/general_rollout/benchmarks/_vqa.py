@@ -6,7 +6,7 @@ from functools import lru_cache
 
 from general_rollout.paths import RAW
 
-from ._collection import LOCAL, digest, selected_pool
+from ._collection import selected_pool
 from ._pool import original_image
 from .material import checked, local
 

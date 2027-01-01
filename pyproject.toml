@@ -36,4 +36,16 @@ select = ["E4","E7","E9","F","I"]
 
 [tool.ruff]
 # These files are hashed by the wire protocol. Preserve their bytes.
-extend-exclude = ["src/general_rollout/benchmarks/*/runtime/bridge.py"]
+extend-exclude = [
+    "src/general_rollout/benchmarks/*/runtime/bridge.py",
+    "src/general_rollout/benchmarks/*/bridge.py",
+    "src/general_rollout/benchmarks/*/runner.py",
+    "src/general_rollout/benchmarks/_function_tests/scientific.py",
+    "src/general_rollout/benchmarks/_terminal/prelude.py",
+    "src/general_rollout/benchmarks/envfactory_rl/replay.py",
+    "src/general_rollout/benchmarks/featurebench_v1_1_full/environment.py",
+    "src/general_rollout/benchmarks/mathconstruct/parameters.py",
+    "src/general_rollout/benchmarks/nemotron_rl_agent_workplace_assistant/score.py",
+    "src/general_rollout/benchmarks/nemotron_rl_science_v1_so_openq_no_tools/official.py",
+    "src/general_rollout/benchmarks/swe_smith_multilingual/score.py",
+]

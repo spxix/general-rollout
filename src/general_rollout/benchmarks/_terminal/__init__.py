@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from general_rollout.engine.errors import InconclusiveVerifier
-from general_rollout.engine.files import encoded, read, sha
+from general_rollout.engine.files import encoded, sha
 from general_rollout.paths import RAW
 
 from .._collection import selected_pool
@@ -147,3 +147,6 @@ def grade(ref, a, files, *, src, lock):
     if result["exit"] not in (0, 1) or result["score"] != int(result["exit"] == 0):
         raise InconclusiveVerifier("invalid_test_results")
     return result
+
+
+__all__ = ["allow_internet", "backend", "grade", "prepare", "tools"]

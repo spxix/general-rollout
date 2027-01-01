@@ -9,7 +9,7 @@ from general_rollout.abra.abra import require
 from general_rollout.engine.files import encoded, sha
 from general_rollout.paths import RAW
 
-from .._collection import LOCAL, selected_pool
+from .._collection import selected_pool
 
 PIN = "785fd6ba5fcbc068daa4a2f07bbe0964f2983c86"
 UPSTREAM = RAW / "openresearcher/upstream"
@@ -129,3 +129,6 @@ def verdict(content):
         score=int(parsed["correct"]),
         label="correct" if parsed["correct"] else "incorrect",
     )
+
+
+__all__ = ["allow_internet", "backend", "judge_payload", "prepare", "verdict"]

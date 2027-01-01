@@ -3,14 +3,13 @@
 import json
 import math
 import sys
-from pathlib import Path
 
 from general_rollout.engine.files import encoded, read, sha
 from general_rollout.paths import RAW
 
 from . import _collection as _closed
 from . import directory
-from ._collection import LOCAL, clean_answer, digest
+from ._collection import clean_answer, digest
 
 allow_internet = False
 backend = "dind"

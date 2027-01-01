@@ -97,3 +97,6 @@ def grade(ref, a, files, *, src, lock):
         return dict(score=int(ok), label="pass" if ok else "numeric")
     except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
         return dict(score=0, label="format")
+
+
+__all__ = ["allow_internet", "backend", "grade", "prepare", "tools"]

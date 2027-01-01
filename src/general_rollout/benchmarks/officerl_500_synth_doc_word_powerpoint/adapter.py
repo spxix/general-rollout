@@ -102,7 +102,8 @@ def verify_input(src, cid, ref, a, files):
     lock = read(LOCK)
     data = {"runner.py": LOCK.with_name("runner.py").read_bytes()}
     for leaf in ("rules.zip", "lxml.zip", "pillow.zip"):
-        data[leaf] = (ROOT / "renderer" / leaf).read_bytes()
+        package = "rules-with-schemas.zip" if leaf == "rules.zip" else leaf
+        data[leaf] = (ROOT / "renderer" / package).read_bytes()
     if {k: sha(v) for k, v in data.items()} != lock["verifier_files"]:
         raise ValueError("office verifier drift")
     data["data.json"] = encoded(

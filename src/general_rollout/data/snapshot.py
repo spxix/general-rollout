@@ -167,3 +167,14 @@ def prepare(fetch, lock, info):
         if set(ids) != set(source["cases"]):
             raise ValueError("dynamic source drift")
     return select(ids, info)
+
+
+def numbered(fetch, lock, info):
+    """Publisher files with one-based row numbers need no private ID snapshot."""
+    from general_rollout.engine.files import encoded
+
+    setup(fetch, lock)
+    ids = [str(i + 1) for i in range(info["count"])]
+    if sha(encoded(ids)) != lock["ids_sha256"]:
+        raise ValueError("publisher row numbering drift")
+    return select(ids, info)

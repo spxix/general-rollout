@@ -40,3 +40,6 @@ def training_score(answer):
                 answer_sha256=sha256(answer.encode()).hexdigest(),
             )
     return dict(score=1, label="complete", nonempty=True)
+
+
+__all__ = ["clean_answer", "prepare", "score_answer"]

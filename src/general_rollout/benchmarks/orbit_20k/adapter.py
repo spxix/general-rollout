@@ -60,7 +60,7 @@ def verdict_with_reference(ref, content):
     if (
         not isinstance(bits, list)
         or len(bits) != len(ref["facts"])
-        or not all(type(x) == bool for x in [valid, correct, *bits])
+        or not all(type(x) is bool for x in [valid, correct, *bits])
     ):
         raise ValueError("invalid fact verdict")
     ok = valid and correct and all(bits)
@@ -71,3 +71,13 @@ def verdict_with_reference(ref, content):
         citations=valid,
         supported=bits,
     )
+
+
+__all__ = [
+    "allow_internet",
+    "backend",
+    "judge_payload",
+    "prepare",
+    "tools",
+    "verdict_with_reference",
+]
