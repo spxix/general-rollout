@@ -1,0 +1,39 @@
+{
+  "pool": "nemotron_if",
+  "kind": "nemotron_if",
+  "pool_index": {
+    "count": 43805,
+    "sha256": "f86be78329647ac90d0edf1592989fc95331cbd2bd4419a50ae5a830f3e07bd1",
+    "index_sha256": "1e6a4d4bde941a41d147933e160bf06ad57ee8291719a95df363746bb7089645",
+    "bytes": 41077148,
+    "source": {
+      "sha256": "f86be78329647ac90d0edf1592989fc95331cbd2bd4419a50ae5a830f3e07bd1",
+      "index_sha256": "9de663719330464700ecbcb5e66383e002c33d90c97e4fa9e81c645f8e55a8fa",
+      "count": 43805,
+      "bytes": 41077148,
+      "source_sha256": "0efe68b7fc6f28ab727561d85886bc18e6e1f9c10970b80a0430f0b5bf15aff4"
+    },
+    "full_count": 43805,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "nemotron_rl_instruction_following",
+  "ids_sha256": "bd4de5c5151b096cde1c2dc2201c589073dc3265884ece8f346eeab6bcfa4725",
+  "assets": {
+    "gym.zip": {
+      "sha256": "599678e862b7fcac4bc6b88731ff45996e210c182c6e539663e11d8e5d65c8a3"
+    },
+    "instructions.zip": {
+      "sha256": "bd4ba4f5483d8ac76167d1d6c57a5aaa71afad4c739482ed6deeed62724b4399"
+    }
+  },
+  "environments": [
+    "validators",
+    "gym"
+  ],
+  "extract": [
+    "gym.zip",
+    "instructions.zip"
+  ],
+  "publisher": "https://huggingface.co/datasets/nvidia/Nemotron-RL-instruction_following/tree/bcdec57a62a1c817dfc7d1796efd6838b4a173e1"
+}

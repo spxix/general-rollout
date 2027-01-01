@@ -1,0 +1,33 @@
+{
+  "pool": "mechanics",
+  "revision": "0de881709318578d924a7142f7507fdeb00b1657",
+  "audit_sha256": "6e30224d201c34fb837bb90c656e6104a4f21f7f6376a3fbacf3248df9f5a55f",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 1048,
+    "sha256": "4590e05c5d4e3e0c55bad71d0a4b9d9f0b82fa4cf8c80fbfa1e40d7db69a4c6e",
+    "index_sha256": "ecd1779b2b002ce7c9aee04825f77ab303c77221bf1b4b67f90d3518087ba1c0",
+    "bytes": 693878,
+    "source": {
+      "sha256": "4590e05c5d4e3e0c55bad71d0a4b9d9f0b82fa4cf8c80fbfa1e40d7db69a4c6e",
+      "index_sha256": "ecd1779b2b002ce7c9aee04825f77ab303c77221bf1b4b67f90d3518087ba1c0",
+      "count": 1048,
+      "bytes": 693878,
+      "source_sha256": "c560f8486650e066a2c74a43278a301ca638df12cbb832114fcec48f44e4eb49",
+      "audit_sha256": "6e30224d201c34fb837bb90c656e6104a4f21f7f6376a3fbacf3248df9f5a55f"
+    },
+    "full_count": 1048,
+    "rescan_hits": 0,
+    "audit_sha256": "6e30224d201c34fb837bb90c656e6104a4f21f7f6376a3fbacf3248df9f5a55f"
+  },
+  "dataset_id": "classicalmechanicsv1",
+  "ids_sha256": "5bf180fbb09ef34656fd1b086ca9b269c5a9243abc45b80d7b042c4dbec84b64",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/erads/ClassicalMechanicsV1/tree/0de881709318578d924a7142f7507fdeb00b1657"
+}

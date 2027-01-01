@@ -1,0 +1,26 @@
+{
+  "aime_2026.parquet": {
+    "url": "https://huggingface.co/datasets/MathArena/aime_2026/resolve/d61f486805306e6e6b5913504c07763a99e1b112/data/train-00000-of-00001.parquet",
+    "sha256": "ae72853349a46c5f08666feb42db2d09fb4ac4fd4768c726b29702df21c7768e"
+  },
+  "aime_2026.yaml": {
+    "url": "https://raw.githubusercontent.com/eth-sri/matharena/d98156fa67822629b7554faabeeea5682f4ad0ca/configs/competitions/aime/aime_2026.yaml",
+    "sha256": "473f860cfb3d0da28fe3886639181b09e9264dc1a15331b8c4593199896cb736"
+  },
+  "dataset_id": "aime_2026",
+  "ids_sha256": "33ea0b00e781eb543d36cb8fb59d2ee33fbf9b57f1048b2ad72a1d92f5ab97c5",
+  "assets": {
+    "aime_2026.parquet": {
+      "url": "https://huggingface.co/datasets/MathArena/aime_2026/resolve/d61f486805306e6e6b5913504c07763a99e1b112/data/train-00000-of-00001.parquet",
+      "sha256": "ae72853349a46c5f08666feb42db2d09fb4ac4fd4768c726b29702df21c7768e"
+    },
+    "aime_2026.yaml": {
+      "url": "https://raw.githubusercontent.com/eth-sri/matharena/d98156fa67822629b7554faabeeea5682f4ad0ca/configs/competitions/aime/aime_2026.yaml",
+      "sha256": "473f860cfb3d0da28fe3886639181b09e9264dc1a15331b8c4593199896cb736"
+    }
+  },
+  "environments": [
+    "math"
+  ],
+  "extract": []
+}

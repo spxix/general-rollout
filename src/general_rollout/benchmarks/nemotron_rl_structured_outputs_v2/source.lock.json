@@ -1,0 +1,34 @@
+{
+  "pool": "structured",
+  "kind": "structured",
+  "accepted_sha256": "77728f1d9e54a116ddef83427cb29306ca029fa6b70ecb73e92f2268b199d1ec",
+  "pool_index": {
+    "count": 35220,
+    "sha256": "77728f1d9e54a116ddef83427cb29306ca029fa6b70ecb73e92f2268b199d1ec",
+    "index_sha256": "c9b6b276b7394a735300cfc7d769bd63cca9f22024188374aef9d780d5e22d8c",
+    "bytes": 300897901,
+    "source": {
+      "count": 35220,
+      "sha256": "77728f1d9e54a116ddef83427cb29306ca029fa6b70ecb73e92f2268b199d1ec",
+      "index_sha256": "93391cb3a26bc86d6d796c5086043bbadfb27b9b5a8c3040581e2f4b1734a6a5",
+      "blacklist_sha256": "50ffe7602d0b346e008e34067fb5188e6b9852ebe1e361dab1259dd7b469bc80",
+      "audit_sha256": "9529a2c986d545e021b0de8650f2e0d28d52503cde28f3fb04e636e51d52de3c"
+    },
+    "full_count": 35220,
+    "rescan_hits": 0,
+    "audit_sha256": "9529a2c986d545e021b0de8650f2e0d28d52503cde28f3fb04e636e51d52de3c"
+  },
+  "dataset_id": "nemotron_rl_structured_outputs_v2",
+  "ids_sha256": "95d142f6385c7335754343b59e4031b9321f37ca6978e60b86082ae81037aa59",
+  "assets": {
+    "gym.zip": {
+      "sha256": "7bd0c04456407fd171b3700b3b3da359812fdc18568f80da65c426d17ac5b125"
+    }
+  },
+  "environments": [
+    "gym"
+  ],
+  "extract": [
+    "gym.zip"
+  ]
+}

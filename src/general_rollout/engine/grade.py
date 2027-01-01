@@ -97,17 +97,27 @@ def stop(a, *, require_complete=False):
     return None
 
 
-def verification(root, s, meta, mod, ref, a, files):
+def verification_material(mod, s, ref, a, files):
     from .transport import pack_verification_files
 
     data, v, timeout = mod.verify_input(RAW / s.dataset, s.case, ref, a, files)
+    if hasattr(mod, "packed") and len(data.get("input.json", b"")) > 8 * 1024**2:
+        data, v, timeout = mod.packed(data, v, timeout)
     data, v = pack_verification_files(data, v)
+    require(len(data) <= 8)
+    return data, v, timeout
+
+
+def verification(root, s, meta, mod, ref, a, files):
+    from general_rollout.abra.abra import dind
+
+    data, v, timeout = verification_material(mod, s, ref, a, files)
     spec = read(input_folder(root, s, "answer") / "task_spec.json")
     if hasattr(mod, "verification_env"):
         spec = dict(
             mod.verification_env(RAW / s.dataset, s.case, ref),
             instance_id=spec["instance_id"],
-            limits=spec["limits"],
+            limits=dind(read(root / "config.json"), s.dataset)["inner_container"],
         )
     elif spec["execution_env"] == "dind":
         spec["allow_internet"] = getattr(mod, "verify_internet", False)
@@ -195,6 +205,16 @@ def evaluate(root, s, meta, *, verify, replay_judge=None, scoring=None):
         result = mod.grade(ref, a, files, src=RAW / s.dataset, lock=lock)
     elif not a["answer"].strip():
         result = dict(score=0, label="empty")
+    elif replay_judge is not None and hasattr(mod, "replay_score"):
+        first = read(root / s.path / "score.json")
+        require(
+            first["sample"] == vars(s)
+            and first["answer_sha256"]
+            == sha((root / s.path / "answer.json").read_bytes())
+        )
+        result = mod.replay_score(
+            RAW / s.dataset, lock, ref, a["answer"], first["result"]
+        )
     elif hasattr(mod, "score_answer"):
         result = mod.score_answer(RAW / s.dataset, lock, ref, a["answer"])
     elif replay_judge is not None:

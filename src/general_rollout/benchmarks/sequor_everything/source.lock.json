@@ -1,0 +1,29 @@
+{
+  "pool": "sequor",
+  "revision": "6574f28abcc128f2a497ef8a7bf5b628aa432903",
+  "audit_sha256": "63695ed24223c8d82634ce14d71b9b9851f28d5b81ecffdab556b6f896e37e0c",
+  "rounds": 50,
+  "pool_index": {
+    "count": 59,
+    "sha256": "b13ff94e97d16064f7c5cea49a9f307ea47781595cdcffa6ffb617377684254f",
+    "index_sha256": "15d9ddde2d018ca1827ba250276fa8dabaf1797fd580ce3a17901ad911117448",
+    "bytes": 1127595,
+    "source": {
+      "sha256": "b13ff94e97d16064f7c5cea49a9f307ea47781595cdcffa6ffb617377684254f",
+      "index_sha256": "15d9ddde2d018ca1827ba250276fa8dabaf1797fd580ce3a17901ad911117448",
+      "count": 59,
+      "bytes": 1127595,
+      "source_sha256": "b0da2291b543ee9682b59459ca35930f0a89907820db640943fc1e8c2c8a27db",
+      "audit_sha256": "63695ed24223c8d82634ce14d71b9b9851f28d5b81ecffdab556b6f896e37e0c"
+    },
+    "full_count": 59,
+    "rescan_hits": 0,
+    "audit_sha256": "63695ed24223c8d82634ce14d71b9b9851f28d5b81ecffdab556b6f896e37e0c"
+  },
+  "dataset_id": "sequor_everything",
+  "ids_sha256": "d5d847178a245711425395ee5492d0a897cfe31be54775354a1903149ad07740",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://github.com/deep-spin/SEQUOR/tree/6574f28abcc128f2a497ef8a7bf5b628aa432903"
+}

@@ -1,0 +1,77 @@
+import base64
+import json
+
+from general_rollout.engine.files import sha
+from general_rollout.paths import RAW
+
+from ._collection import image, raw_path, selected_pool
+from .material import local
+
+
+def original_image(lock, row):
+    import pyarrow.parquet as pq
+
+    path = raw_path(lock, row["image_path"])
+    i = row["image_row"]
+    if i < 0:
+        raise ValueError("invalid image offset")
+    table = pq.ParquetFile(path)
+    for group in range(table.num_row_groups):
+        size = table.metadata.row_group(group).num_rows
+        if i < size:
+            break
+        i -= size
+    else:
+        raise ValueError("missing image")
+    column = row.get("image_column", "images")
+    for batch in table.iter_batches(row_groups=[group], batch_size=8, columns=[column]):
+        if i < len(batch):
+            pictures = batch.column(0)[i].as_py()
+            if column == "images":
+                (pictures,) = pictures
+            raw = pictures if isinstance(pictures, bytes) else pictures["bytes"]
+            if sha(raw) != row["image_sha256"]:
+                raise ValueError("original image digest mismatch")
+            return image(raw)
+        i -= len(batch)
+    raise ValueError("missing image")
+
+
+def prepare_pool(src, lock, wanted=None):
+    name = lock["pool"]
+    stream = selected_pool(name, lock, wanted)
+    for line in stream:
+        row = json.loads(line)
+        cid = str(row["id"])
+        if wanted is not None and cid not in wanted:
+            continue
+        prompt = row["prompt"]
+        ref = dict(row["reference"])
+        if name == "nemotron_if":
+            ref["prompt"] = prompt
+        pic = None
+        if name in ("finevision", "science_open"):
+            ref["question"] = prompt
+            if not ref["answer"].strip():
+                raise ValueError("missing reference")
+        if name == "finevision":
+            pic = original_image(lock, row)
+            ref["image_url"] = (
+                "data:" + pic[0] + ";base64," + base64.b64encode(pic[1]).decode()
+            )
+        if lock.get("kind") == "deepmath":
+            prompt += "\n\nPut your final answer in \\boxed{}."
+        if name == "deepcoder":
+            fn = ref.get("fn_name")
+            if fn:
+                if not fn.isidentifier():
+                    raise ValueError("invalid function entry point")
+                prompt += f"\n\nImplement {fn} as a top-level function or a method of Solution."
+            else:
+                prompt += "\n\nRead from standard input and write to standard output."
+            prompt += "\n\nReturn the complete Python 3 solution in one fenced python code block."
+        system = row.get("system_prompt", row.get("system"))
+        yield (
+            cid,
+            local(cid, prompt.encode(), ref, system.encode() if system else None, pic),
+        )

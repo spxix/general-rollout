@@ -1,0 +1,38 @@
+{
+  "pool": "science_python",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 90116,
+    "sha256": "a2ac23ba466c28454c742f1e0a4f9f99536de16d9cf35e3058d3ebde0661f5cb",
+    "index_sha256": "65bf2edf736c85e671c6e957d15b273697d99d881cd596f92ab7176ce6232e0b",
+    "bytes": 139395757,
+    "source": {
+      "sha256": "a2ac23ba466c28454c742f1e0a4f9f99536de16d9cf35e3058d3ebde0661f5cb",
+      "index_sha256": "65bf2edf736c85e671c6e957d15b273697d99d881cd596f92ab7176ce6232e0b",
+      "count": 90116,
+      "bytes": 139395757,
+      "source_sha256": "f203c327980c792e5dea89aa8da96e537da98560947a914f5262f2a7583a98ed"
+    },
+    "full_count": 90116,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "nemotron_rl_science_v1_so_openq_python",
+  "ids_sha256": "1df8349c777a17247532c6b01a4f0a2e711bf19e06154b387fd8507d9adce386",
+  "assets": {
+    "gym.zip": {
+      "sha256": "d1806ebe1d7e0a8340b8368c39cc65aebfb42f3abc0d0934ef2d2ebed41d5583"
+    }
+  },
+  "environments": [
+    "gym"
+  ],
+  "extract": [
+    "gym.zip"
+  ],
+  "publisher": "https://huggingface.co/datasets/nvidia/Nemotron-RL-Science-v1/tree/cc485d0ec5b53d430a43c756db0a4d6f00dc4cee"
+}

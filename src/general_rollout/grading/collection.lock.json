@@ -1,0 +1,17 @@
+{
+  "files": {
+    "open-instruct": {
+      "open_instruct/IFEvalG/instructions.py": "ad89968ab6fab66ea5b3a52f8e9864a5a91cea54fbcb45834d51896698e50359",
+      "open_instruct/IFEvalG/instructions_registry.py": "269ad2a86aaf5ce4c347ee41e3ef55a03b32cad74497b80aa0f76389c28a2a5d",
+      "open_instruct/IFEvalG/instructions_util.py": "b0b21dd189474071c027cc377e7132dcbf7a6c921def4440b3d1df8eccffdcd9",
+      "open_instruct/ground_truth_utils.py": "eeb2178bacffa949b3c310c050c8423ab5a179e06917bf45f415495c1ae59337",
+      "open_instruct/ifeval_constraints.py": "56b67420f7944fdfd6631f5de6cfcadbb0c7fd7c00bbc867319505296703f85f",
+      "open_instruct/test_ifevalg_checker_corrections.py": "515161857c8e219367fac4751c2fc5340fe773535cb3e746d79201c10cd9182f"
+    }
+  },
+  "uses": {
+    "ifevalg": [
+      "open-instruct"
+    ]
+  }
+}

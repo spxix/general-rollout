@@ -1,0 +1,33 @@
+{
+  "pool": "orbit",
+  "revision": "de2220c6f0210a03941fe9ac0f350833ba30e73f",
+  "audit_sha256": "aede61885fa103e4235f9a25497e846723efd9bad133bc0ee1ce998c44382633",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 1594,
+    "sha256": "3e07cd95c65dff740f31b4b3a4834cdb295ccb8d26d1d64b1834453d3c2d290d",
+    "index_sha256": "923111bdf3b2774ea6868963cd6b88bad1c454f48e767315721cb8df1ff40b95",
+    "bytes": 95642756,
+    "source": {
+      "sha256": "3e07cd95c65dff740f31b4b3a4834cdb295ccb8d26d1d64b1834453d3c2d290d",
+      "index_sha256": "923111bdf3b2774ea6868963cd6b88bad1c454f48e767315721cb8df1ff40b95",
+      "count": 1594,
+      "bytes": 95642756,
+      "source_sha256": "feba1b84918f51f4934771fe18f4583b9b51edc87f48d8eef33e5d730484eba9",
+      "audit_sha256": "aede61885fa103e4235f9a25497e846723efd9bad133bc0ee1ce998c44382633"
+    },
+    "full_count": 1594,
+    "rescan_hits": 0,
+    "audit_sha256": "aede61885fa103e4235f9a25497e846723efd9bad133bc0ee1ce998c44382633"
+  },
+  "dataset_id": "orbit_20k",
+  "ids_sha256": "ade3120deb888e83e0a93ed48ccb250c477ccd6b857eb0e3eba0e5398ab54a0d",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/orbit-ai/orbit-20k/tree/de2220c6f0210a03941fe9ac0f350833ba30e73f"
+}

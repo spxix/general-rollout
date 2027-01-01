@@ -1,0 +1,23 @@
+{
+  "dataset": "traj2task_audit",
+  "dynamic_source_rel": "source.json",
+  "registry": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com",
+  "dataset_id": "traj2task_audit",
+  "ids_sha256": "0b53257aa7046800256a255fbffce5a1b88abaf5126687aae836a8a4928739a2",
+  "assets": {
+    "audit_final_a001/audits.zip": {
+      "sha256": "4e3009dc4730044037b6674b116bbf1d1ca446374d2a7cb842b37de413c50cec"
+    },
+    "audit_pool/audits.zip": {
+      "sha256": "8a6930af9ba0f89bd26cd05a37782604cc065a6bb1baae30b28d06ac5ab94f61"
+    },
+    "canary-audit-smoke/audits.zip": {
+      "sha256": "43737681e1be10db2cadf2a8274b29aadbfe4cf0fed543cbd1017f21f318b0a6"
+    },
+    "source.json": {
+      "sha256": "df2b4cd0f01fecf0ae9569ad98fc9c30c011b11ace519d187e6543b7662a56c9"
+    }
+  },
+  "environments": [],
+  "extract": []
+}

@@ -1,0 +1,44 @@
+{
+  "pool": "appworld",
+  "revision": "42b5bcf3cd334fee33f0c37c02070a9f5807add5",
+  "audit_sha256": "6a9c1486c3db1fb2afbe50abaa744676d2d2655aceb8249ce026624cb0f37023",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "packages": {
+    "engine.zip": "76f78c2781e3214390f4b78d854e8cca312d36c3938e29271a6c780470174a8c",
+    "base.zip": "0dcd1e8dc50f6c43aa5ccff7a562e9fd2b6c580ab23e27fea7c011866af432ef"
+  },
+  "pool_index": {
+    "count": 90,
+    "sha256": "517ba93f95e75dcf87c07498e709c1a6c94fa2c3a8b528c8d3a6de957e4977c9",
+    "index_sha256": "defbee39ab168ec3d4dd8e75fe6da12063e59d03cc21d9918bafa91d022c54ac",
+    "bytes": 1756481,
+    "source": {
+      "sha256": "517ba93f95e75dcf87c07498e709c1a6c94fa2c3a8b528c8d3a6de957e4977c9",
+      "index_sha256": "defbee39ab168ec3d4dd8e75fe6da12063e59d03cc21d9918bafa91d022c54ac",
+      "count": 90,
+      "bytes": 1756481,
+      "source_sha256": "3bfd4fd7f570f9548e26a72788d9fd9b58bfeaa437722f2536f1ed9c63c757c1",
+      "audit_sha256": "6a9c1486c3db1fb2afbe50abaa744676d2d2655aceb8249ce026624cb0f37023"
+    },
+    "full_count": 90,
+    "rescan_hits": 0,
+    "audit_sha256": "6a9c1486c3db1fb2afbe50abaa744676d2d2655aceb8249ce026624cb0f37023"
+  },
+  "dataset_id": "appworld_0_2_0_train",
+  "ids_sha256": "72f721f6dea9d87e8df1dd761bc867419500f082b59d42e1816023a0053ba855",
+  "assets": {
+    "base.zip": {
+      "sha256": "0dcd1e8dc50f6c43aa5ccff7a562e9fd2b6c580ab23e27fea7c011866af432ef"
+    },
+    "engine.zip": {
+      "sha256": "76f78c2781e3214390f4b78d854e8cca312d36c3938e29271a6c780470174a8c"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://github.com/StonyBrookNLP/appworld/tree/42b5bcf3cd334fee33f0c37c02070a9f5807add5"
+}

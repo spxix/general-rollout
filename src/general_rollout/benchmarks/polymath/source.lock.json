@@ -1,0 +1,30 @@
+{
+  "pool": "polymath",
+  "revision": "22e85180acdc366c18df90701fac7f70c1307dfb",
+  "audit_sha256": "66c4c07ac271f4ae8f09c38933d86975c2e31ded7ac8264c336f146705d481d9",
+  "pool_index": {
+    "count": 800,
+    "sha256": "f56e152a22c32c7654d617f5c607220861d1cc52f2c3101e43e406b58c326767",
+    "index_sha256": "867cb4504927cca073c2f9ec57a52a066fb4043bcc331346873463d30ae9ee2b",
+    "bytes": 2698560,
+    "source": {
+      "audit_sha256": "66c4c07ac271f4ae8f09c38933d86975c2e31ded7ac8264c336f146705d481d9",
+      "bytes": 2698560,
+      "count": 800,
+      "index_sha256": "c41fb34c311cd14984ebac012b674c0eb04dea6f4be92c301d8d3731ac2a7ed1",
+      "sha256": "f56e152a22c32c7654d617f5c607220861d1cc52f2c3101e43e406b58c326767",
+      "source_sha256": "de92b07cc5af16dd0c2aa98fa0766bbac79e009b074c66d8adf57252425bf64d"
+    },
+    "full_count": 800,
+    "rescan_hits": 0,
+    "audit_sha256": "66c4c07ac271f4ae8f09c38933d86975c2e31ded7ac8264c336f146705d481d9"
+  },
+  "dataset_id": "polymath",
+  "ids_sha256": "d6f16986da8564caa20d996ef825587ee5d3edd0b191a15dcc8b412e5c48f121",
+  "assets": {},
+  "environments": [
+    "validators"
+  ],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/AIMO-Corpus/PolyMath/tree/22e85180acdc366c18df90701fac7f70c1307dfb"
+}

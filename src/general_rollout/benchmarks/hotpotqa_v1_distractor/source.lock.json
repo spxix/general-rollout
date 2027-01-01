@@ -1,0 +1,33 @@
+{
+  "pool": "hotpot",
+  "revision": "1908d6afbbead072334abe2965f91bd2709910ab",
+  "audit_sha256": "744065129f4fe87dd8ea5b8141de859e7ea2ef8c87a04a6b164831a2f56875f7",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 68136,
+    "sha256": "7dd2bac9ae122942b7e371ea857758dbd0fd958ebeed6391492e4a6d3f58d444",
+    "index_sha256": "5d267cf65eabca44204a244894587e3622b809f171ffb8b154a7ab17ac378892",
+    "bytes": 415098834,
+    "source": {
+      "sha256": "7dd2bac9ae122942b7e371ea857758dbd0fd958ebeed6391492e4a6d3f58d444",
+      "index_sha256": "5d267cf65eabca44204a244894587e3622b809f171ffb8b154a7ab17ac378892",
+      "count": 68136,
+      "bytes": 415098834,
+      "source_sha256": "6f098fd2fe678b6db549b64b202be26d5509091162a73637f558931aaca4a604",
+      "audit_sha256": "744065129f4fe87dd8ea5b8141de859e7ea2ef8c87a04a6b164831a2f56875f7"
+    },
+    "full_count": 68136,
+    "rescan_hits": 0,
+    "audit_sha256": "744065129f4fe87dd8ea5b8141de859e7ea2ef8c87a04a6b164831a2f56875f7"
+  },
+  "dataset_id": "hotpotqa_v1_distractor",
+  "ids_sha256": "7cb3cf97ec7fa1922281951fe66d8cd13871906d7e3651f156769a1bcc20c7a1",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/hotpotqa/hotpot_qa/tree/1908d6afbbead072334abe2965f91bd2709910ab"
+}

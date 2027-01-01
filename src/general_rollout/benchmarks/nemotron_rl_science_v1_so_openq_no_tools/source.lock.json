@@ -1,0 +1,40 @@
+{
+  "pool": "science_open",
+  "kind": "science_open",
+  "revision": "bba99447857d3d5ffe9e1f0779badc67d6f8e4ea",
+  "files": {
+    "resources_servers/equivalence_llm_judge/app.py": "97b5b4a43db194c4f941f93d91daed99986c224f09d90d8b55292c8006e1be3b",
+    "resources_servers/equivalence_llm_judge/configs/equivalence_llm_judge.yaml": "9475b88f2baefc01b4abbe109ddb53260a9b033f086476f83f6cada4d9806602",
+    "resources_servers/equivalence_llm_judge/prompt_templates/equivalence_llm_judge.txt": "9c87da7e5e241fadc25cc624df0a06e06f12cacb3926d770107d536988849de5"
+  },
+  "pool_index": {
+    "count": 59805,
+    "sha256": "45d31624cd9e962ca36899fc31726ab024a913aaa23e648af5eed1897c967112",
+    "index_sha256": "f063d1e60e23c052f4f641becc0a82208955da6039f46c115df51bc24b15c684",
+    "bytes": 67897725,
+    "source": {
+      "sha256": "45d31624cd9e962ca36899fc31726ab024a913aaa23e648af5eed1897c967112",
+      "index_sha256": "cf4949d2caf351015b915c9e0a12f553bafd7519f78d706b9b60a2f5bbaae710",
+      "count": 59805,
+      "bytes": 67897725,
+      "source_sha256": "6cb55515785101c0634599d19d2ac92cefd47492ef28fbf14bb861dc13669576"
+    },
+    "full_count": 59805,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "nemotron_rl_science_v1_so_openq_no_tools",
+  "ids_sha256": "06f80a96c4f7984142e22a52516204c47e52e5fcc7dc48b5e6dd31f23b3d617e",
+  "assets": {
+    "gym.zip": {
+      "sha256": "d1806ebe1d7e0a8340b8368c39cc65aebfb42f3abc0d0934ef2d2ebed41d5583"
+    }
+  },
+  "environments": [
+    "gym"
+  ],
+  "extract": [
+    "gym.zip"
+  ],
+  "publisher": "https://huggingface.co/datasets/nvidia/Nemotron-RL-Science-v1/tree/cc485d0ec5b53d430a43c756db0a4d6f00dc4cee"
+}

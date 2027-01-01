@@ -1,0 +1,45 @@
+{
+  "pool": "sheetcopilot",
+  "revision": "09d38708a17e6a8a2aac25084849b929de3f04f2",
+  "audit_sha256": "fb821f0fdfc93bcc714dac0b5db42b29ab0f00a0d8097f9d9003a8f1ba43c2d2",
+  "image": {
+    "repo": "spx-sandbox/t28-shared",
+    "tag": "sha-52160dd3fd9effd0694e6fb5",
+    "digest": "sha256:52160dd3fd9effd0694e6fb5d5f75f4f62f501491649e67dae738bf75c44a094"
+  },
+  "verifier_files": {
+    "runner.py": "ff995dea55cccc5ef047b886496ef6642889709cbbfc58b31972a6dd2c9f3ca6",
+    "engine.zip": "07fab4dd05e99bc97f5f169934c438b583e321ee8634316474d72304df7458c7"
+  },
+  "archive": "63c2702ecdf9dee7b6ab6824551263ee72273ad87285b243b06077d9ec9143be",
+  "pool_index": {
+    "count": 221,
+    "sha256": "c2eeca797084ab42305002c7b845feb5c66c0ed6716ca8357e852a7b6f71128a",
+    "index_sha256": "a4b3a020daf180e3897b60e4eab87b91828b69def58ef7fee3adeed5f1c6681e",
+    "bytes": 338734,
+    "source": {
+      "sha256": "c2eeca797084ab42305002c7b845feb5c66c0ed6716ca8357e852a7b6f71128a",
+      "index_sha256": "a4b3a020daf180e3897b60e4eab87b91828b69def58ef7fee3adeed5f1c6681e",
+      "count": 221,
+      "bytes": 338734,
+      "source_sha256": "48cf84ffe6e2cb4e5fa90bb87ef8e9e3e4e1c585f82d92c5db22c224cf1fe58a",
+      "audit_sha256": "fb821f0fdfc93bcc714dac0b5db42b29ab0f00a0d8097f9d9003a8f1ba43c2d2"
+    },
+    "full_count": 221,
+    "rescan_hits": 0,
+    "audit_sha256": "fb821f0fdfc93bcc714dac0b5db42b29ab0f00a0d8097f9d9003a8f1ba43c2d2"
+  },
+  "dataset_id": "sheetcopilot",
+  "ids_sha256": "f2fa3179ef9b156ff71d99d3a4ee08277562897e4af8d6bc6a74179946f2cb76",
+  "assets": {
+    "09d38708a17e6a8a2aac25084849b929de3f04f2.zip": {
+      "sha256": "63c2702ecdf9dee7b6ab6824551263ee72273ad87285b243b06077d9ec9143be"
+    },
+    "engine.zip": {
+      "sha256": "07fab4dd05e99bc97f5f169934c438b583e321ee8634316474d72304df7458c7"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://github.com/BraveGroup/SheetCopilot/tree/09d38708a17e6a8a2aac25084849b929de3f04f2"
+}

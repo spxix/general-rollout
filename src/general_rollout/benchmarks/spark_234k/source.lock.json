@@ -1,0 +1,28 @@
+{
+  "pool": "spark_234k",
+  "revision": "9cbf7513c53bdb8d0074906d7db92edeb97aa706",
+  "audit_sha256": "4e611a57906ee1e0415d48fc48d8e6d08fde6f59834e10abba2cf4f0553163a1",
+  "pool_index": {
+    "count": 600,
+    "sha256": "81106b0852ac873c33eddecd49a372d17fd0643d9bf6b856a4727ffb78ee0be2",
+    "index_sha256": "0fe3acf41eaeb3f63aa16eb2ec45ae492b23332efcd5fb3c0534603118e88575",
+    "bytes": 6998997,
+    "source": {
+      "sha256": "81106b0852ac873c33eddecd49a372d17fd0643d9bf6b856a4727ffb78ee0be2",
+      "index_sha256": "0fe3acf41eaeb3f63aa16eb2ec45ae492b23332efcd5fb3c0534603118e88575",
+      "count": 600,
+      "bytes": 6998997,
+      "source_sha256": "794db3da654a467ea28810997d841412274b36ff8e0501f721e0f307dda0c22e",
+      "audit_sha256": "4e611a57906ee1e0415d48fc48d8e6d08fde6f59834e10abba2cf4f0553163a1"
+    },
+    "full_count": 600,
+    "rescan_hits": 0,
+    "audit_sha256": "4e611a57906ee1e0415d48fc48d8e6d08fde6f59834e10abba2cf4f0553163a1"
+  },
+  "dataset_id": "spark_234k",
+  "ids_sha256": "cbf7a1f843813d036fb0db51ea530263325a75524e2a8adb1fb8aa8dc60bfcc4",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/OpenDataArena/Spark-234K/tree/9cbf7513c53bdb8d0074906d7db92edeb97aa706"
+}

@@ -1,0 +1,50 @@
+{
+  "pool": "lego",
+  "revision": "d0821c2e67f4a735b04c9f308ec7c80605bc9007",
+  "audit_sha256": "572220095f9e211ef10c51c57cfc6f38f91f451401b76cd9886fd736f44ae631",
+  "image": {
+    "repo": "spx-sandbox/t28-shared",
+    "tag": "sha-52160dd3fd9effd0694e6fb5",
+    "digest": "sha256:52160dd3fd9effd0694e6fb5d5f75f4f62f501491649e67dae738bf75c44a094"
+  },
+  "verifier_files": {
+    "runner.py": "2f1c114687ef29e0b825ef30883f4d3f3132d3e65007da1b34136f417b872dcc",
+    "bridge.py": "273167e0fbeb8dc5cb0920ef3853bbbc7fd4cb402dad572370494a3ccc085165"
+  },
+  "fixtures_sha256": "2004d4729e1ee202723ddff71f8d52d29512fe2b08ff1fcdff3525262f18d23a",
+  "bootstrap": "f1fd398c4e6d4cfada32f4f1171b1ebd6fab6a2a9983c69821bf1d61de81297f",
+  "supplement_sha256": "f81f9c0f854416280170f836bbf01e1351af8e6b5348205f9643fae3cc59a1f4",
+  "pool_index": {
+    "count": 13498,
+    "sha256": "594fbb837266391cb6514a9c72c3bdccafb59754de48e7badd36c40f6c927d7c",
+    "index_sha256": "2006042ee998430f5bc219945e882695565f79149890c21be9ec7d60396af2e8",
+    "bytes": 49055992,
+    "source": {
+      "sha256": "594fbb837266391cb6514a9c72c3bdccafb59754de48e7badd36c40f6c927d7c",
+      "index_sha256": "2006042ee998430f5bc219945e882695565f79149890c21be9ec7d60396af2e8",
+      "count": 13498,
+      "bytes": 49055992,
+      "source_sha256": "0a0d6367de029d661e3ea633810cccf0a195fec12f89f294b66bf44e02188e05",
+      "audit_sha256": "572220095f9e211ef10c51c57cfc6f38f91f451401b76cd9886fd736f44ae631"
+    },
+    "full_count": 13498,
+    "rescan_hits": 0,
+    "audit_sha256": "572220095f9e211ef10c51c57cfc6f38f91f451401b76cd9886fd736f44ae631"
+  },
+  "dataset_id": "terminal_lego_15k_v1_1",
+  "ids_sha256": "4e737ce002e43a92eca320e0f1b8b0a1f1f1da65051772575f1909df162eeebf",
+  "assets": {
+    "fixtures.bin": {
+      "sha256": "2004d4729e1ee202723ddff71f8d52d29512fe2b08ff1fcdff3525262f18d23a"
+    },
+    "rebuild.bin": {
+      "sha256": "f81f9c0f854416280170f836bbf01e1351af8e6b5348205f9643fae3cc59a1f4"
+    },
+    "wrappers.gz": {
+      "sha256": "08a9fdd738b4c9f3c5ec2631ae69c22aa9691267c5bb99b0366b4c6ac944e15d"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/TMaxxx/agent-task-terminal-lego-15k-v1.1/tree/d0821c2e67f4a735b04c9f308ec7c80605bc9007"
+}

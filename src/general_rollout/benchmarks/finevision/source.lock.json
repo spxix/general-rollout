@@ -1,0 +1,149 @@
+{
+  "pool": "finevision",
+  "kind": "finevision",
+  "pool_index": {
+    "count": 54231,
+    "sha256": "6f5a007321f9de63cde8abcd1499a6fda03f4c78841513c463f84e61944d843d",
+    "index_sha256": "7229b3ab24f3ebf42e09c5795f0de5260c95c96f65062145794b3712e88167d9",
+    "bytes": 20114274,
+    "source": {
+      "count": 54231,
+      "sha256": "6f5a007321f9de63cde8abcd1499a6fda03f4c78841513c463f84e61944d843d",
+      "index_sha256": "7229b3ab24f3ebf42e09c5795f0de5260c95c96f65062145794b3712e88167d9",
+      "blacklist_sha256": "50ffe7602d0b346e008e34067fb5188e6b9852ebe1e361dab1259dd7b469bc80",
+      "audit_sha256": "9529a2c986d545e021b0de8650f2e0d28d52503cde28f3fb04e636e51d52de3c"
+    },
+    "full_count": 54231,
+    "rescan_hits": 0,
+    "audit_sha256": "9529a2c986d545e021b0de8650f2e0d28d52503cde28f3fb04e636e51d52de3c"
+  },
+  "dataset_id": "finevision",
+  "ids_sha256": "39d6c8a9ec73894e38f5dc14b00efbe7162ba0ec776ab7e9f0cb59372d0dd247",
+  "assets": {
+    "publisher/HuggingFaceM4/FineVision/chartqa/train-00000-of-00002.parquet": {
+      "sha256": "1611a6f153ecab2a4fbd6d06f26b9cf3065c1e82f4210f3b3d681ca2d28d8792"
+    },
+    "publisher/HuggingFaceM4/FineVision/chartqa/train-00001-of-00002.parquet": {
+      "sha256": "fdf659c935a43d4e144e365d0f702970c56f0f28a8a75ecca3e5d5efd8d4b4f5"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00000-of-00025.parquet": {
+      "sha256": "d9c017a1047cc674194917c5ae02ca894ed6dc8456ab7cc949970d1d623d5bf4"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00001-of-00025.parquet": {
+      "sha256": "277ca2a545f36a0e57d7ba876ad2ffe372469db500511f1c1cc6d66ea0ec03da"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00002-of-00025.parquet": {
+      "sha256": "72f900e7239ce146691ee5748c1a32229411591b9ec5db713c11ed21664dfc9d"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00003-of-00025.parquet": {
+      "sha256": "193349e7a0f2d10ae20f9c7af8972071cd691833e77892c5534b96775f565212"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00004-of-00025.parquet": {
+      "sha256": "539fb6b18cf7ff57be55ec8c7884d80cb619b4bb6cd316de77ad15c003a8e638"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00005-of-00025.parquet": {
+      "sha256": "c854e505324288fe6d498bd78e9802950c5295d47410781e472c86eee3b43fb1"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00006-of-00025.parquet": {
+      "sha256": "21b544f8ff46263c6ed3cb35161a9083daa586a963a8b5bf80c314da4bc16759"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00007-of-00025.parquet": {
+      "sha256": "083ff7a66d43cf8a1c5efad4180f7117ac179150be4171488a9b2ce9d0ba7064"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00008-of-00025.parquet": {
+      "sha256": "1613a6117c876d7cdceb67f4d6d5ce306ff8fd38a750b620fd00168651142294"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00009-of-00025.parquet": {
+      "sha256": "69935deadb8e3de177fb3aa2a096157e03d2921cc90d54f3e1de640d2a75658c"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00010-of-00025.parquet": {
+      "sha256": "28df944373836edbfcf35e9ebc97f6d32e4ee67175b2d1402d4432e7c82d6caf"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00011-of-00025.parquet": {
+      "sha256": "46ef57b400971e5c3248645635d6e6486e224cd5b67045f4ad209a5dfa8b9f52"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00012-of-00025.parquet": {
+      "sha256": "afa772394d9b488505d0e8af5fd0eace3eacf20bf0dd2dcb8de9eb47ddb541eb"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00013-of-00025.parquet": {
+      "sha256": "94bc3fbbe8346b02d98164954247acfc9cd693306cd90c3b2c0be0e32eac1194"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00014-of-00025.parquet": {
+      "sha256": "05e7927c67f13b766b15b4b03047d52b707dd957fb1b8d0803ad3cc0b57f514c"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00015-of-00025.parquet": {
+      "sha256": "c9b0103808c3c79129f95f1633ac4f31d4ca97a49358cf52318b24e945ddd39d"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00016-of-00025.parquet": {
+      "sha256": "df93e60ca6e181e288a572cd448c608f397c3b45b9033049157b2f282ebb196b"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00017-of-00025.parquet": {
+      "sha256": "3067b784388696e10852e7e6004c68b28f2c834ecd13e49177c03fcbad58ce9a"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00018-of-00025.parquet": {
+      "sha256": "c617dc7eb649fdcb97026ae012bdbaa7a1c361fefedcd3f30e040623bc82fb1b"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00019-of-00025.parquet": {
+      "sha256": "6d698a83e4fa0683aa2439f4a989316fa4d9b928c61959cc42caef42f4047e73"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00020-of-00025.parquet": {
+      "sha256": "921b21c78eecf8752db8b7122690b8030529e9afff46be70eacefeee0f65f926"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00021-of-00025.parquet": {
+      "sha256": "771b17a7e698ccf3c2a91d91fc925bcf9ee0960336a72885feac3f79daea1e97"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00022-of-00025.parquet": {
+      "sha256": "e6ab7e55e02f531882ac9109a8aa431e2c5e080caf2420717b768146b39208fb"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00023-of-00025.parquet": {
+      "sha256": "99ccd81ee5ce67294eb658428da10e7d7816e48ac135dd166e4239c7fd5ae9bf"
+    },
+    "publisher/HuggingFaceM4/FineVision/docvqa/train-00024-of-00025.parquet": {
+      "sha256": "b8db986615dd47f78273a0c2b855de49202b4e472b0dac5966704e48d9557de9"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00000-of-00009.parquet": {
+      "sha256": "587a6983f17e711eab946db4b148ad0df34882180501173ac162d8d4066eaa70"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00001-of-00009.parquet": {
+      "sha256": "897275a16e99e961df9b15d34c7c7997e0c741af0339de88c9ec9173d45b9431"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00002-of-00009.parquet": {
+      "sha256": "0d725f89587e08d73fcb6f54d28b70bdca573f91610458eda24a1d186b4c12ae"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00003-of-00009.parquet": {
+      "sha256": "41018290948504af15d768916af3d692c02531097c437819a2c9d0e782c4ca39"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00004-of-00009.parquet": {
+      "sha256": "db69004c91245e1fcd9cc21ab639edc4d451721fb3a36cb14637d4addda65b2c"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00005-of-00009.parquet": {
+      "sha256": "ba2cbbed69490fa457a66d4b398f05ff9e8b70bb371aabaa88b550ba95ff26bc"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00006-of-00009.parquet": {
+      "sha256": "0d0790adc699caafba103b8ce7062102ce7c945191ba78dc235fdd793bbac492"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00007-of-00009.parquet": {
+      "sha256": "a798cd636a24f2c077d386670c4d93409301a3092c5e3e786efdb024cd909e50"
+    },
+    "publisher/HuggingFaceM4/FineVision/infographic_vqa/train-00008-of-00009.parquet": {
+      "sha256": "55cc24122aae3614fe3d05e71246a4b1f02c493ecaf0ad56fd80e79f439eae49"
+    },
+    "publisher/HuggingFaceM4/FineVision/textvqa/train-00000-of-00005.parquet": {
+      "sha256": "01fad4a415b5d33d18452fbf84c74b8c10dc7a2952487cbb67e5d70eba7091be"
+    },
+    "publisher/HuggingFaceM4/FineVision/textvqa/train-00001-of-00005.parquet": {
+      "sha256": "6d46b1c47273b0881f88a76bac2c5134b93a99314bc16a61b7f1dc65a59d7e5c"
+    },
+    "publisher/HuggingFaceM4/FineVision/textvqa/train-00002-of-00005.parquet": {
+      "sha256": "cff9d36a9325cc091f4e8b72fb1c66e7e838f28b8b3763c1f4175c038ad19b14"
+    },
+    "publisher/HuggingFaceM4/FineVision/textvqa/train-00003-of-00005.parquet": {
+      "sha256": "4c5a9ca21282b2f7344310bd50aadd50f61f79114e6b7dff7aeba64fe0db4264"
+    },
+    "publisher/HuggingFaceM4/FineVision/textvqa/train-00004-of-00005.parquet": {
+      "sha256": "512f834fc604cc4ccbf38a2282fedc88c74763238b633fd63570751c8924fc45"
+    }
+  },
+  "environments": [],
+  "extract": []
+}

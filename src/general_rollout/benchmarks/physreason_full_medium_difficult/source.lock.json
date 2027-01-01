@@ -1,0 +1,28 @@
+{
+  "pool": "phys",
+  "revision": "b63b7fa6e6bc99563038cafb1e136b060da2f91d",
+  "audit_sha256": "28d68833a33a15ff09d9f70e99bd5ec5065a1143ad0af5b545eef16235b445b0",
+  "pool_index": {
+    "count": 558,
+    "sha256": "81e8cfdf98d0863268a428eccc8635a95555a243daf98148af3c76dcfeb12d10",
+    "index_sha256": "141c7799dcb3ed3c14de9eea3c2554748fdc6667767048d4d0d1ff464a4bed15",
+    "bytes": 22411721,
+    "source": {
+      "sha256": "81e8cfdf98d0863268a428eccc8635a95555a243daf98148af3c76dcfeb12d10",
+      "index_sha256": "141c7799dcb3ed3c14de9eea3c2554748fdc6667767048d4d0d1ff464a4bed15",
+      "count": 558,
+      "bytes": 22411721,
+      "source_sha256": "ffce951b8a135496ead8e36bc0e09f87499709ff3c448a126c582baddfe58100",
+      "audit_sha256": "28d68833a33a15ff09d9f70e99bd5ec5065a1143ad0af5b545eef16235b445b0"
+    },
+    "full_count": 558,
+    "rescan_hits": 0,
+    "audit_sha256": "28d68833a33a15ff09d9f70e99bd5ec5065a1143ad0af5b545eef16235b445b0"
+  },
+  "dataset_id": "physreason_full_medium_difficult",
+  "ids_sha256": "e10e994bb7f2017ef73d116158ed832c2ea638daf5548b55c75b14e7b16faf89",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/zhibei1204/PhysReason/tree/b63b7fa6e6bc99563038cafb1e136b060da2f91d"
+}

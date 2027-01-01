@@ -1,0 +1,148 @@
+{
+  "index_sha256": "5e63545d1f49126a1b0d411b84a390073941d562f65bdbb2739844d5451a6ce8",
+  "order": [
+    "appworld_0_2_0_train",
+    "arena_human_preference_140k",
+    "bigcodebench_v0_1_0_hf_complete_python",
+    "chartqa",
+    "cisco_rl_reasoning",
+    "collie_v1",
+    "deepcoder_preview_dataset_python",
+    "deepmath_103k",
+    "docvqa",
+    "dr_tulu2_finance",
+    "dr_tulu2_web",
+    "envfactory_rl",
+    "finqa",
+    "geometry3k",
+    "hotpotqa_v1_distractor",
+    "if_multi_constraints_upto5",
+    "infographicvqa",
+    "kodcode_v1_algorithm_data_structure_python",
+    "terminal_lego_15k_v1_1",
+    "mathconstruct",
+    "classicalmechanicsv1",
+    "multi_if_chinese",
+    "nemotron_terminal_synthetic_tasks_skill_based",
+    "nemotron_rl_instruction_following",
+    "nemotron_sft_math_v4",
+    "officerl_500_synth_doc_word_powerpoint",
+    "openresearcher",
+    "openthoughts_agent_v1_rl",
+    "orbit_20k",
+    "physreason_full_medium_difficult",
+    "polymath",
+    "sand_math_train_500",
+    "nemotron_rl_science_v1_so_openq_no_tools",
+    "nemotron_rl_science_v1_so_openq_python",
+    "scienceworld_1_2_3_train",
+    "sequor_everything",
+    "sheetcopilot",
+    "spark_234k",
+    "tat_qa",
+    "textvqa",
+    "traj2task",
+    "nemotron_rl_agent_workplace_assistant",
+    "gpqa_diamond",
+    "aime_2026",
+    "hmmt_feb_2026",
+    "finevision",
+    "nemotron_rl_structured_outputs_v2",
+    "swe_smith_multilingual",
+    "ultraterminal",
+    "traj2task_audit",
+    "traj2task_builder"
+  ],
+  "image_inputs": [
+    "chartqa",
+    "docvqa",
+    "geometry3k",
+    "infographicvqa",
+    "physreason_full_medium_difficult",
+    "textvqa",
+    "finevision"
+  ],
+  "judge": {
+    "model": "deepseek-v4.1-flash-1214",
+    "endpoint_sha256": "b7e839ffffb4f7bfb239335ccf0add199eef9318f791f9406d005972bb46fb0a"
+  },
+  "dind": {
+    "outer_sandbox": {
+      "cpuMillis": 4000,
+      "memoryMiB": 12288,
+      "ephemeralStorageGiB": 50
+    },
+    "inner_container": {
+      "cpu": 2,
+      "memory_mib": 8192
+    },
+    "overrides": {
+      "bigcodebench_v0_1_0_hf_complete_python": {
+        "inner_container": {
+          "cpu": 2,
+          "memory_mib": 2048
+        }
+      },
+      "deepcoder_preview_dataset_python": {
+        "inner_container": {
+          "cpu": 2,
+          "memory_mib": 2048
+        }
+      },
+      "kodcode_v1_algorithm_data_structure_python": {
+        "inner_container": {
+          "cpu": 2,
+          "memory_mib": 2048
+        }
+      },
+      "mathconstruct": {
+        "inner_container": {
+          "cpu": 2,
+          "memory_mib": 2048
+        }
+      },
+      "openresearcher": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 70
+        }
+      },
+      "sheetcopilot": {
+        "inner_container": {
+          "cpu": 2,
+          "memory_mib": 4096
+        }
+      },
+      "traj2task": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 100
+        }
+      },
+      "swe_smith_multilingual": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 100
+        }
+      },
+      "traj2task_builder": {
+        "outer_sandbox": {
+          "ephemeralStorageGiB": 100
+        }
+      }
+    }
+  },
+  "solve_timeout_sec": 10800,
+  "tool_limits": {
+    "contextWindow": 360000,
+    "maxTokens": 65536,
+    "reserveTokens": 32768
+  },
+  "single_turn_context_window": 400000,
+  "single_turn_max_tokens": 262144,
+  "thinking_level": "max",
+  "sampling_params": {
+    "temperature": 1.0,
+    "top_p": 1.0
+  },
+  "builds": {
+    "abralite": "6298501d29ee0d22bad64d84a379c809063bbe0b89f719d2763644cf995bf6dc"
+  }
+}

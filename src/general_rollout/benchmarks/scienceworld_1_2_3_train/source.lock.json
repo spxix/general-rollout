@@ -1,0 +1,57 @@
+{
+  "pool": "scienceworld",
+  "revision": "1.2.3",
+  "audit_sha256": "95573533019cd119e8576ec3e1b5a636ed287a796ae698c422d4c36d7098aee1",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "packages": {
+    "science.zip": {
+      "file": "scienceworld-1.2.3-py3-none-any.whl",
+      "sha256": "e9737b9d099bfaad90ef053ad6ac1d795e2063ed320efdfc0e9d9c8b5bebf419"
+    },
+    "runtime.zip": {
+      "file": "jdk4py-17.0.9.2-0-py3-none-manylinux1_x86_64.whl",
+      "sha256": "d9e5235e110182b9291ea09da413309b19dcf12d104d9aa3624abe210e593d7c"
+    },
+    "bridge.zip": {
+      "file": "py4j-0.10.9.9-py2.py3-none-any.whl",
+      "sha256": "c7c26e4158defb37b0bb124933163641a2ff6e3a3913f7811b0ddbe07ed61533"
+    }
+  },
+  "pool_index": {
+    "count": 1464,
+    "sha256": "9b0b6603c1428da2d451d432dee625be654f7db743f3e05351479ad3425e5d92",
+    "index_sha256": "50a0203f2bac239abf881bcdae1150df5d038e05a0087928ad74caf31b7332c6",
+    "bytes": 1723099,
+    "source": {
+      "sha256": "9b0b6603c1428da2d451d432dee625be654f7db743f3e05351479ad3425e5d92",
+      "index_sha256": "b6370efc34cd1ccac42c81f0cf289a2ef22a82a80a9dc893f2e98c616d9d6602",
+      "count": 1464,
+      "bytes": 1724277,
+      "source_sha256": "f5782cd582aef5968b1356cc35743c906070532290cbea05ccaafcae26037a12",
+      "audit_sha256": "95573533019cd119e8576ec3e1b5a636ed287a796ae698c422d4c36d7098aee1"
+    },
+    "full_count": 1464,
+    "rescan_hits": 0,
+    "audit_sha256": "95573533019cd119e8576ec3e1b5a636ed287a796ae698c422d4c36d7098aee1"
+  },
+  "dataset_id": "scienceworld_1_2_3_train",
+  "ids_sha256": "882c85974f270c3a55b12b0b7ba606acd7e497c694d7b58b0bae8276551887e3",
+  "assets": {
+    "jdk4py-17.0.9.2-0-py3-none-manylinux1_x86_64.whl": {
+      "sha256": "d9e5235e110182b9291ea09da413309b19dcf12d104d9aa3624abe210e593d7c"
+    },
+    "py4j-0.10.9.9-py2.py3-none-any.whl": {
+      "sha256": "c7c26e4158defb37b0bb124933163641a2ff6e3a3913f7811b0ddbe07ed61533"
+    },
+    "scienceworld-1.2.3-py3-none-any.whl": {
+      "sha256": "e9737b9d099bfaad90ef053ad6ac1d795e2063ed320efdfc0e9d9c8b5bebf419"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://pypi.org/project/scienceworld/1.2.3/"
+}

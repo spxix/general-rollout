@@ -1,0 +1,32 @@
+{
+  "pool": "deepcoder",
+  "kind": "deepcoder",
+  "revision": "eedfda9148ec0bf75aec0760bbaee0a654e2a681",
+  "verifier_image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 23894,
+    "sha256": "65aceeb25a2a2dc828227769856497da11f06c1ac1c834765609ef44400346da",
+    "index_sha256": "47664e0ebdded79713971fbc5835877ad96705dcf1d266a1cbeac2ddc687733e",
+    "bytes": 8930808052,
+    "source": {
+      "sha256": "65aceeb25a2a2dc828227769856497da11f06c1ac1c834765609ef44400346da",
+      "index_sha256": "a1de0d7d9a9dab8c69173f358891ce6778f5140ccc806a40bceb95a1d8227fd6",
+      "count": 23894,
+      "bytes": 8930808052,
+      "source_sha256": "5dff93cb8348c697a24ff92a4d3c9f9f4cdb7a39bd3ac3bc4fda2fadc0d8a0aa"
+    },
+    "full_count": 23894,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "deepcoder_preview_dataset_python",
+  "ids_sha256": "7ee7db6805d7a359e42d0fd16a12a9b2b51118f4bf5f881a95670d8c5e2444da",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/agentica-org/DeepCoder-Preview-Dataset/tree/177913a7bd43791646ef6a43645caa3c871ab3db"
+}

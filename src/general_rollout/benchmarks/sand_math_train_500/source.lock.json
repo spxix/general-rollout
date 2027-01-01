@@ -1,0 +1,31 @@
+{
+  "pool": "sand_math",
+  "revision": "deb9b3de36297b3fcc7ee64a8ca7d0020854165c",
+  "audit_sha256": "2f7f64f3c1f6094d28c5de331823576d977e3d9d8568091d1c54c81adf7348e9",
+  "kind": "deepmath",
+  "pool_index": {
+    "count": 402,
+    "sha256": "5ade5a057c4579f10cd72a5aa8426ba1c8cf1bf131fe37f08e1034412b7bf2ed",
+    "index_sha256": "79e0523a010c37fb6a2813e63d27ac6c46bf49f3b6b42b23cf76ce643a4868aa",
+    "bytes": 173634,
+    "source": {
+      "sha256": "5ade5a057c4579f10cd72a5aa8426ba1c8cf1bf131fe37f08e1034412b7bf2ed",
+      "index_sha256": "79e0523a010c37fb6a2813e63d27ac6c46bf49f3b6b42b23cf76ce643a4868aa",
+      "count": 402,
+      "bytes": 173634,
+      "source_sha256": "e439d5cb17108e7b12583d78381a373ca8adf28f09543d4a61ba5b118880e641",
+      "audit_sha256": "2f7f64f3c1f6094d28c5de331823576d977e3d9d8568091d1c54c81adf7348e9"
+    },
+    "full_count": 402,
+    "rescan_hits": 0,
+    "audit_sha256": "2f7f64f3c1f6094d28c5de331823576d977e3d9d8568091d1c54c81adf7348e9"
+  },
+  "dataset_id": "sand_math_train_500",
+  "ids_sha256": "78f0b8da9fd1c0fb22eb5a74757f5ec46d7abff0365771c7330a4a3e81ce1c28",
+  "assets": {},
+  "environments": [
+    "validators"
+  ],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/amd/SAND-MATH/tree/deb9b3de36297b3fcc7ee64a8ca7d0020854165c"
+}

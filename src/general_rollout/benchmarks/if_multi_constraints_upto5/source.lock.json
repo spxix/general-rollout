@@ -1,0 +1,34 @@
+{
+  "pool": "ifevalg",
+  "kind": "ifevalg",
+  "pool_index": {
+    "count": 79454,
+    "sha256": "7357f20dbc25205a1fc83f46896ba7518af9c38b536b9c7adfb81678972f43de",
+    "index_sha256": "56f8b16cff64ef2411256c72fd3f955a0e5e3b8b81e9db8247481cec9e43dda3",
+    "bytes": 111443457,
+    "source": {
+      "sha256": "7357f20dbc25205a1fc83f46896ba7518af9c38b536b9c7adfb81678972f43de",
+      "index_sha256": "21c3d8b2b939ec13047a8caf7048ade147d44ab3f71693cd5371057b68e37751",
+      "count": 79454,
+      "bytes": 111443457,
+      "source_sha256": "bff54c120c22cb250fdf8134cc167f24d88da3233ad73d72f9ce8336a4054f58"
+    },
+    "full_count": 79454,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "if_multi_constraints_upto5",
+  "ids_sha256": "c68dcaa92a865bc2d17d70915956c68d4525584b18dd296ecc57242315a6a953",
+  "assets": {
+    "validator.zip": {
+      "sha256": "5f2f16be1926b40ba91a417421426cc2ae135b94badd63d04c2ea9935a973ec8"
+    }
+  },
+  "environments": [
+    "validators"
+  ],
+  "extract": [
+    "validator.zip"
+  ],
+  "publisher": "https://huggingface.co/datasets/allenai/IF_multi_constraints_upto5/tree/2e3a77407b7fce69f95b248d64a884e3ae1c2423"
+}

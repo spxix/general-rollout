@@ -8,14 +8,13 @@ from general_rollout.engine import grade
 from general_rollout.engine.archive import material
 from general_rollout.engine.errors import InconclusiveVerifier
 from general_rollout.engine.files import encoded, read, sha
-from general_rollout.paths import RAW
 
 
 def recorded_verification(batch, s, meta, mod, ref, a, files):
     """Re-evaluate archived test evidence only. A changed verifier needs a fresh sandbox."""
     proof = read(batch / s.path / "verification.json")
     receipt, logs = grade.original(batch, s, proof, "verify")
-    data, spec, timeout = mod.verify_input(RAW / s.dataset, s.case, ref, a, files)
+    data, spec, timeout = grade.verification_material(mod, s, ref, a, files)
     verified = receipt["receipt"]
     need(verified["verification"] == spec)
     need(

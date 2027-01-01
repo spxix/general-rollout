@@ -1,0 +1,33 @@
+{
+  "pool": "envfactory_rl",
+  "revision": "963ec0607c016b7fafbd81570987daaf8d571153",
+  "audit_sha256": "487e3626e5ac3ffca5f9c8bcb82bb4fcb6c4568faa7aafd6bd78d292b252694f",
+  "image": {
+    "repo": "spx-sandbox/dr-tulu2-search",
+    "digest": "sha256:c29afa28cd5da85fd3bf146c0a922bcd16d10277eaceac2cae3780939e46c06b",
+    "tag": "original-bdb6031a4f50266d"
+  },
+  "pool_index": {
+    "count": 250,
+    "sha256": "53feb137e9feba6309f2f1a586f653febe3d686d6ef3c0b419241d6d52982e01",
+    "index_sha256": "df232a9131698d7b66ada5f99d8da98a10cdd8a19253527213fea07bc5713319",
+    "bytes": 15849853,
+    "source": {
+      "sha256": "53feb137e9feba6309f2f1a586f653febe3d686d6ef3c0b419241d6d52982e01",
+      "index_sha256": "df232a9131698d7b66ada5f99d8da98a10cdd8a19253527213fea07bc5713319",
+      "count": 250,
+      "bytes": 15849853,
+      "source_sha256": "f386afec0958839452fd36fc716b020ab34914849557d96a9fe1cbb567748b2b",
+      "audit_sha256": "487e3626e5ac3ffca5f9c8bcb82bb4fcb6c4568faa7aafd6bd78d292b252694f"
+    },
+    "full_count": 250,
+    "rescan_hits": 0,
+    "audit_sha256": "487e3626e5ac3ffca5f9c8bcb82bb4fcb6c4568faa7aafd6bd78d292b252694f"
+  },
+  "dataset_id": "envfactory_rl",
+  "ids_sha256": "8c1552b1a6d0b22cfca837ae9b7369ea54f2a4227f151ed59b568fc7e3f1d01d",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/LARK-Lab/EnvFactory-RL/tree/963ec0607c016b7fafbd81570987daaf8d571153"
+}

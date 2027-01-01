@@ -1,0 +1,39 @@
+{
+  "revision": "1c3b656c428850f908a9d33d39b44d3b3cd51dfe",
+  "image": {
+    "repo": "spx-sandbox/nemo-gym-workplace",
+    "digest": "sha256:93a89f94cbc28e0fcb99799169952d080a2b3ea41227052dcbfdf948e857d101",
+    "tag": "guest-c0201ba900b286a6"
+  },
+  "pool": "workplace",
+  "pool_index": {
+    "count": 1800,
+    "sha256": "287a68a8b1e65ab340d3e58a33c36519fa23c253911fe0e18974409e716da556",
+    "index_sha256": "83cf1be23114f7d3979b9ace99d3a06e95aaffc2c036d728074dc541011fe41e",
+    "bytes": 30145547,
+    "source": {
+      "sha256": "287a68a8b1e65ab340d3e58a33c36519fa23c253911fe0e18974409e716da556",
+      "index_sha256": "83cf1be23114f7d3979b9ace99d3a06e95aaffc2c036d728074dc541011fe41e",
+      "count": 1800,
+      "bytes": 30145547,
+      "source_sha256": "02767c4fea5c06f9936ad93ed8499876d080f2fe20e0f551458cb8d7108c1adf"
+    },
+    "full_count": 1800,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "nemotron_rl_agent_workplace_assistant",
+  "ids_sha256": "13d1357d3c4cae7ba7c2d5be588c4fefb100b13c8a943a68b995fa4a7365561b",
+  "assets": {
+    "gym.zip": {
+      "sha256": "b3ee78a498790efc173c4aa3156f34ba59cbd4e761198c0b5282159cec368712"
+    }
+  },
+  "environments": [
+    "gym"
+  ],
+  "extract": [
+    "gym.zip"
+  ],
+  "publisher": "https://huggingface.co/datasets/nvidia/Nemotron-RL-agent-workplace_assistant/tree/17d18b4e0e1e3960777bd54b2691da0dd93f83ed"
+}

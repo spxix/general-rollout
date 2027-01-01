@@ -1,0 +1,57 @@
+{
+  "pool": "kodcode",
+  "revision": "97d81f0695ddd7c5c02bfe16436db9a17a4a21e5",
+  "audit_sha256": "871546d98ba42eb2773e7b0eba57b972968818fd922ac5e4f18e1143fb41e7ff",
+  "verifier_files": {
+    "runner.py": "b739ad1214ee7a017aaeb00a01547d643b7bbdedcdd6ed793c9495ab70105080",
+    "iniconfig-2.3.1-py3-none-any.whl": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+    "packaging-26.4-py3-none-any.whl": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+    "pluggy-1.7.0-py3-none-any.whl": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+    "pygments-2.21.0-py3-none-any.whl": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+    "pytest-8.4.2-py3-none-any.whl": "872f880de3fc3a5bdc88a11b39c9710c3497a547cfa9320bc3c5e62fbf272e79"
+  },
+  "verifier_image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 59997,
+    "sha256": "81715bfa9337691a722b3b52ff33aa11b3a5a31eef2cefc4fa2047d482d38c83",
+    "index_sha256": "81e7ad5126c568371aab89ba4271cf0a0372e4b5d7b96e717623d8273db2a611",
+    "bytes": 181481286,
+    "source": {
+      "sha256": "81715bfa9337691a722b3b52ff33aa11b3a5a31eef2cefc4fa2047d482d38c83",
+      "index_sha256": "81e7ad5126c568371aab89ba4271cf0a0372e4b5d7b96e717623d8273db2a611",
+      "count": 59997,
+      "bytes": 181481286,
+      "source_sha256": "452ff8af2ed76b06b5afc02ae48eb1b3da3ada73c36fc6ddbf8f15da4907c653",
+      "audit_sha256": "871546d98ba42eb2773e7b0eba57b972968818fd922ac5e4f18e1143fb41e7ff"
+    },
+    "full_count": 59997,
+    "rescan_hits": 0,
+    "audit_sha256": "871546d98ba42eb2773e7b0eba57b972968818fd922ac5e4f18e1143fb41e7ff"
+  },
+  "dataset_id": "kodcode_v1_algorithm_data_structure_python",
+  "ids_sha256": "cfa5ca89cf159acdfed63a1980f238aa96a44112c08c969f6dd3b8be3f1b2750",
+  "assets": {
+    "wheels/iniconfig-2.3.1-py3-none-any.whl": {
+      "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7"
+    },
+    "wheels/packaging-26.4-py3-none-any.whl": {
+      "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+    },
+    "wheels/pluggy-1.7.0-py3-none-any.whl": {
+      "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec"
+    },
+    "wheels/pygments-2.21.0-py3-none-any.whl": {
+      "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+    },
+    "wheels/pytest-8.4.2-py3-none-any.whl": {
+      "sha256": "872f880de3fc3a5bdc88a11b39c9710c3497a547cfa9320bc3c5e62fbf272e79"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/KodCode/KodCode-V1/tree/97d81f0695ddd7c5c02bfe16436db9a17a4a21e5"
+}

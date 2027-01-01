@@ -1,0 +1,26 @@
+{
+  "pool": "arena",
+  "kind": "arena",
+  "pool_index": {
+    "count": 111122,
+    "sha256": "9727b2743e86c86f321ba92073ca42aade7bbf64b24b8bad44e8e297431c71c9",
+    "index_sha256": "d418872501b342ff9c354aa93ce9797e0c15fc889d10417d4fc97c1e32b330ce",
+    "bytes": 59651000,
+    "source": {
+      "sha256": "9727b2743e86c86f321ba92073ca42aade7bbf64b24b8bad44e8e297431c71c9",
+      "index_sha256": "93212b70517346bee2e14750bd187ce6eee53ca7c3bc2c512849836f5c5fe2c5",
+      "count": 111122,
+      "bytes": 59651000,
+      "source_sha256": "b9b59488becfdf89f16ae1ae77a621f2401f8d848a51c8a1bb6bb0ec6395a1ef"
+    },
+    "full_count": 111122,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "arena_human_preference_140k",
+  "ids_sha256": "04154d570677c94df30d19cc2107729ec7de8563970e6ddfcce25ba1a7c29cd0",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/lmarena-ai/arena-human-preference-140k/tree/6322995ab34d7c2693e3f47dd13fa5caa0789a74"
+}

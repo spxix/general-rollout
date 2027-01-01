@@ -1,0 +1,28 @@
+{
+  "pool": "deepmath",
+  "kind": "deepmath",
+  "pool_index": {
+    "count": 97988,
+    "sha256": "765d982655753b3da325c9708c57f79a545ec3aff160d71294af1f10fe7ae95f",
+    "index_sha256": "cdb0e420350a75b6932918e6cc438eefd10099fdbb18b21d054ac334989ffb33",
+    "bytes": 32784739,
+    "source": {
+      "sha256": "765d982655753b3da325c9708c57f79a545ec3aff160d71294af1f10fe7ae95f",
+      "index_sha256": "0e801f8439085e6dadd2f727b213ff659aeb2fc4d04f208f8eb71e43896d27f2",
+      "count": 97988,
+      "bytes": 32784739,
+      "source_sha256": "46c298b4ad4cf24b76b63dda46a6bacb29d35b93ad759da97c731ad3fd05772e"
+    },
+    "full_count": 97988,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "deepmath_103k",
+  "ids_sha256": "d292f6067836561c5e0e3878b38aa2ddd4bcfda7ceb672ec2c3125b68a6baff4",
+  "assets": {},
+  "environments": [
+    "validators"
+  ],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/zwhe99/DeepMath-103K/tree/5cf055d1fe3d7a2eb19719ac020211469736ae44"
+}

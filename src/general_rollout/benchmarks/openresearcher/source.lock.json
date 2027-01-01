@@ -1,0 +1,48 @@
+{
+  "pool": "openresearcher",
+  "revision": "1edca18c5d7c9c105762da4f3c5c2b83855b3c6e",
+  "audit_sha256": "a75723fa3d6fafcaa8e497eeec4dde3a38ae782ed393f38c6868d1191e5c0be6",
+  "image": {
+    "digest": "sha256:875088b81f44d6c358f1a54e040aef89b79006515c4ab73c8856e21812c39773",
+    "repo": "spx-sandbox/dr-tulu2-search",
+    "tag": "t39-or-875088b81f44d6c358"
+  },
+  "index_proof": "c316e2fc53560df5434b5ed91e752ecb0dcbd1a70e81ad284e222fd34c3c8c9f",
+  "browser": "785fd6ba5fcbc068daa4a2f07bbe0964f2983c86",
+  "pool_index": {
+    "count": 1000,
+    "sha256": "8f42b9cfe190735963a11ea1e03bc00c76dec7e7cf35e933d9daa5c45fda9bf0",
+    "index_sha256": "9f790a47e6865401a291f00295bfc68184679d6a8c3ad1efd0e1787342915ea7",
+    "bytes": 481008,
+    "source": {
+      "sha256": "8f42b9cfe190735963a11ea1e03bc00c76dec7e7cf35e933d9daa5c45fda9bf0",
+      "index_sha256": "9f790a47e6865401a291f00295bfc68184679d6a8c3ad1efd0e1787342915ea7",
+      "count": 1000,
+      "bytes": 481008,
+      "source_sha256": "2f0b180cd3e247b4732aeebf92183e088b07995ac8aaafb7a837d7aeda2585da",
+      "audit_sha256": "a75723fa3d6fafcaa8e497eeec4dde3a38ae782ed393f38c6868d1191e5c0be6"
+    },
+    "full_count": 1000,
+    "rescan_hits": 0,
+    "audit_sha256": "a75723fa3d6fafcaa8e497eeec4dde3a38ae782ed393f38c6868d1191e5c0be6"
+  },
+  "dataset_id": "openresearcher",
+  "ids_sha256": "1596b81606f502377d6f3cff10721fd5b294a36224a27e0c75be145123f22ea1",
+  "assets": {
+    "upstream/backend.py": {
+      "sha256": "23353df3c946613cdb6e11d70011017ffe87eccb300f50036c523602ffb52bee"
+    },
+    "upstream/data_utils.py": {
+      "sha256": "040db87eb99767d00ee6f39833fd88350557883f8909c16aa5182a551ae9df7d"
+    },
+    "upstream/eval.py": {
+      "sha256": "66b44ba77f0eb345f7c74249cb1595dd99738807c9f35388b9b580d104914585"
+    },
+    "upstream/scripts/deploy_search_service.py": {
+      "sha256": "ca8f7f39d5abbaf87c73d627988510d4f30681465217dea20e2cbb9a5dae303a"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/OpenResearcher/OpenResearcher-Dataset/tree/1edca18c5d7c9c105762da4f3c5c2b83855b3c6e"
+}

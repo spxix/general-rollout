@@ -1,0 +1,34 @@
+{
+  "dataset": "traj2task",
+  "dynamic_source_rel": "source.json",
+  "registry": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com",
+  "runtime_images": [
+    {
+      "repo": "spx-sandbox/traj2task-base",
+      "tag": "node-py-v3",
+      "digest": "sha256:6dbe3cdaa414ca12950c7f26d340ad1fa05a5ef6c27946729d133bcb050c2f97"
+    },
+    {
+      "repo": "spx-sandbox/traj2task-base",
+      "tag": "polyglot-all-v3",
+      "digest": "sha256:fa8aa896402aca77a8d48ac5f85833704ea608dfb943397b78ab5dcafd6b6adf"
+    },
+    {
+      "repo": "spx-sandbox/traj2task-base",
+      "tag": "py-core-v3",
+      "digest": "sha256:d92be096217f42c87e74d2f6c6c0a0e87b863df53eb04614c0b1ea83afad0e59"
+    }
+  ],
+  "dataset_id": "traj2task",
+  "ids_sha256": "92b7cb75402cacf6874f249aedda046f5305439a319db7503d35547d83538bbd",
+  "assets": {
+    "source.json": {
+      "sha256": "c3de31eb51633fe0b093e10b03b4e498d85352cdcf88c9ff1c609847e40b86fb"
+    },
+    "unified-202612-final/tasks.zip": {
+      "sha256": "0c6a10af6c054f070ae9486c45d04af9214725fbeea13f2f8cf5fbcfce871218"
+    }
+  },
+  "environments": [],
+  "extract": []
+}

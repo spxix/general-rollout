@@ -1,0 +1,32 @@
+{
+  "pool": "cisco_rl_reasoning",
+  "revision": "b4539b997dcbeb49cfcbcbdbf5148bedc1a05b04",
+  "audit_sha256": "eb63341a0f594a2971e236140bc81f78b1b2022486720a3aa2950ee3ab139209",
+  "pool_index": {
+    "count": 600,
+    "sha256": "f19cd3032fd78a3c6dd859d2e2399f314a089f1fa6b9430b0b180ee03f55303d",
+    "index_sha256": "d70f429246d459fdd36e56763399248b906f49066133d48d14d1d3aaf76e5502",
+    "bytes": 3597451,
+    "source": {
+      "sha256": "f19cd3032fd78a3c6dd859d2e2399f314a089f1fa6b9430b0b180ee03f55303d",
+      "index_sha256": "d70f429246d459fdd36e56763399248b906f49066133d48d14d1d3aaf76e5502",
+      "count": 600,
+      "bytes": 3597451,
+      "source_sha256": "60bba4eb5e58ea2e59ea99443e445081eedee02e3498b5ce4728b20b0eb1e91a",
+      "audit_sha256": "eb63341a0f594a2971e236140bc81f78b1b2022486720a3aa2950ee3ab139209"
+    },
+    "full_count": 600,
+    "rescan_hits": 0,
+    "audit_sha256": "eb63341a0f594a2971e236140bc81f78b1b2022486720a3aa2950ee3ab139209"
+  },
+  "dataset_id": "cisco_rl_reasoning",
+  "ids_sha256": "e8e3dcd09843b280266f7f4afea6bc477b429f12bab2831b895126ffbd0f36dc",
+  "assets": {
+    "run_judge_results.py": {
+      "sha256": "a796e74d6e58beab3bd88f46182f599443a102308b2d1c7e0b4b22f578468446"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/fdtn-ai/sci-synthetic-data/tree/b4539b997dcbeb49cfcbcbdbf5148bedc1a05b04"
+}

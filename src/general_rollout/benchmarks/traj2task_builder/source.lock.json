@@ -1,0 +1,76 @@
+{
+  "dataset": "traj2task_builder",
+  "dynamic_source_rel": "source.json",
+  "registry": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com",
+  "runtime_images": [
+    {
+      "repo": "spx-sandbox/traj2task-base",
+      "tag": "node-py-v3",
+      "digest": "sha256:6dbe3cdaa414ca12950c7f26d340ad1fa05a5ef6c27946729d133bcb050c2f97"
+    },
+    {
+      "repo": "spx-sandbox/traj2task-base",
+      "tag": "polyglot-all-v3",
+      "digest": "sha256:fa8aa896402aca77a8d48ac5f85833704ea608dfb943397b78ab5dcafd6b6adf"
+    },
+    {
+      "repo": "spx-sandbox/traj2task-base",
+      "tag": "py-core-v3",
+      "digest": "sha256:d92be096217f42c87e74d2f6c6c0a0e87b863df53eb04614c0b1ea83afad0e59"
+    }
+  ],
+  "dataset_id": "traj2task_builder",
+  "ids_sha256": "abd64a30ebf382edccb51d66a3d3e03b1fe57d23c868823e5cfe81ed961ea73f",
+  "assets": {
+    "build_b001/candidates.zip": {
+      "sha256": "6a9281c3c151b8bd37d548ca57ddf179a2b0de59116588e0f06d0993b72b0c95"
+    },
+    "build_b002/candidates.zip": {
+      "sha256": "59f281ed51a109d3f2c0ef4df581b300449c55e17d77a888ec02c73f1877a902"
+    },
+    "build_b003/candidates.zip": {
+      "sha256": "69d968a7c31718365630d13ba189dae3fd311b2cb5479f068ee39ec795707867"
+    },
+    "build_b004/candidates.zip": {
+      "sha256": "fd8b54d43305d23479b85e70ac730dd11a9b601845b2fd697923570bf91c21a6"
+    },
+    "build_b005/candidates.zip": {
+      "sha256": "f7fa5a77bfc6a6b56f88054a2e70e7f71fcdaac504dbd8b1b014fb692d3395b6"
+    },
+    "build_b006/candidates.zip": {
+      "sha256": "aae52fdc0cb71b81fd2435d9402010d42a58747d91e1811aeacade3a95914795"
+    },
+    "build_b007/candidates.zip": {
+      "sha256": "fd624043580deeaf9efe77dd1f9a754b9e95991f3f19c691553a5bcecb6ba5fd"
+    },
+    "build_b008/candidates.zip": {
+      "sha256": "c6928e3e29813f7258a7ecbf09ef76f27e868ac71a68faebe224274b4a0623a3"
+    },
+    "build_b009/candidates.zip": {
+      "sha256": "6648ed24be1b0757e99100444b9daaafd2435ec6a5921fcb81eaa2d9b2d2208e"
+    },
+    "build_b010/candidates.zip": {
+      "sha256": "830390b66f6df06d5893acea455cecba4b938697f0dae083019e78121fe15878"
+    },
+    "build_b011/candidates.zip": {
+      "sha256": "38510b7bd513db4ef0442d3de2bef5de71afa17e411cfab0b614020e874e6748"
+    },
+    "build_b012/candidates.zip": {
+      "sha256": "54683da05a5ea8a7d8ceeeb5225b19b1b84f1c0eb1263c53fcdf2475f2512ee0"
+    },
+    "build_b013/candidates.zip": {
+      "sha256": "5fcf13f88da179dee1658a416056582b5ca09ab8cae8a85b4d21fd77ab877737"
+    },
+    "build_b014/candidates.zip": {
+      "sha256": "0019506301dafa9a51bd33b0eb8480bd90574dd28c9bc918e8b76b29a9132a91"
+    },
+    "build_b015/candidates.zip": {
+      "sha256": "0038c67416cc1f7fb686c24a21f54fb0cc3b9405e8113c6deadccc2a057cd16e"
+    },
+    "source.json": {
+      "sha256": "c5dcb78088bcc1ee31168d00879b911d04045e4426efbdc9ac58ac36530be77f"
+    }
+  },
+  "environments": [],
+  "extract": []
+}

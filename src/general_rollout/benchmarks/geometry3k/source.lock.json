@@ -1,0 +1,28 @@
+{
+  "pool": "geometry",
+  "revision": "99e6b5293c7bb4a5eaf2a370e6b213c79ab33ebb",
+  "audit_sha256": "bdcd98394add825e5c907465ca63145ad1c55439cf41747b843396ced4dde3aa",
+  "pool_index": {
+    "count": 2092,
+    "sha256": "af2371860f65ed68075aef81d40a41e02c20af4d8dd3c0f4609e97372e2bea4d",
+    "index_sha256": "458a312b83968a8f8fabe1ca17bccde7b0640b7f6e2c29254761a5edacabf308",
+    "bytes": 57302658,
+    "source": {
+      "sha256": "af2371860f65ed68075aef81d40a41e02c20af4d8dd3c0f4609e97372e2bea4d",
+      "index_sha256": "458a312b83968a8f8fabe1ca17bccde7b0640b7f6e2c29254761a5edacabf308",
+      "count": 2092,
+      "bytes": 57302658,
+      "source_sha256": "0dfc44f0066e6fbea38f38ac510da1c8b6600425bd53a6f0ca13f1b7e465d02e",
+      "audit_sha256": "bdcd98394add825e5c907465ca63145ad1c55439cf41747b843396ced4dde3aa"
+    },
+    "full_count": 2092,
+    "rescan_hits": 0,
+    "audit_sha256": "bdcd98394add825e5c907465ca63145ad1c55439cf41747b843396ced4dde3aa"
+  },
+  "dataset_id": "geometry3k",
+  "ids_sha256": "33a2f48462ca3db508f0973428c6f6e1e752b8ef0caeb26c23ba5c69c078b646",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://github.com/lupantech/InterGPS/tree/99e6b5293c7bb4a5eaf2a370e6b213c79ab33ebb"
+}

@@ -48,7 +48,11 @@ class Recipe:
             raise ValueError("invalid recipe")
         if not set(self.protocol["image_inputs"]) <= set(order):
             raise ValueError("invalid image input requirements")
-        tools = {n for n in order if adapter(n)[2] == "dind"}
+        tools = {
+            n
+            for n in order
+            if adapter(n)[2] == "dind" or hasattr(adapter(n)[0], "verification_env")
+        }
         if tools or "dind" in self.config:
             abra.validate_dind(self.config.get("dind"), tools)
         self.order = [n for n in order if not selected or n in selected]

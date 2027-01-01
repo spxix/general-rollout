@@ -8,6 +8,14 @@ dependencies = [
     "pyyaml==6.0.3",
     "pillow>=11",
     "requests>=2.32",
+    "editdistance>=0.8.1",
+    "langdetect>=1.0.9",
+    "nltk>=3.10.4",
+    "numpy>=2.6.0",
+    "pandas>=3.1.2",
+    "scipy>=1.18.1",
+    "pythainlp>=5.4.1",
+    "pydantic>=2.14.4",
 ]
 
 [project.optional-dependencies]

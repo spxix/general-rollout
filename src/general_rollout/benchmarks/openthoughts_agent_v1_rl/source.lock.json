@@ -1,0 +1,33 @@
+{
+  "pool": "openthoughts",
+  "revision": "39ab71434e90d8f87d2cd69c13b6d8a0cb2c238f",
+  "audit_sha256": "113453bea4c1f401a9efb43a1c38d33cf6d900c5bd4dff967d4c4d8c874c1df6",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "pool_index": {
+    "count": 711,
+    "sha256": "a5856d85d6f22b63702605a527f7557914248543029870ecd7e4b7a0f9f8d8fe",
+    "index_sha256": "4f4943b401d00a8a84d30f63d17548d922c8a5f192a150d0e14fd8eca68468ad",
+    "bytes": 218541842,
+    "source": {
+      "sha256": "a5856d85d6f22b63702605a527f7557914248543029870ecd7e4b7a0f9f8d8fe",
+      "index_sha256": "4f4943b401d00a8a84d30f63d17548d922c8a5f192a150d0e14fd8eca68468ad",
+      "count": 711,
+      "bytes": 218541842,
+      "source_sha256": "b31ea0194c2cc7befcec20e0bf04800f066ea8c6f0e8b3f61644212c645fde4d",
+      "audit_sha256": "113453bea4c1f401a9efb43a1c38d33cf6d900c5bd4dff967d4c4d8c874c1df6"
+    },
+    "full_count": 711,
+    "rescan_hits": 0,
+    "audit_sha256": "113453bea4c1f401a9efb43a1c38d33cf6d900c5bd4dff967d4c4d8c874c1df6"
+  },
+  "dataset_id": "openthoughts_agent_v1_rl",
+  "ids_sha256": "e171f6310acabb10031c82620bbeeabf1adf39ad266ae8788534db50710070b4",
+  "assets": {},
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/open-thoughts/OpenThoughts-Agent-v1-RL/tree/39ab71434e90d8f87d2cd69c13b6d8a0cb2c238f"
+}

@@ -1,0 +1,38 @@
+{
+  "pool": "tatqa",
+  "revision": "870accc41953dcde885aabeb963d94aabdc0fbc3",
+  "audit_sha256": "9bd23dd4f2be7667bde6cc96dc2210b4ab626e4b0f516b02e89ffc40154ec1c6",
+  "image": {
+    "repo": "spx-sandbox/deepcoder-rllm",
+    "digest": "sha256:cb1a8a046f0f4b9487d4c1ad1ec7d7b747222083deb84b63cb84c32826f20fb1",
+    "tag": "original-f852b554585b46da"
+  },
+  "archive_sha256": "f8c27cb42f71857245a527482548c962b6587fb4bdd6a528b43cec36d83399e9",
+  "pool_index": {
+    "count": 12875,
+    "sha256": "4b3176848d7fce4022db02656c5b9913576391857763b428621e9621cee38da2",
+    "index_sha256": "7f70be7de175710bddcf5a7ce59306d80514bd03cb8eab4a25b341b170bf57c0",
+    "bytes": 28057073,
+    "source": {
+      "sha256": "4b3176848d7fce4022db02656c5b9913576391857763b428621e9621cee38da2",
+      "index_sha256": "7f70be7de175710bddcf5a7ce59306d80514bd03cb8eab4a25b341b170bf57c0",
+      "count": 12875,
+      "bytes": 28057073,
+      "source_sha256": "d90c9d78d8cca1f3bf053bee2e48cdebd98ada3bb2d60eddab4ba3eb6b78def1",
+      "audit_sha256": "9bd23dd4f2be7667bde6cc96dc2210b4ab626e4b0f516b02e89ffc40154ec1c6"
+    },
+    "full_count": 12875,
+    "rescan_hits": 0,
+    "audit_sha256": "9bd23dd4f2be7667bde6cc96dc2210b4ab626e4b0f516b02e89ffc40154ec1c6"
+  },
+  "dataset_id": "tat_qa",
+  "ids_sha256": "ddabcbd8263756f3de036aeda8c22e041abd312092e7fe0fa4829890da2bb282",
+  "assets": {
+    "870accc4.tar.gz": {
+      "sha256": "f8c27cb42f71857245a527482548c962b6587fb4bdd6a528b43cec36d83399e9"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://github.com/NExTplusplus/TAT-QA/tree/870accc41953dcde885aabeb963d94aabdc0fbc3"
+}

@@ -54,8 +54,20 @@ def tool_images(recipe):
     for name in recipe.order:
         mod, lock, backend = adapter(name)
         if backend != "dind":
-            continue
-        if hasattr(mod, "image"):
+            if not hasattr(mod, "verification_env"):
+                continue
+            image = lock.get("verifier_image") or lock.get("image")
+            if not image:
+                raise SetupError("缺少独立验证镜像")
+            pins = [(image, image.get("source"))]
+        elif "runtime_images" in lock:
+            pins = [(pin, pin.get("source")) for pin in lock["runtime_images"]]
+        elif lock.get("calibrated_only") or lock.get("repository"):
+            pins = (
+                (lock.get("compact", {}).get(key, case)["image"], case.get("source"))
+                for key, case in lock["cases"].items()
+            )
+        elif hasattr(mod, "image"):
             pins = (
                 (mod.image(lock, cid), row.get("source"))
                 for cid, row in lock["cases"].items()

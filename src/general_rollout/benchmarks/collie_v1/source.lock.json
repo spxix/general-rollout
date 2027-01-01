@@ -1,0 +1,34 @@
+{
+  "pool": "collie",
+  "revision": "efce1c882e995cca65e1244545167a95dba72df9",
+  "audit_sha256": "f3766ad201647190db809fd0b0c42126a9b8b6cdc02fbcf8f8a220f9d962b49e",
+  "pool_index": {
+    "count": 1307,
+    "sha256": "91b1f17eb6fafdc621796e03c38c8d444001dadfff766af4c2a9538108cc4469",
+    "index_sha256": "19d33638ff4c0f5463150cfa66e9bccf2cf4c134aea4b7de5bf97f09319b5f33",
+    "bytes": 1569658,
+    "source": {
+      "sha256": "91b1f17eb6fafdc621796e03c38c8d444001dadfff766af4c2a9538108cc4469",
+      "index_sha256": "19d33638ff4c0f5463150cfa66e9bccf2cf4c134aea4b7de5bf97f09319b5f33",
+      "count": 1307,
+      "bytes": 1569658,
+      "source_sha256": "3e4bff9ce923300e55a198d19662d310923f03b8c6a07261c1737b13fdb4d142",
+      "audit_sha256": "f3766ad201647190db809fd0b0c42126a9b8b6cdc02fbcf8f8a220f9d962b49e"
+    },
+    "full_count": 1307,
+    "rescan_hits": 0,
+    "audit_sha256": "f3766ad201647190db809fd0b0c42126a9b8b6cdc02fbcf8f8a220f9d962b49e"
+  },
+  "dataset_id": "collie_v1",
+  "ids_sha256": "44aeac7918c21489e5d26fba8838e8b181704cd6fe0323dc0d1ad2f02ee0ac3e",
+  "assets": {
+    "constraints.py": {
+      "sha256": "78dfee7049ee738cef6b63b665bb0f05786096e8989dd9f11d429c6736073736"
+    }
+  },
+  "environments": [
+    "validators"
+  ],
+  "extract": [],
+  "publisher": "https://github.com/princeton-nlp/Collie/tree/efce1c882e995cca65e1244545167a95dba72df9"
+}

@@ -1,0 +1,98 @@
+{
+  "code": {
+    "mmf": {
+      "revision": "2dc099af7ce267561e4c2ae033c27eb36be5b3ea",
+      "file": "mmf/mmf/utils/m4c_evaluators.py",
+      "sha256": "e10a99e15c4658f8d0d83a05cc536c835922e701171fce0016718bec021b8c0a"
+    },
+    "pix2struct": {
+      "revision": "6fe25c1dc8151823ee3b479519d8d5948812fee4",
+      "file": "pix2struct/pix2struct/metrics.py",
+      "sha256": "375d5970dd3c05f71b27934eabfa3e0a400c0eb459ba540a387e5c7ec6e8cecd"
+    }
+  },
+  "pool": "vqa",
+  "pool_index": {
+    "count": 21951,
+    "sha256": "c86b311f4f32e3c4154974dbdd53ecefaba05a600f6ffb70a67dbdc68272d0bd",
+    "index_sha256": "0d8fdd72077bac0bcc7156a32c2011e8514fbc108dc96e0771622b361257357a",
+    "bytes": 11126432,
+    "source": {
+      "sha256": "52043aba17532c791afe90db0cb27bd44c56154bb3a15f0cade60151ba9a98c2",
+      "index_sha256": "a0d69b03a4a41c787227d5446fba49ba65d40803bb8d947171804f4a36529d8b",
+      "count": 54623,
+      "bytes": 25838857,
+      "source_sha256": "1ded14d5abb98e87291a91a437d6d7eaa5284d365bc61c94583a81712adac12c"
+    },
+    "full_count": 54623,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "textvqa",
+  "ids_sha256": "9ea22a1129a7bb19219a25198c9c478c811b2fe1ac9650291115ce09969d4b56",
+  "assets": {
+    "publisher/facebook/textvqa/textvqa/train/0000.parquet": {
+      "sha256": "f875ce0efa318d76e394f3e86e96ffed8b97f28fd0def74a6452b66ea8119a14"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0001.parquet": {
+      "sha256": "877aa21c80c78b163ef797b1c58decff2217431dabf7a32e24787ddca38910f0"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0002.parquet": {
+      "sha256": "976deaccfddeae0647d1477d4ceb4b280d714a29cc34e3a396ae615312e26b25"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0003.parquet": {
+      "sha256": "06204b150c95fec819b399ec48e597f17521a3f8923d22c2de1c07fe4367f921"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0004.parquet": {
+      "sha256": "96bee7466e0b0042535deadcef5b8213afd6b84401adfb99cd42d732e65765b7"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0005.parquet": {
+      "sha256": "fb71c973796315416ea77f3264d2ef9aa755bb5e823e5d8dcff6ca948431898a"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0006.parquet": {
+      "sha256": "a5bedfe49fd770c9ca09c78a6b5f65008677aa740a5a26ea0c45d5134413ff27"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0007.parquet": {
+      "sha256": "7b8977280f84a6f94db26f3638e24ebce3c8a8fae985e05baca7484f940630fb"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0008.parquet": {
+      "sha256": "160ff83678f764951cf3beb72d1994653e4f567711ba23d5dcce632686fa93b1"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0009.parquet": {
+      "sha256": "7c27bf8cb48fef3e77dd9f4e59b4d8bbe32dabb5bec50e96ba7a793af25a5fc8"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0010.parquet": {
+      "sha256": "245dd10e548c2f3c04e8437f86139cead2d956cc65cd5d0449160f89a75cade9"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0011.parquet": {
+      "sha256": "7fd0942a470d128c92d29c2b7c5ad6945bb3f394f5e74aa7a57eb860c747b413"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0012.parquet": {
+      "sha256": "3a2c5678b100c16b40faa0d87cab3faf19ac67acd8dfc9f310d31e8d36685491"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0013.parquet": {
+      "sha256": "5774fda5f9b21837e5062f95a19d8d57eb3a88c3d24dddab69bcecb484dbd962"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0014.parquet": {
+      "sha256": "dd2a554d43802bc442b03cda6473453dfbd92f8fef1152d61a21d608b608c44c"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0015.parquet": {
+      "sha256": "3c06f55b207c5e22a287e37e9aff7457889b575cf5f1f0615519d311d4f0ad96"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0016.parquet": {
+      "sha256": "0742acf7ad116971988d6e6d6b13f3c8a704cc5d2a9bb0c88640ff2668d6672c"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0017.parquet": {
+      "sha256": "2ada60f07d2dec1c6ce12e4fac4328679199254f5a05bc133cfdd64f76268e55"
+    },
+    "publisher/facebook/textvqa/textvqa/train/0018.parquet": {
+      "sha256": "c98936064ba9a0a88b7830700bd4f53ed29758b2b050500af35a3f9bb85a0a58"
+    },
+    "upstream/mmf/mmf/utils/m4c_evaluators.py": {
+      "sha256": "e10a99e15c4658f8d0d83a05cc536c835922e701171fce0016718bec021b8c0a"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/facebook/textvqa/tree/adeddaaa993f9f09c7ba460762c03628f37aa298"
+}

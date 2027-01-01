@@ -1,0 +1,726 @@
+{
+  "sources": {
+    "active": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966",
+    "blacklist": "50ffe7602d0b346e008e34067fb5188e6b9852ebe1e361dab1259dd7b469bc80",
+    "appworld_0_2_0_train": "6cfb77dd9a11da4172adab71f48552f74692bcb579e2742b47f4a1e2219f0618",
+    "arena_human_preference_140k": "5fbfa9aa791c463bea0814839298c160b8fc7b8b101ebf07b97ac1b927ab9502",
+    "bigcodebench_v0_1_0_hf_complete_python": "e73f9d19335d7b9c7a07da43d0a580f6d522a344a5cfa899cd438a51477fff9e",
+    "chartqa": "ea946fb73777891dd24e52c8dc9c2258babf57aaf658c637acd4071bed6ce8f5",
+    "cisco_rl_reasoning": "eb63341a0f594a2971e236140bc81f78b1b2022486720a3aa2950ee3ab139209",
+    "collie_v1": "f3766ad201647190db809fd0b0c42126a9b8b6cdc02fbcf8f8a220f9d962b49e",
+    "deepcoder_preview_dataset_python": "6fb19858bbb0445b6ccab8a0dc0a77326d2f0b7621cfd4e4094b638a39caf08f",
+    "deepmath_103k": "4125ea7506b5503285625bd9805bf2756f948d63a18f128771ec60c4dcccbf05",
+    "docvqa": "ea946fb73777891dd24e52c8dc9c2258babf57aaf658c637acd4071bed6ce8f5",
+    "dr_tulu2_finance": "9d008f4f1a1066bcd3a70d67742aa2bc429c8e412a727c760ab19e1fe8d05d2f",
+    "dr_tulu2_web": "9d008f4f1a1066bcd3a70d67742aa2bc429c8e412a727c760ab19e1fe8d05d2f",
+    "envfactory_rl": "487e3626e5ac3ffca5f9c8bcb82bb4fcb6c4568faa7aafd6bd78d292b252694f",
+    "finqa": "88fa28ed4a6fc42e11ec8906d456d654a89384d8a71d8471aef6f2797655f805",
+    "geometry3k": "bdcd98394add825e5c907465ca63145ad1c55439cf41747b843396ced4dde3aa",
+    "hotpotqa_v1_distractor": "744065129f4fe87dd8ea5b8141de859e7ea2ef8c87a04a6b164831a2f56875f7",
+    "if_multi_constraints_upto5": "40a880ffbb2c7e5d1f53ddf8b7f5be63702551de2fe5f83b3395ea978a0753d5",
+    "infographicvqa": "ea946fb73777891dd24e52c8dc9c2258babf57aaf658c637acd4071bed6ce8f5",
+    "kodcode_v1_algorithm_data_structure_python": "871546d98ba42eb2773e7b0eba57b972968818fd922ac5e4f18e1143fb41e7ff",
+    "terminal_lego_15k_v1_1": "572220095f9e211ef10c51c57cfc6f38f91f451401b76cd9886fd736f44ae631",
+    "mathconstruct": "a0f735600f8e6a2bb920ff3deafe34b3544c87889c352cbd7cd9e3a1cef58824",
+    "classicalmechanicsv1": "6e30224d201c34fb837bb90c656e6104a4f21f7f6376a3fbacf3248df9f5a55f",
+    "multi_if_chinese": "235a26fcb574ae2b760cc4dad7c91ca8163a65913505436f5c8faa85f9a9a704",
+    "nemotron_terminal_synthetic_tasks_skill_based": "6e91a4cebeab6393732bf5b5a5862837f61bb64b2176e0269f3a132ddb10be73",
+    "nemotron_rl_instruction_following": "32ed19f2db3e0ed2b1fb8bfbb041c67ac094c19da479da2ed3d3a5f585a2cba2",
+    "nemotron_sft_math_v4": "67ae1f763d5703ff86350636d552aa4b5ca152c4722e018bba1dfce92f598223",
+    "officerl_500_synth_doc_word_powerpoint": "4eaaf45bb9c170fd70fc05dfe4a85def0fb886c4f6a0d5bd707da4a79f6e8ac0",
+    "openresearcher": "a75723fa3d6fafcaa8e497eeec4dde3a38ae782ed393f38c6868d1191e5c0be6",
+    "openthoughts_agent_v1_rl": "113453bea4c1f401a9efb43a1c38d33cf6d900c5bd4dff967d4c4d8c874c1df6",
+    "orbit_20k": "aede61885fa103e4235f9a25497e846723efd9bad133bc0ee1ce998c44382633",
+    "physreason_full_medium_difficult": "28d68833a33a15ff09d9f70e99bd5ec5065a1143ad0af5b545eef16235b445b0",
+    "polymath": "66c4c07ac271f4ae8f09c38933d86975c2e31ded7ac8264c336f146705d481d9",
+    "sand_math_train_500": "2f7f64f3c1f6094d28c5de331823576d977e3d9d8568091d1c54c81adf7348e9",
+    "nemotron_rl_science_v1_so_openq_no_tools": "4f02442a631c737cae756061471b8cffa980d6eb647d4cbd97e51182703a7bc0",
+    "nemotron_rl_science_v1_so_openq_python": "52418e4ad11d8cd4482c0393c9413d303fff739dcb78ef44e33b6de243421d56",
+    "scienceworld_1_2_3_train": "95573533019cd119e8576ec3e1b5a636ed287a796ae698c422d4c36d7098aee1",
+    "sequor_everything": "750b69b834080674baa01fb0a2d1592f6508391568acd3b0ed71e21412a0fec9",
+    "sheetcopilot": "fb821f0fdfc93bcc714dac0b5db42b29ab0f00a0d8097f9d9003a8f1ba43c2d2",
+    "spark_234k": "4e611a57906ee1e0415d48fc48d8e6d08fde6f59834e10abba2cf4f0553163a1",
+    "tat_qa": "9bd23dd4f2be7667bde6cc96dc2210b4ab626e4b0f516b02e89ffc40154ec1c6",
+    "textvqa": "ea946fb73777891dd24e52c8dc9c2258babf57aaf658c637acd4071bed6ce8f5",
+    "traj2task": "00c92945507c23a2c22ca2832fd74e3261b9830f5545f97d272d321a3c72df01",
+    "nemotron_rl_agent_workplace_assistant": "c01b2e3e4de08b60e0bd41e38283af944883fe299352ea561effcedc0231d361",
+    "gpqa_diamond": "19394227f931ff5444e004b9259c7d4f670ac7a8c8cbc33b25e29880583a67a0",
+    "aime_2026": "8b486b1378cd46283de3bec8fe08d552775c5a2669bbdcee37eeed3d4b1f9952",
+    "hmmt_feb_2026": "e7d9b70341373f3e259c561d66a224ffd5647160ca7969af7dd30f423b58bc0c",
+    "finevision": "bd8495b8bbbc13b9f43f3e5c598d57adb4154b2b1982d5e761cba5ab5be013d4",
+    "nemotron_rl_structured_outputs_v2": "748c5b8a29914ce9e8883516082f2d2f32704299f5e6183bae84c68a184b5585",
+    "swe_smith_multilingual": "f49987991df79e98d3ba069c0707bfb679584cccf627cc0951a242a2fe9fed2d",
+    "ultraterminal": "ee8c21d3962e9438d668649ddc0d292a3c027709dc9b9b91c50a8db265d508df",
+    "traj2task_audit": "7e4fcf57137eb6301cfa953a12a388e911892c580fc670eec4a22ef675ea6676",
+    "traj2task_builder": "f729adf10209568224b43b4b6e1a701b0696bb5f2427c96556cb474d97bdc52b"
+  },
+  "public": {
+    "appworld_0_2_0_train": {
+      "count": 90,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "da4ee39c3b94bef7b6b4cf08cfd31532c91846c4f13179ef9d10ad1de91f0934"
+      }
+    },
+    "arena_human_preference_140k": {
+      "count": 111122,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "c1054f34033aeec1472c173423407b04b7562e9a4e0d52f7a130237a8f2993b3"
+      }
+    },
+    "bigcodebench_v0_1_0_hf_complete_python": {
+      "count": 1084,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "a0e3e2447fc8f5cd9cb238164bd84bd175f1a6fd1a34e73bd89c0d6a8c86c1f6"
+      }
+    },
+    "chartqa": {
+      "count": 18137,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "81bce5c53f6a857ecae47d334996fd5d0d440a4d7ca42a4dd1927840c86553e8"
+      }
+    },
+    "cisco_rl_reasoning": {
+      "count": 600,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "93e8ab4666fc61c9e5efbe95e182e1bc8700937fa2829944eb36217e5d738b77"
+      }
+    },
+    "collie_v1": {
+      "count": 1307,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "9d876991a8a241003f003f468a0aab2cba52d3f932c28bcd22ec63a0e49b4225"
+      }
+    },
+    "deepcoder_preview_dataset_python": {
+      "count": 23894,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "39b24d659945ef9d330dd40165a0021e847804ec9f28be5bef72ea1bf1a10571"
+      }
+    },
+    "deepmath_103k": {
+      "count": 97988,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "6eb0e507671dc4b65229105d31745b03088591d4e86b95cbae869f9006728e87"
+      }
+    },
+    "docvqa": {
+      "count": 10181,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "c90402ea7702ecc121a716e16a672c90a3ad54668627c0c0c4ede1ef1cfc99e8"
+      }
+    },
+    "dr_tulu2_finance": {
+      "count": 100,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "ff5c1c68e2f77ef81f4a244c18db5f97c8818503a63d92a511ee448f54586bbe"
+      }
+    },
+    "dr_tulu2_web": {
+      "count": 1021,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "43d5478d7d61c1e721b0d97444992c55e20b788e6723ec1dcb962df611e58ba5"
+      }
+    },
+    "envfactory_rl": {
+      "count": 250,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "b5c3f3540a049e262f5c1b63794a3aae79447cb65d85fb272f360ebfd8fe7ab3"
+      }
+    },
+    "finqa": {
+      "count": 5920,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "11288b099da2401db465017b6b8fee72eeed7ad17ad0d1e35af111d7021a6e52"
+      }
+    },
+    "geometry3k": {
+      "count": 2092,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "a2a44043654feb282c81ec9f5fc0ebefa8cd2b3b28f0b0eb4d49deb8d0390e45"
+      }
+    },
+    "hotpotqa_v1_distractor": {
+      "count": 68136,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "7c7a534127719d98e855b5da92b18792aa05a690effba3751f0c4d0aa657f52e"
+      }
+    },
+    "if_multi_constraints_upto5": {
+      "count": 79454,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "ffd5f146f867afcf00bf65e258a1a87e9c3ab3fecf40a363f024ed4827539d85"
+      }
+    },
+    "infographicvqa": {
+      "count": 4354,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "74b9f1c0e034d59666ad9d536908dc95290173f3fee293fd59f49595993540fd"
+      }
+    },
+    "kodcode_v1_algorithm_data_structure_python": {
+      "count": 59997,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "cf1fe53464b4cea92bac610036cdbb52e38681ffec6af57c0bd1f1aaf9647e81"
+      }
+    },
+    "terminal_lego_15k_v1_1": {
+      "count": 13498,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "fe2e18d45472356ff67189f06ab7263fbb834de576160e18c310d2033e67a5e5"
+      }
+    },
+    "mathconstruct": {
+      "count": 1750,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "3ae3f76d186862cf1c824f832f5bd168e4e296c97d9ebdae70b93c8ede8988d7"
+      }
+    },
+    "classicalmechanicsv1": {
+      "count": 1048,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "c30e911c83978651f84f249db5c42588f0a3ae5aafb0e577ff62a672b4877038"
+      }
+    },
+    "multi_if_chinese": {
+      "count": 452,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "311d389ca235d50ada78ff404bc7001db353bdc820c5c5fa3bfadcbb2fa2700a"
+      }
+    },
+    "nemotron_terminal_synthetic_tasks_skill_based": {
+      "count": 200069,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "92425d3b6d4c29edb48c54618efb7410311d9df7d7c6ba336590b4c36821d273"
+      }
+    },
+    "nemotron_rl_instruction_following": {
+      "count": 43805,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "b91d4345dd3bd77d2d6a37297f069c6501d763e46fb93d3ebaf68433d0fcdb39"
+      }
+    },
+    "nemotron_sft_math_v4": {
+      "count": 800,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "f51db9462f2e17d5139998c5ded7402ae5257760d67fbe4b47ec016cf364a62e"
+      }
+    },
+    "officerl_500_synth_doc_word_powerpoint": {
+      "count": 312,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "7a6443eb3d13a515aee547ae5d0861412c1612bd5a52fdc5e8d299b694b47373"
+      }
+    },
+    "openresearcher": {
+      "count": 1000,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "6f638110270d7576bb40f7f4577c486b11ac568625578ab5be9978dea229d110"
+      }
+    },
+    "openthoughts_agent_v1_rl": {
+      "count": 711,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "db25b4477dcab3be14b8ebb71288ad6b673ed78035fcce3ff555ec55ec41ace6"
+      }
+    },
+    "orbit_20k": {
+      "count": 1594,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "db63123d195e8f3a315af973d357a5710526a555987e9b4859c59fcc51b72493"
+      }
+    },
+    "physreason_full_medium_difficult": {
+      "count": 558,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "939a788964967121ca19def955591990770d05ad50bf96e71e11816dfe538e4b"
+      }
+    },
+    "polymath": {
+      "count": 800,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "4efe6a36fc31530bedf4383f374a1137336a33f20550d54d745c3a1c78b29d0e"
+      }
+    },
+    "sand_math_train_500": {
+      "count": 402,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "ab48bfd188e431ae556c493eef5972ace4c8ba74549230cc7744ab4870c569e7"
+      }
+    },
+    "nemotron_rl_science_v1_so_openq_no_tools": {
+      "count": 59805,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "6cc923e4eaf887cb9e6cd7213113806b365bedcbe7e44fa484595b594c4f9921"
+      }
+    },
+    "nemotron_rl_science_v1_so_openq_python": {
+      "count": 90116,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "069e40baf1d55a1085e3e92d93138f32b21d85718dfd3f3feb4b838d9671e059"
+      }
+    },
+    "scienceworld_1_2_3_train": {
+      "count": 1464,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "3673736e473312380708f5613152a8cc4136884bcced71c346c5d9f67c576ba0"
+      }
+    },
+    "sequor_everything": {
+      "count": 59,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "c5b54c3134eecff62276cb4cb3f24f0b6425252930dea548144a39297ef784b0"
+      }
+    },
+    "sheetcopilot": {
+      "count": 221,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "d02bfc3ff87df83d4419dda2af45f38a1e30723ce99ebc270dd32da5d96ec871"
+      }
+    },
+    "spark_234k": {
+      "count": 600,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "7de3369fa79fa132138168cc852947f41a38ce25bcad7b3ba464536f5d009764"
+      }
+    },
+    "tat_qa": {
+      "count": 12875,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "d1d70b94b61fd5e8fa7d24cf563ef0b217502cbeb08644e1f882e77ec93e7a1f"
+      }
+    },
+    "textvqa": {
+      "count": 21951,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "67fa79a368665393125827f731a4c270f2d768af3fa18909707f052f14835333"
+      }
+    },
+    "traj2task": {
+      "count": 1178,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "88887725cc05bba09a9705fdc438699130e3fb08c460d26525708210e8ea0e82"
+      }
+    },
+    "nemotron_rl_agent_workplace_assistant": {
+      "count": 1800,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "e038a88abcaecb4e002221d5751e4084392d6780a52b6a61ef8631e5803ed604"
+      }
+    },
+    "gpqa_diamond": {
+      "count": 198,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "9e74d663c299dcf93017a41f0bde84beb46110c5a19da15b2a951d4ac4bedbb2"
+      }
+    },
+    "aime_2026": {
+      "count": 30,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "57394f77a14670a4d91ed49233ecf85cd5d3d1ad6e8c8245d85391df8ded461d"
+      }
+    },
+    "hmmt_feb_2026": {
+      "count": 33,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "1d25a251efc88cd728e40671f248252737d44234a542184ab5495398f6dc66b8"
+      }
+    },
+    "finevision": {
+      "count": 54231,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "dc944a819016fddd74bf2057c51e3b7a7c181e1e3bff7ec786f69f2ad01a8757"
+      }
+    },
+    "nemotron_rl_structured_outputs_v2": {
+      "count": 35220,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "9b7e9b3bf77bc551729b9c88c51a766e2ac6bc2a5cbb465759711acaecb4dfc5"
+      }
+    },
+    "swe_smith_multilingual": {
+      "count": 4,
+      "sample": {
+        "count": 4,
+        "seed": 20270101,
+        "sha256": "82f02cac9e1c716ee23dc544e64d3138cdddba4a6cf9828bec66dee535cc5520"
+      }
+    },
+    "ultraterminal": {
+      "count": 1,
+      "sample": {
+        "count": 1,
+        "seed": 20270101,
+        "sha256": "02136b5c9c7d74036bb2d0b3585159cbc1ca60c426e774bda6efb68021268bc3"
+      }
+    },
+    "traj2task_audit": {
+      "count": 1425,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "d82d2355e8e1ad2d5e3010698ffe0600f3859fbf87009dcdd53067f816840832"
+      }
+    },
+    "traj2task_builder": {
+      "count": 3092,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "447553ec7d3a5993e19d48713acffc81884b85d18ee00ffb789648dd68a88482"
+      }
+    }
+  },
+  "datasets": {
+    "appworld_0_2_0_train": {
+      "count": 10,
+      "materials_sha256": "82c6f1d743a44ff61e0dc1261037d28821a6295392d0572159bb09796001bd95",
+      "source_lock": "83ea0723e6afca42591c60d112d7854774e45b8a1b943d7138df843a7896f93e"
+    },
+    "arena_human_preference_140k": {
+      "count": 10,
+      "materials_sha256": "67d3ce73eb9f30a453125cc4386be30ed19af7a50ce9f50e6c8777119139d5de",
+      "source_lock": "1e2bdb05ef3747606122a881c372e04af9231d533e75e6a790d42a656de36b2e"
+    },
+    "bigcodebench_v0_1_0_hf_complete_python": {
+      "count": 10,
+      "materials_sha256": "f299d05ef16139b15202d00e0588c408b8dbf12ed2a49edb33d35b18494df90c",
+      "source_lock": "5e48b63c0867d4c972c32df234e39e996297fec6ae6a33bb15a1a86eb2b53b7f"
+    },
+    "chartqa": {
+      "count": 10,
+      "materials_sha256": "c7d8614fefed1fdf00ddf45c42b83b85998f15135d7984f61467e834c5bbd147",
+      "source_lock": "58b2097816dbce42d51ce0cfe06374f63d82839974a5df943771d7d683d7c2fa"
+    },
+    "cisco_rl_reasoning": {
+      "count": 10,
+      "materials_sha256": "66a1b3bcca2dbe80a27c3aca6f18902ae166a021c75897d50552c756ef04fdc5",
+      "source_lock": "e0d93014466bf7f6a5caa14269184a6e13df4f9aa4d9a456e5065e36f401945d"
+    },
+    "collie_v1": {
+      "count": 10,
+      "materials_sha256": "2cb688fe82c5c96905f9c05c8eb7f3be3da4b696748eb3b722090303e4617dc3",
+      "source_lock": "0ffadac1c993a951f1be0e8c94f06422ff11cf4ed4b95b139a6be89c1701eed2"
+    },
+    "deepcoder_preview_dataset_python": {
+      "count": 10,
+      "materials_sha256": "8964c105baf3ddf537e662b0fde22645f83d2c29fdea9e95f233f49dfef8dd03",
+      "source_lock": "7410aed289cf0fb3bc4142fe072001b77bcef2df715e8809539e256c0d739f55"
+    },
+    "deepmath_103k": {
+      "count": 10,
+      "materials_sha256": "eef7af2d54e73048fbb301ca118de1550158294f6c67e4b0b0bf498beb1dc9ac",
+      "source_lock": "c9cf8c1100aba4d98dfb18d2f3e86354af33254ccf5a9acfb17c1080b654dcce"
+    },
+    "docvqa": {
+      "count": 10,
+      "materials_sha256": "07afa5e90fadf43d683c7c2a3d9cfb78767618acdf8c8a795378d101a13d84c2",
+      "source_lock": "670dfef6c4b14efb9962bd7381e04de58c861f14d28738b20b6040f750933ae0"
+    },
+    "dr_tulu2_finance": {
+      "count": 10,
+      "materials_sha256": "18fe1725acf4026342a4a996b9db194811295d7a468bad950809fe5e3e217a95",
+      "source_lock": "c914df1d7fa25223b3a8d64b8ef1aa12d51d6a0bac2544b004d74496c9deb4b4"
+    },
+    "dr_tulu2_web": {
+      "count": 10,
+      "materials_sha256": "0af1d1301941872929773fce4b1f468f7be46d0d4e97e8f9edde655ea077325d",
+      "source_lock": "cf143535663912f5417eed42359174e759b5afbf44fed0d5ac5b1f3a069771f6"
+    },
+    "envfactory_rl": {
+      "count": 10,
+      "materials_sha256": "b6b47119c0367a0d85d0ccf35c54a43e320a616a9bc2841096a6e2571b119a7c",
+      "source_lock": "53af56f9a1507f9ed4689ce6539d5386721f828f91e430637c5c9c02ae47c233"
+    },
+    "finqa": {
+      "count": 10,
+      "materials_sha256": "7bbbd9b753555206697b96e1a5b4055d3af25a2210679f786705ccdca861d375",
+      "source_lock": "7537a9f51a3629d6a1345c6365b34f335f044c85d0cb352c62e8de2cae61572a"
+    },
+    "geometry3k": {
+      "count": 10,
+      "materials_sha256": "d97ab33d23650b3ff00dd357882043067d2c65a90ded7baf21b2f2fb99fb8099",
+      "source_lock": "dc7e67244f1e6dee28d882cb5feed19138f167b2d0a30d30a01a9f07f42df4ac"
+    },
+    "hotpotqa_v1_distractor": {
+      "count": 10,
+      "materials_sha256": "ea450c5023b943cc6071d76e25b67bca95b99344e3c4ca47b03227860ad289ea",
+      "source_lock": "ec21838d1ea7607c7f7b2b9e73df74fc1d23408c9d01b783fdd4402543e8b984"
+    },
+    "if_multi_constraints_upto5": {
+      "count": 10,
+      "materials_sha256": "af496186ce1c352be4cbf14e7eb2fbd78f8426521d8322ef0fb33cc664e5e8a7",
+      "source_lock": "0b7b9b2179ce062fb9984809ee07c5153611b6708a8e996cdb913071a6a8eecb"
+    },
+    "infographicvqa": {
+      "count": 10,
+      "materials_sha256": "eeeb5cb877b3cd62533da06421b8f938376fb6b20fd7e7a6542ed64cf8324cf6",
+      "source_lock": "a34e5982934b01cde98ab3a0f471699b2c3ef90a6ff9d6d5bb09ef4099ffdf66"
+    },
+    "kodcode_v1_algorithm_data_structure_python": {
+      "count": 10,
+      "materials_sha256": "4d358ffd54864711c07fa5979b9747a2f25f0ca9742bdf3dc579ab398a3743f1",
+      "source_lock": "5537ef90a0fde45566359051985bcdc7586c1b690ee4d82b1ae7dd2c78b0a1d5"
+    },
+    "terminal_lego_15k_v1_1": {
+      "count": 10,
+      "materials_sha256": "f8e5e28bd55d8be21f2dacb6e3d25786aa095541787f2f851ebc753370816bbd",
+      "source_lock": "cb829d7dbde205545b16f40f75897d8a3278ae1fb910d8f79523f328aca0fad0"
+    },
+    "mathconstruct": {
+      "count": 10,
+      "materials_sha256": "921bb07a4089c3b8017cc4c43637f49ffe477af435524d88defcf7b90817cca5",
+      "source_lock": "380f30542c5230d9a1e6500a694b592dbc8922a04f8824045c30425ea2e64f7c"
+    },
+    "classicalmechanicsv1": {
+      "count": 10,
+      "materials_sha256": "f9a2caac856bc24a886c4d862462037e387d0fd21d6da5bdc34010f0c1f5d2b0",
+      "source_lock": "fbfff5385ef4d1b8c86a49ff74735b9dc8425c69c1d5a2e293887eb40b8f7556"
+    },
+    "multi_if_chinese": {
+      "count": 10,
+      "materials_sha256": "4e63ce7ae8706759c1e8ae2cdb783b323c648f8bfed0fb2177aaa14fcc2b1621",
+      "source_lock": "7b93dfa557889e060071d7a077ded663eabb03b85f1c0fdfe1689c6e717ea330"
+    },
+    "nemotron_terminal_synthetic_tasks_skill_based": {
+      "count": 10,
+      "materials_sha256": "db57387461c246c4b092c56c333041b50739fc4a24ce807d0c951296d856101e",
+      "source_lock": "7f43990c1da3e69e8e19432f2d4f3b6265ad786bf821e294aa8311ff16fb2c92"
+    },
+    "nemotron_rl_instruction_following": {
+      "count": 10,
+      "materials_sha256": "4a53ca43f60e77af90b299bc0c55c08a19f57d24feed5e649f4fd001f80c2b5d",
+      "source_lock": "bce9c1d1ebf332ba3e2f7a3f47f71fe16cff97c71f1b115d0e3034997e3ec823"
+    },
+    "nemotron_sft_math_v4": {
+      "count": 10,
+      "materials_sha256": "6aea0bbd52dca75476a6b7f4fb64a69d64726cf27eb683201affe2041d4ff05f",
+      "source_lock": "536d321d16a07d82f900bf920076cdd31a5995d3b694bf0973c1789731e35a70"
+    },
+    "officerl_500_synth_doc_word_powerpoint": {
+      "count": 10,
+      "materials_sha256": "2a0505c400bfe16233ae6d66b1dc6af2ef3a549fb9daf35e3b4e1073c251e9b5",
+      "source_lock": "f94984d62142d3eb8a0f32cd486dc29ab83504d4b951f7f9fa3771d7372eb0e1"
+    },
+    "openresearcher": {
+      "count": 10,
+      "materials_sha256": "2bd15b0314daa2af0ded26ef4a5eae2cc88f205de6f4f3643444b560281658f0",
+      "source_lock": "524ee516d2dfb352ec7d0d258fd3b755a2754a7f40735eeacfe895e38bd26972"
+    },
+    "openthoughts_agent_v1_rl": {
+      "count": 10,
+      "materials_sha256": "38aaec8e83ba86e559f9d1340d2802ad8d11da7369f4b8108637906d4642f95d",
+      "source_lock": "652b3fe5b4ba7ed92f371b2deec6a6ce4e424c94a97d14201b327d5d5d81b63a"
+    },
+    "orbit_20k": {
+      "count": 10,
+      "materials_sha256": "c7fa3f542a10880c65faeff063a23819ec4528a247669c50195917695bbb162f",
+      "source_lock": "0367fc1f17a2bd76b02a4b8ebf65393fc732621d3bdcc159dc1796eb0611d0e5"
+    },
+    "physreason_full_medium_difficult": {
+      "count": 10,
+      "materials_sha256": "bf54bb52b62cf303d51545951721fbe91dd5878df67c68db5de1f5882eaed690",
+      "source_lock": "1e4dd9eb450c5287b46b997e21c999b96c0e8442d98b8700e2385f17396b74a1"
+    },
+    "polymath": {
+      "count": 10,
+      "materials_sha256": "a11236e2aab1b02d15b7bc7f96496dbf0e7ba461771ec2e69692a42483621796",
+      "source_lock": "c6fb9af6f6fd2f3736ed8314205b633cc73609d6beff3d04dfc23b55b44e8b71"
+    },
+    "sand_math_train_500": {
+      "count": 10,
+      "materials_sha256": "746ef5b565ba5956e1892fd09afba6995629ce53365c79a92f764fb100e3720b",
+      "source_lock": "fc0fa9661fb8b9278e93bdc05d514dab0c0944c52ed961281323c571fa4fd692"
+    },
+    "nemotron_rl_science_v1_so_openq_no_tools": {
+      "count": 10,
+      "materials_sha256": "7fdb5952fc0d74ef21c269b7cfefc3899a9acc022665eedd66b073d577273216",
+      "source_lock": "3b5f5e2a683ebdffb2567dbf31e7ecd3457b816ace00d61f676bf966c9062d29"
+    },
+    "nemotron_rl_science_v1_so_openq_python": {
+      "count": 10,
+      "materials_sha256": "7690dc651118c2e19aeb0a8cb64b024bf6d131f4224073cf50c1df349ef22e23",
+      "source_lock": "ef499541db149a056380c258ee714b21f50193210f60551461bdc9442311b5d2"
+    },
+    "scienceworld_1_2_3_train": {
+      "count": 10,
+      "materials_sha256": "85d3e0a9a21f08a8b15ab05a4ea331e084d5f4da1a918cba6fbd622e191b7761",
+      "source_lock": "c10b56a37f990eb4f9c7898d744c0bf9ecd5a172a5ed184a298ec03d6fe83351"
+    },
+    "sequor_everything": {
+      "count": 10,
+      "materials_sha256": "4dd63d80a275ddb3e0e5d27373aa0c0671af54d65e46f552f2d5844e7a5dc1dd",
+      "source_lock": "6920c41639706bd3b7d8f85ff507d90d6bdc0e3265b1b42a8443266b088f169c"
+    },
+    "sheetcopilot": {
+      "count": 10,
+      "materials_sha256": "23b4c0220e59b37a36acfbdd22a7dd0a277c02c4b2cb59ed2ddcb212c5d920a0",
+      "source_lock": "8625befa693ca576d4e538436949c968b2c301b7e03e9cd1b8f02c761c112ce1"
+    },
+    "spark_234k": {
+      "count": 10,
+      "materials_sha256": "ec32b25d47b1ea32401452f234b1a001d43eb383ea2c2497ef12a3c9862033ad",
+      "source_lock": "021ad95863b4658fdedf18d783443fd04ad114f6891e653dda6c6f63d714efe7"
+    },
+    "tat_qa": {
+      "count": 10,
+      "materials_sha256": "0ab7357d5a5ea92bcc10ec1d0ed64c1af583b92671ad45bf36d6778ca7027b8d",
+      "source_lock": "f989acd39c18633cddbf32ab5eeb34025a8fdaaa12e8e3a17896e4c474df775d"
+    },
+    "textvqa": {
+      "count": 10,
+      "materials_sha256": "bea11e6e339d75942faa4901f9da531502d6d5e575f1e57099aa99a7624f2da2",
+      "source_lock": "433b1c50eb2f30440b26048d567a8e4ff949d7fe8c9476026d4dfbb41d2c8536"
+    },
+    "traj2task": {
+      "count": 10,
+      "materials_sha256": "418f42d2622e06832933608388a8cf50254b3c2118ae70d4d533f593d37b4e21",
+      "source_lock": "428c90ca72abbd7aeebc0688e898acf3272e9da5ec34fd1d0af04ca51f42eeaa"
+    },
+    "nemotron_rl_agent_workplace_assistant": {
+      "count": 10,
+      "materials_sha256": "8075f9fcb7456519a9dc20617c1253fe52b72fa51da4c73b1b16315be5978084",
+      "source_lock": "ffddf29cfd9a3fe56af8a8cd21a82f37de8074f692cb9b0d16cd3fbb571de776"
+    },
+    "gpqa_diamond": {
+      "count": 10,
+      "materials_sha256": "b75d2728728f327f74cc64722c51fd21ce4ff5c55a5f6c4a4581c21a1eb1d254",
+      "source_lock": "19394227f931ff5444e004b9259c7d4f670ac7a8c8cbc33b25e29880583a67a0"
+    },
+    "aime_2026": {
+      "count": 10,
+      "materials_sha256": "b6ddcb716cf0e65b405af791cdc954243c460af8d837fedac3ad62610d0b953e",
+      "source_lock": "8b486b1378cd46283de3bec8fe08d552775c5a2669bbdcee37eeed3d4b1f9952"
+    },
+    "hmmt_feb_2026": {
+      "count": 10,
+      "materials_sha256": "2ae917b6cdfe88a3d8448827757abd838e448d36dd77025de3a4aa90cdbe6d86",
+      "source_lock": "e7d9b70341373f3e259c561d66a224ffd5647160ca7969af7dd30f423b58bc0c"
+    },
+    "finevision": {
+      "count": 10,
+      "materials_sha256": "12c0db74ec30d76e3ea1b9316914cb9c6a66595f0a2f077971ee59957bc11d4e",
+      "source_lock": "bd8495b8bbbc13b9f43f3e5c598d57adb4154b2b1982d5e761cba5ab5be013d4"
+    },
+    "nemotron_rl_structured_outputs_v2": {
+      "count": 10,
+      "materials_sha256": "8137b4aaaa7e1936dfd7bbe1b7664d0e6f14e0ea112a9781d01d6c24bb56e524",
+      "source_lock": "748c5b8a29914ce9e8883516082f2d2f32704299f5e6183bae84c68a184b5585"
+    },
+    "swe_smith_multilingual": {
+      "count": 4,
+      "materials_sha256": "08746207e6f99339fa46789069b1d3a995523067ff1f72857efe6de6a9843093",
+      "source_lock": "f49987991df79e98d3ba069c0707bfb679584cccf627cc0951a242a2fe9fed2d"
+    },
+    "ultraterminal": {
+      "count": 1,
+      "materials_sha256": "c65cd6361f13ead36a8104f4aa54bf555058cf411b9102da3324f44f4c8add22",
+      "source_lock": "ee8c21d3962e9438d668649ddc0d292a3c027709dc9b9b91c50a8db265d508df"
+    },
+    "traj2task_audit": {
+      "count": 10,
+      "materials_sha256": "1e54b0d558a708ea12853450a271daa0c8716aaab35433bb63cfc020d6ec53ce",
+      "source_lock": "7e4fcf57137eb6301cfa953a12a388e911892c580fc670eec4a22ef675ea6676"
+    },
+    "traj2task_builder": {
+      "count": 10,
+      "materials_sha256": "df263c14a09638eea357aed929be8a7c7dae3b5a0eeff5be3c64ecc3003952e5",
+      "source_lock": "f729adf10209568224b43b4b6e1a701b0696bb5f2427c96556cb474d97bdc52b"
+    }
+  },
+  "order_sha256": "ededd63a6f91c75551138bc8a6cf934c11efcc3eb483886f183f898ed39efaa0",
+  "materials_sha256": "d2d18a307f27b750fba03904c5636154b3c442234436f27ff7204ebd234b542f"
+}
