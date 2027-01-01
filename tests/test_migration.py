@@ -185,3 +185,78 @@ class HiddenDependenciesTests(unittest.TestCase):
             path.write_bytes(b"drift")
             with self.assertRaises(ValueError):
                 dependencies.pack(hidden, spec, lock)
+
+
+class SettlementTests(unittest.TestCase):
+    def test_failed_guest_must_have_no_generation_and_a_bound_kill_receipt(self):
+        from general_rollout.engine import archive, reconcile
+        from general_rollout.engine.files import encoded, sha
+
+        s = ledger.Sample("demo", "example", 1)
+        item = dict(
+            id="id",
+            sample=1,
+            state="failed",
+            finished=True,
+            sessionId="session",
+            taskId="task",
+        )
+        identity = dict(run="run", session="session", task="task", execution=None)
+        incident = dict(stage="archive", key=["archive", "run/id", "demo"])
+        guest = dict(
+            instance_id="example",
+            execution_env="dind",
+            status="finished",
+            kill_ok=True,
+            export_ok=False,
+            model_requests=0,
+        )
+        raw = dict(
+            receipt=guest,
+            wire=[],
+            calls=[],
+            assistants=[],
+            http_attempts=[],
+            tools=[],
+            source=identity,
+            ready_matches=False,
+            ready_conflict=False,
+        )
+
+        def check(kind="answer", session="session", **change):
+            with TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                folder = root / "runs/run"
+                receipt = dict(
+                    kind=kind, run_id="run", inputs={"id": dict(sample=vars(s))}
+                )
+                freeze(
+                    folder / "observed.json",
+                    dict(cases=[dict(item, sessionId=session)]),
+                )
+                freeze(
+                    root / "quarantine" / s.path / "incident.json",
+                    dict(sample=vars(s), incident=incident),
+                )
+                body = dict(raw, **change)
+                freeze(archive.packet(root, s, kind) / "run/archive.json", body)
+                if kind == "answer":
+                    freeze(folder / "id.origin.json", identity)
+                else:
+                    freeze(
+                        folder / "id.archive.json",
+                        dict(identity=identity, archive_sha256=sha(encoded(body))),
+                    )
+                return reconcile.failed_container(root, s, receipt, "id")
+
+        self.assertEqual(check(), sha(encoded(raw)))
+        self.assertEqual(check("verify"), sha(encoded(raw)))
+        for overrides in [
+            dict(receipt=dict(guest, kill_ok=False)),
+            dict(wire=["generated"]),
+            dict(session="other"),
+            dict(kind="verify", receipt=dict(guest, model_requests=1)),
+            dict(receipt=dict(guest, instance_id="other")),
+        ]:
+            with self.assertRaises(ValueError):
+                check(**overrides)

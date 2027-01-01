@@ -1,5 +1,7 @@
 """Explicit recovery keeps the original receipt and binds each exception to evidence."""
 
+import json
+
 from general_rollout.abra import abra
 from general_rollout.paths import BASE
 
@@ -155,6 +157,67 @@ def release(root, evidence):
         rejected.unlink(missing_ok=True)
 
 
+def failed_container(root, sample, receipt, cid):
+    """Prove a quarantined guest is gone without granting a score or a retry."""
+    from .archive import packet
+
+    rid, kind = receipt["run_id"], receipt["kind"]
+    folder = root / "runs" / rid
+    incident = read(root / "quarantine" / sample.path / "incident.json")
+    detail = incident["incident"]
+    require(
+        receipt["inputs"][cid]["sample"] == incident["sample"] == vars(sample)
+        and detail["stage"] in ("archive", "audit")
+        and detail["key"] == [detail["stage"], rid + "/" + cid, sample.dataset]
+    )
+    (item,) = [v for v in read(folder / "observed.json")["cases"] if v["id"] == cid]
+    require(
+        item["state"] == "failed"
+        and item["finished"] is True
+        and item["sample"] == sample.index
+        and item["sessionId"]
+        and item["taskId"]
+    )
+    raw = (packet(root, sample, kind) / rid / "archive.json").read_bytes()
+    archive = json.loads(raw)
+    r = archive["receipt"]
+    require(
+        r["instance_id"] == sample.case
+        and r["execution_env"] == "dind"
+        and r["status"] == "finished"
+        and r["kill_ok"] is True
+        and not any(
+            archive[k]
+            for k in ("wire", "calls", "assistants", "http_attempts", "tools")
+        )
+    )
+    identity = dict(
+        run=rid,
+        session=item["sessionId"],
+        task=item["taskId"],
+        execution=item.get("executionId"),
+    )
+    if kind == "answer":
+        require(
+            read(folder / (cid + ".origin.json")) == identity
+            and archive["source"]["session"] == identity["session"]
+            and archive["source"]["task"] == identity["task"]
+            and not r["export_ok"]
+            and not archive["ready_matches"]
+            and not archive["ready_conflict"]
+        )
+    else:
+        require(kind == "verify" and r["model_requests"] == 0)
+    proof = folder / (cid + ".archive.json")
+    if kind == "verify" or detail["stage"] == "audit" or proof.exists():
+        data = read(proof)
+        require(
+            data["archive_sha256"] == sha(raw)
+            and all(data["identity"][key] == value for key, value in identity.items())
+        )
+    return sha(raw)
+
+
 def retire(root, metrics):
     from concurrent.futures import ThreadPoolExecutor
 
@@ -189,14 +252,15 @@ def retire(root, metrics):
     peers, unknown = external_runs(root, recs, runs)
     observed_at = abra.now()
 
-    def pending_without_answer(s, run_id):
+    failed = {}
+
+    def pending(s):
         path = root / "quarantine" / s.path / "incident.json"
         require(
             final is not None
             and final[s]["state"] == "audited_pending"
             and path.exists()
         )
-        require(rows[s]["backend"] == "local")
 
     for rid, r in recs.items():
         folder = root / "runs" / rid
@@ -207,12 +271,18 @@ def retire(root, metrics):
                 or (folder / (cid + ".released.json")).exists()
             ):
                 s = ledger.Sample(**r["inputs"][cid]["sample"])
-                pending_without_answer(s, rid)
+                pending(s)
+                kind = r["kind"]
+                require(active[kind, s] == rid)
+                if kind == "verify" or rows[s]["backend"] == "dind":
+                    failed[kind, s] = failed_container(root, s, r, cid)
 
     def verify_settlement(s):
         ans_path = root / s.path / "answer.json"
         if not ans_path.exists():
-            pending_without_answer(s, active.get(("answer", s)))
+            pending(s)
+            require(rows[s]["backend"] == "local" or ("answer", s) in failed)
+            require(("verify", s) not in active)
             return
         answer = read(ans_path)
         require(active["answer", s] == answer["identity"]["run"])
@@ -225,7 +295,7 @@ def retire(root, metrics):
 
         settled(answer["artifacts"], "answer")
         verified = root / s.path / "verification.json"
-        if ("verify", s) in active:
+        if ("verify", s) in active and ("verify", s) not in failed:
             proof = read(verified)
             require(proof["identity"]["run"] == active["verify", s])
             settled(proof, "verify")
@@ -246,5 +316,6 @@ def retire(root, metrics):
                 if strict(c) or c.get("monitor_inventory")
                 else None,
                 cloud_delete_calls=0,
+                failed_container_archives=sorted(failed.values()),
             ),
         )
