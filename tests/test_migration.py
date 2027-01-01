@@ -260,3 +260,33 @@ class SettlementTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 check(**overrides)
+
+    def test_pending_verifier_keeps_answer_lineage_without_accepting_it(self):
+        from general_rollout.engine.decisions import _pending_row
+
+        sample = ledger.Sample("demo", "example", 1)
+        config = dict(repo="abralite", commit="a" * 40, service="gateway", model="demo")
+        with TemporaryDirectory() as t:
+            root = Path(t)
+            freeze(root / "manifest.sha256", "a" * 64)
+
+            def pending():
+                return _pending_row(
+                    root, sample, "demo", config, dict(issue="quarantined_audit")
+                )
+
+            self.assertIsNone(pending()["archive_sha256"])
+            freeze(
+                root / sample.path / "answer.json",
+                dict(
+                    identity=dict(run="old"),
+                    termination="stop",
+                    artifacts=dict(archive_sha256="f" * 64),
+                ),
+            )
+            row = pending()
+            self.assertEqual(row["identity"], dict(run="old"))
+            self.assertEqual(row["archive_sha256"], "f" * 64)
+            self.assertEqual(row["state"], "audited_pending")
+            self.assertFalse(row["archive_verified"])
+            self.assertIsNone(row["score"])

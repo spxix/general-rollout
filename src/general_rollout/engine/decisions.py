@@ -245,6 +245,11 @@ def resolve(root, s, meta, journal, unit, c, schedule):
 
 
 def _pending_row(root, s, unit, c, review_detail, *, answer=None):
+    # A verifier can fail after the answer was archived. Accounting still needs
+    # its identity and digest, even though the sample has no admissible score.
+    path = root / s.path / "answer.json"
+    if answer is None and path.is_file():
+        answer = read(path)
     return dict(
         repo=c["repo"],
         commit=c["commit"],
