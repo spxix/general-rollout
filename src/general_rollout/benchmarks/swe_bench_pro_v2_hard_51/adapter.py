@@ -51,15 +51,24 @@ def verification(timeout):
     # Run the publisher's test harness even on a rejected patch. The independent
     # apply result takes precedence over any score obtained on the unpatched base.
     return f"""set -eu
+progress=/tmp/rollout-verification-stage
+echo setup > "$progress"
 cd /app
+log=$(mktemp -d)
+echo permissions > "$progress"
 chmod +x /tests/test.sh /tests/run_script.sh
-log=/logs/verifier
+echo applying > "$progress"
 rc=0
 (git apply --verbose /tests/replay.patch || git apply --3way /tests/replay.patch || patch --fuzz=3 -p1 -i /tests/replay.patch) >"$log/apply.log" 2>&1 || rc=$?
 echo "$rc" >"$log/apply-code"
+echo testing > "$progress"
 rc=0
 timeout --kill-after=5 {timeout} bash /tests/test.sh >"$log/test-stdout.txt" 2>&1 || rc=$?
 echo "$rc" >"$log/exit-code"
+echo collecting > "$progress"
+mkdir -p /logs/verifier
+cp "$log/apply-code" "$log/apply.log" "$log/test-stdout.txt" "$log/exit-code" /logs/verifier/
+echo complete > "$progress"
 """
 
 
@@ -81,7 +90,7 @@ def verify_input(src, cid, ref, archive, files):
     outputs = {
         name: dict(
             path="/logs/verifier/" + name,
-            required=name in ("exit-code", "apply-code"),
+            required=False,
             log=name.endswith((".log", "stdout.txt")),
         )
         for name in (
@@ -93,6 +102,7 @@ def verify_input(src, cid, ref, archive, files):
             "test-stdout.txt",
         )
     }
+    outputs["stage.txt"] = dict(path="/tmp/rollout-verification-stage", required=True)
     return (
         data,
         dict(
@@ -106,6 +116,11 @@ def verify_input(src, cid, ref, archive, files):
 
 
 def verified(raw, files, issues):
+    if (
+        raw.get("stage.txt", b"complete").strip() != b"complete"
+        or "stage.txt" in issues
+    ):
+        raise ValueError("incomplete HARD-51 verifier")
     if not files["model.patch"]:
         return dict(score=0, label="empty_patch")
     if int(raw["apply-code"]):
