@@ -1,13 +1,15 @@
 """Content-addressed publisher files and audited, ordered training snapshots."""
 
 import hashlib
+import io
 import json
 import random
 import struct
+import tempfile
 import zipfile
 from pathlib import Path
 
-from general_rollout.engine.files import read, sha, write
+from general_rollout.engine.files import encoded, read, sha, write
 from general_rollout.paths import BASE, LOCAL, POOLS, RAW, SetupError, secure
 
 from .environments import environment, math, validator
@@ -104,11 +106,80 @@ def records(pool, lock, wanted=None):
         raise ValueError("missing record")
 
 
+def restore_pool(fetch, lock, root):
+    """Convert an authorized indexed export. Never infer a new audit or selection."""
+    binding = lock["pool_index"]
+    source = binding["source"]
+    pool = lock["pool"]
+    full = fetch.source / ".data"
+    blob = checked_path(full, f"processed/records/{pool}.bin")
+    if not blob.exists():
+        return
+    table = checked_path(full, f"pools/{pool}/{source['sha256']}.idx")
+    from .fetch import authorized
+
+    authorized(table, source["index_sha256"])
+    if not blob.is_file() or blob.stat().st_mode & 0o777 != 0o600:
+        raise SetupError("原始记录文件须为 0600 普通文件")
+    raw = table.read_bytes()
+    if len(raw) != ENTRY.size * source["count"]:
+        raise ValueError("invalid source index")
+    split = (
+        lock["dataset_id"].removeprefix("dr_tulu2_")
+        if pool in {"vqa", "dr_tulu2"}
+        else None
+    )
+    digest = hashlib.sha256()
+    ids = []
+    converted = bytearray()
+    with blob.open("rb") as f, tempfile.TemporaryFile(dir=secure(fetch.raw)) as output:
+        for start, size, expected, identity in ENTRY.iter_unpack(raw):
+            f.seek(start)
+            line = f.read(size)
+            if len(line) != size or hashlib.sha256(line).digest() != expected:
+                raise ValueError("source record drift")
+            digest.update(line)
+            row = json.loads(line)
+            cid = row["id"]
+            if hashlib.sha256(cid.encode()).digest() != identity:
+                raise ValueError("invalid source identity")
+            if split is not None and row["split"] != split:
+                continue
+            ids.append(cid)
+            converted.extend(ENTRY.pack(output.tell(), size, expected, identity))
+            output.write(line)
+        if (
+            digest.hexdigest() != source["sha256"]
+            or len(ids) != binding["count"]
+            or output.tell() != binding["bytes"]
+            or sha(converted) != binding["index_sha256"]
+            or sha(encoded(ids)) != lock["ids_sha256"]
+        ):
+            raise ValueError("source export mismatch")
+        output.seek(0)
+        fetch.get(fetch.raw / "records.bin", binding["sha256"], origin=output)
+        fetch.get(
+            root / "records.idx", binding["index_sha256"], origin=io.BytesIO(converted)
+        )
+        fetch.get(
+            root / "ids.json", lock["ids_sha256"], origin=io.BytesIO(encoded(ids))
+        )
+
+
 def inventory(fetch, lock):
     name = lock["dataset_id"]
     if fetch.raw != RAW / name:
         raise ValueError("dataset mismatch")
     root = POOLS / name
+    if (
+        fetch.source
+        and "pool_index" in lock
+        and not (
+            (root / "ids.json").exists()
+            or (fetch.source / ".data" / "pools" / name / "ids.json").exists()
+        )
+    ):
+        restore_pool(fetch, lock, root)
     ids = read(fetch.get(root / "ids.json", lock["ids_sha256"]))
     if not isinstance(ids, list) or len(ids) != len(set(ids)):
         raise ValueError("duplicate publisher ID")

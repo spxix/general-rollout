@@ -1,0 +1,195 @@
+{
+  "pool": "swe_gym",
+  "revision": "faf31c3d3b9147909304983cee0392645ff90518",
+  "audit_sha256": "43a9d440796c09f26f5cf96b5cc59227744f6772fa346b5da4aeff724728b3fe",
+  "verifier_files": {
+    "runner.py": "96be1b0ecbf737e962badc28d0f7c16cc761e3b50b370c72b76971044f125895",
+    "official.py": "cdecc2c7cef71d2a8e2d4b80de040dd717b292c36dda0b4c4547b8494d67432e"
+  },
+  "cases": {
+    "c06a7b3045e948056887b523110338b1ce8d9a7acd6cbed9c651390c967489a3": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "c06a7b3045e948056887b523110338b1ce8d9a7acd6cbed9c651390c967489a3",
+      "source_sha256": "acd989e85305317648ef061dc17e912770d3daa3dae1a1d4f6ad18886f2bfd46",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:3d65076d7452976ad784fac6c03e9ef28619eaa3c96f1cc949b53c32f9f9d6e1",
+        "tag": "sha-3d65076d7452976ad784fac6"
+      },
+      "binding_sha256": "67927ef6e44b8c6b78e314a8cd54ad29567210fbba447e07e9bd9397ca68643c",
+      "base_sha256": "3d65076d7452976ad784fac6c03e9ef28619eaa3c96f1cc949b53c32f9f9d6e1"
+    },
+    "4f5b0dc2fd2571685e22c455615e7592e906602e57c23df3bcefdc4ee7c9d159": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "4f5b0dc2fd2571685e22c455615e7592e906602e57c23df3bcefdc4ee7c9d159",
+      "source_sha256": "c52126e509785307ac43424236777dfa601736b2b789d0b475115b49f746fcf5",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:0dd05b086efa870da4376423dcc254f2d04b323246a3bf783fa30bce7347288d",
+        "tag": "sha-0dd05b086efa870da4376423"
+      },
+      "binding_sha256": "730f401132dc21212bb32fcf17cae296170b1707511dde8a587eeabd7d2862ca",
+      "base_sha256": "0dd05b086efa870da4376423dcc254f2d04b323246a3bf783fa30bce7347288d"
+    },
+    "5ea02dd15b03f94a6dd90ce154fa41dee3694c7ec69148979bbbd8c82a2a6388": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "5ea02dd15b03f94a6dd90ce154fa41dee3694c7ec69148979bbbd8c82a2a6388",
+      "source_sha256": "6a4c4eaa3dffbdd308a787aac485d36c434f197a02ef1f6c81600e931c56b802",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:a26d2701efaa1f61c8148bd181042e2b53184f08abfebaf781a2144a41564500",
+        "tag": "sha-a26d2701efaa1f61c8148bd1"
+      },
+      "binding_sha256": "68b970f0df6b06b52aeaf3254788f62671e70d9c9e85391e8f37524d1a9d2f45",
+      "base_sha256": "a26d2701efaa1f61c8148bd181042e2b53184f08abfebaf781a2144a41564500"
+    },
+    "aec1370127e2d8ce42d1dba0851372c65b25f0f5c04fad05001ad4f5f8883711": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "aec1370127e2d8ce42d1dba0851372c65b25f0f5c04fad05001ad4f5f8883711",
+      "source_sha256": "ee76d91e39a5952101d75de704dfb831f267c1f98eadd9ddc26b2e0518068354",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:9827e590377d050d2b1fb182bc628f1e11ca99f335bfe2b9500f4d95d972bf03",
+        "tag": "sha-9827e590377d050d2b1fb182"
+      },
+      "binding_sha256": "7cedaa706080f143d49edb57989e7ac459a5bb80af78a27c48e715a9b70a23ae",
+      "base_sha256": "9827e590377d050d2b1fb182bc628f1e11ca99f335bfe2b9500f4d95d972bf03"
+    },
+    "25bffa89bdcaf1570719fa309b25dac13c01e9c7993563b5ce1a8e7f314e4308": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "25bffa89bdcaf1570719fa309b25dac13c01e9c7993563b5ce1a8e7f314e4308",
+      "source_sha256": "e3cfe55039e15ca6b1ff1ce0dcb00a34d1eaab7978a7f23ac7bf0b857d306837",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:abedb601a6faa48784d1dd1196b0cf6592759a38ea5d6b1f8a998b34f58be724",
+        "tag": "sha-abedb601a6faa48784d1dd11"
+      },
+      "binding_sha256": "df0070cb6d60a9779c9dfe24effadae663549c28f28cc20d35138887de3fb881",
+      "base_sha256": "abedb601a6faa48784d1dd1196b0cf6592759a38ea5d6b1f8a998b34f58be724"
+    },
+    "970f9674c8591cf4c33361d9702d3b20122695532760c162cb16c8da9d4a22a2": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "970f9674c8591cf4c33361d9702d3b20122695532760c162cb16c8da9d4a22a2",
+      "source_sha256": "11753e6443c2339f97555f181d29a105f0ce7747196aaf44a0bf9b06182723b9",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:764b5a0f7b647aa6a1b9620d69761e8d99e6d960c1148cdd30077bbd07ffc80e",
+        "tag": "sha-764b5a0f7b647aa6a1b9620d"
+      },
+      "binding_sha256": "30dd10e19c8a8b29157d8dad6ae48af5d9dca0d3af26fd36978a400ec234167c",
+      "base_sha256": "764b5a0f7b647aa6a1b9620d69761e8d99e6d960c1148cdd30077bbd07ffc80e"
+    },
+    "810f53b82fc7c9d6b2af055c34f815308778be6543c857797f32738f41ca4304": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "810f53b82fc7c9d6b2af055c34f815308778be6543c857797f32738f41ca4304",
+      "source_sha256": "8baf2be15c05856b294bd6939c925c8874dcf4b8414841ef20b621309cd4539b",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:015ec9d6bca6a6a8827cd6a92f355a9b5b24b8e2d5e15b903382f274024410bc",
+        "tag": "sha-015ec9d6bca6a6a8827cd6a9"
+      },
+      "binding_sha256": "6052df31816676f4fd4163cf3cb25f5a8cd590a9432f8ffa1589f325b60acd0a",
+      "base_sha256": "015ec9d6bca6a6a8827cd6a92f355a9b5b24b8e2d5e15b903382f274024410bc"
+    },
+    "57fcde548f13caadf670be2b7439000f6f60fba1af632bb9d95a7de7ac4f3749": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "57fcde548f13caadf670be2b7439000f6f60fba1af632bb9d95a7de7ac4f3749",
+      "source_sha256": "c378d8157004d511f4ccd4baf970a662fe02d4a5d1bee464755b2fe41c1b9620",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:866a7e84927b7c87434bacc577e344ea3a3a67daad86b345092ec72bda36737b",
+        "tag": "sha-866a7e84927b7c87434bacc5"
+      },
+      "binding_sha256": "3666096c262d4ad49e41774f4e8cbd7f9b651e0d275116e920c50a878dfdccf9",
+      "base_sha256": "866a7e84927b7c87434bacc577e344ea3a3a67daad86b345092ec72bda36737b"
+    },
+    "ce95db100f8b7cbe591cc74a59def45afe8d20657cfbccc048a99bf2cd6f1eb6": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "ce95db100f8b7cbe591cc74a59def45afe8d20657cfbccc048a99bf2cd6f1eb6",
+      "source_sha256": "de9c124b0d05b67e67a074af129d30171ac0d8e888b27df32cdafb43be19ca50",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:18877f2f0e74f0131bbe9ee14319dfa8cb651ae9e6bfbb78cd1863c559a47123",
+        "tag": "sha-18877f2f0e74f0131bbe9ee1"
+      },
+      "binding_sha256": "79e61cda578d98570cbb5615f93e6327d608cff227df4448b959cb5d50ad6172",
+      "base_sha256": "18877f2f0e74f0131bbe9ee14319dfa8cb651ae9e6bfbb78cd1863c559a47123"
+    },
+    "8a9b5fd736fc72f9ce58d770436125dfe1270aa93ddab17e8b9961accd3c4af2": {
+      "group": "swe_gym",
+      "repo": "t28-swe-gym",
+      "case_sha256": "8a9b5fd736fc72f9ce58d770436125dfe1270aa93ddab17e8b9961accd3c4af2",
+      "source_sha256": "ed5c2af1e43a91a24ff241f155a57bc77422eaef6a2d87fd8eb0ac57dbf3f665",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-swe-gym",
+        "digest": "sha256:ba9fdd227ebc82f67d886d3027895551175a1f7deeb74967342f696d5191acb8",
+        "tag": "sha-ba9fdd227ebc82f67d886d30"
+      },
+      "binding_sha256": "47600619f76db4ae5b7fef89a65fb2598c251789d49eca1148b2634ed1155734",
+      "base_sha256": "ba9fdd227ebc82f67d886d3027895551175a1f7deeb74967342f696d5191acb8"
+    }
+  },
+  "repository": "t28-swe-gym",
+  "pool_index": {
+    "count": 382,
+    "sha256": "eb4bc03a36e671c04898b630ee8f865748fbdac495ae9a5d353b4ce96796df3c",
+    "index_sha256": "03fdca5f3b5fdc3b5e32403f99e432317dfe863828466f8d0f55151e839a24b4",
+    "bytes": 37021082,
+    "source": {
+      "sha256": "eb4bc03a36e671c04898b630ee8f865748fbdac495ae9a5d353b4ce96796df3c",
+      "index_sha256": "03fdca5f3b5fdc3b5e32403f99e432317dfe863828466f8d0f55151e839a24b4",
+      "count": 382,
+      "bytes": 37021082,
+      "source_sha256": "9c6b2d5d12bfb050f181ee6e59b902841e9cfea435912291c645c9dff64d4c84",
+      "audit_sha256": "43a9d440796c09f26f5cf96b5cc59227744f6772fa346b5da4aeff724728b3fe"
+    },
+    "full_count": 382,
+    "rescan_hits": 0,
+    "audit_sha256": "43a9d440796c09f26f5cf96b5cc59227744f6772fa346b5da4aeff724728b3fe"
+  },
+  "dataset_id": "swe_gym_verified",
+  "ids_sha256": "5661eb42dec1ef317afd272c42fe72704e11278c143303c598f8c7b612e17dda",
+  "assets": {
+    "ecb39c8a.tar.gz": {
+      "sha256": "ba0443d9b79a82444943069eb84ea93ea7fdf5a669c882b821e34b3b4ba74487"
+    },
+    "official.py": {
+      "sha256": "cdecc2c7cef71d2a8e2d4b80de040dd717b292c36dda0b4c4547b8494d67432e"
+    },
+    "weights/a639ec97d7c33b07ae66f0b5fb7d0192f95a3b11b7576c66c0126c2a727c4395": {
+      "sha256": "a639ec97d7c33b07ae66f0b5fb7d0192f95a3b11b7576c66c0126c2a727c4395"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/Arist12/SWE-Gym-Verified/tree/faf31c3d3b9147909304983cee0392645ff90518"
+}

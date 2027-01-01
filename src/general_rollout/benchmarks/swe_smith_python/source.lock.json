@@ -1,0 +1,189 @@
+{
+  "pool": "smith",
+  "revision": "699b53400d3855206a0fbf3ff4beaf1a52f4f232",
+  "audit_sha256": "3fc0ebdd6eaa3c9e7fc2e49408b107cacc31548aa91f8697cb61a109b63d0ed7",
+  "verifier_files": {
+    "runner.py": "96be1b0ecbf737e962badc28d0f7c16cc761e3b50b370c72b76971044f125895",
+    "official.py": "00804aca2fee17531e71060ac27b331f54ab82b7e4da82ab00fdbc3507030798"
+  },
+  "cases": {
+    "1bc29424645ebaf5db8dd1f3af39dc5d2d3fe976e871995ddd4b9ae8c13452cd": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "1bc29424645ebaf5db8dd1f3af39dc5d2d3fe976e871995ddd4b9ae8c13452cd",
+      "source_sha256": "88da556354a51d75692c3ecfc6fa4428ffd9ff7601ea271dfe4f43b3b0e1f6b2",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:2e35005df8560abd2d1c7797f3d9d6d0e98ef12a3b2e18a05d7d5720364f3902",
+        "tag": "sha-2e35005df8560abd2d1c7797"
+      },
+      "binding_sha256": "ca455122e046368a1145dfeded300c3f0790f57079bc2e77754be166182110ea",
+      "base_sha256": "2e35005df8560abd2d1c7797f3d9d6d0e98ef12a3b2e18a05d7d5720364f3902"
+    },
+    "1582791c5a42b267ea7187e89dec7d0f0455464a00bea518135c22d4547f7213": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "1582791c5a42b267ea7187e89dec7d0f0455464a00bea518135c22d4547f7213",
+      "source_sha256": "9fa1fb189b865967d196e7cd504f79f7edb8242ff2b490869879b0469d073e3c",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:5688f1ecdc59b2047b0a33f4b2c2d607ebcac11d65e6324e240a353342e80af1",
+        "tag": "sha-5688f1ecdc59b2047b0a33f4"
+      },
+      "binding_sha256": "e77c41d8b5877400e4a8a48010e33ecf67c487cd473619c5f717ec57c5212fa9",
+      "base_sha256": "5688f1ecdc59b2047b0a33f4b2c2d607ebcac11d65e6324e240a353342e80af1"
+    },
+    "520484d4427594e50ac925ae6e375794f357b1a37f1a1ed944606d533a403dec": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "520484d4427594e50ac925ae6e375794f357b1a37f1a1ed944606d533a403dec",
+      "source_sha256": "4a6d9cd308794a855d56cc2aac01903f595ccf75b4f12cf4643a5febb82ecfcb",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:1adae70570f57ef516bf0d2b1da4286dff6f680454b47d6e8bac696ef24ee907",
+        "tag": "sha-1adae70570f57ef516bf0d2b"
+      },
+      "binding_sha256": "1eb9ac1679b20de77c1c757c5ba3718e480e532568753de82a18c3347fe3e14a",
+      "base_sha256": "1adae70570f57ef516bf0d2b1da4286dff6f680454b47d6e8bac696ef24ee907"
+    },
+    "a8fe20df8b2a8dfd20528292b490be21fcd30dbbde8863c969be3c4a6858f220": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "a8fe20df8b2a8dfd20528292b490be21fcd30dbbde8863c969be3c4a6858f220",
+      "source_sha256": "26528a3dea1fc6379e08c4fb2e462f9dade2ea01441dac9ba80382e1f7295d0e",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:a1a4995f62884de7370bb3546461d180e1f818f9779599aef7954e7423df46a0",
+        "tag": "sha-a1a4995f62884de7370bb354"
+      },
+      "binding_sha256": "1517d81a497be2365e09ad6ce4ccda8b1ad125442570e74cbce105e5b0added0",
+      "base_sha256": "a1a4995f62884de7370bb3546461d180e1f818f9779599aef7954e7423df46a0"
+    },
+    "f65497aba9f47ac67a67aea82bc1a1dc85406cbf8249694d5188bda5bbf017d8": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "f65497aba9f47ac67a67aea82bc1a1dc85406cbf8249694d5188bda5bbf017d8",
+      "source_sha256": "81dbbe34d91ceb9f05f3037f6b5b18c16e7b16214ef5ca4329a410e60f39d5b5",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:1e631be5f6198502f1b68c5c27a6b9adcdf9fda3912e8419ebd9d3c488c60261",
+        "tag": "sha-1e631be5f6198502f1b68c5c"
+      },
+      "binding_sha256": "a74249925b23f36b8e1570090e7c11707eda34b090cc9cc2ebf1c0e380a2eb71",
+      "base_sha256": "1e631be5f6198502f1b68c5c27a6b9adcdf9fda3912e8419ebd9d3c488c60261"
+    },
+    "2229c4f5cefde418e02f32ecf24c03976bcf851ab080ccd20658142cf7430c1a": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "2229c4f5cefde418e02f32ecf24c03976bcf851ab080ccd20658142cf7430c1a",
+      "source_sha256": "585847d67f1f1c94a62bb93bf37a435501b08a9cf355aa538a322983fd9e5831",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:6275e28f787ecb4cb07f6605da0f72e41ca50721b7d4955f733911331f508543",
+        "tag": "sha-6275e28f787ecb4cb07f6605"
+      },
+      "binding_sha256": "8bc6bc787a77c31add11a94f1b1fc8b15aa8c56abe20068de35aee1df073174a",
+      "base_sha256": "6275e28f787ecb4cb07f6605da0f72e41ca50721b7d4955f733911331f508543"
+    },
+    "961a812149fa88f857a23bd0fe00efc210355c3d55a2bade915dbb845a7f5152": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "961a812149fa88f857a23bd0fe00efc210355c3d55a2bade915dbb845a7f5152",
+      "source_sha256": "d88cd7e24bb9edfbc4360d7312a07b3542d279e56acdef1ac8c15754b15d9f18",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:5ac5432301fd8a7cb0379039a97fe4ef353cac372dd4a4cab5145fa587a69825",
+        "tag": "sha-5ac5432301fd8a7cb0379039"
+      },
+      "binding_sha256": "a57b46538149da4b518d87cdb4725895aded53ebd9a62100224a8971eae2292e",
+      "base_sha256": "5ac5432301fd8a7cb0379039a97fe4ef353cac372dd4a4cab5145fa587a69825"
+    },
+    "3d65e4f520a888f88b543d2a696f5c126ef812036bdf3303820d4d0f7b1f43e4": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "3d65e4f520a888f88b543d2a696f5c126ef812036bdf3303820d4d0f7b1f43e4",
+      "source_sha256": "b2a025d43ba3995b55e5d7a6137140a31aedbd407752c7a2c855cae6e59921f7",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:fb7e947b29f9c1cfb58245f9f290e072827e577225469648e53139580d2471c9",
+        "tag": "sha-fb7e947b29f9c1cfb58245f9"
+      },
+      "binding_sha256": "0112869f3dd8efa09a466bd401b88bd3f08578f07be4efb829f12334aafd9aac",
+      "base_sha256": "fb7e947b29f9c1cfb58245f9f290e072827e577225469648e53139580d2471c9"
+    },
+    "4546940629dfdb5bf9eee833ad29c4507772386bc13632ff417bb7351b11fbd9": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "smith",
+      "case_sha256": "4546940629dfdb5bf9eee833ad29c4507772386bc13632ff417bb7351b11fbd9",
+      "source_sha256": "81dbbe34d91ceb9f05f3037f6b5b18c16e7b16214ef5ca4329a410e60f39d5b5",
+      "recipe": null,
+      "repo": "t28-smith",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:1e631be5f6198502f1b68c5c27a6b9adcdf9fda3912e8419ebd9d3c488c60261",
+        "tag": "sha-1e631be5f6198502f1b68c5c"
+      },
+      "binding_sha256": "03f1b612dd1652cc714b998326d8fcda39f477402476b194cc04e42fe8d0c290",
+      "base_sha256": "1e631be5f6198502f1b68c5c27a6b9adcdf9fda3912e8419ebd9d3c488c60261"
+    },
+    "210e5328d60d45e2262cb8e099fc6f2dae7a6e156669462e83cf6a5564876dff": {
+      "group": "smith",
+      "repo": "t28-smith",
+      "case_sha256": "210e5328d60d45e2262cb8e099fc6f2dae7a6e156669462e83cf6a5564876dff",
+      "source_sha256": "192af02cb824dd7a5a0b5ae1c85ee80e890c819f8c73546f6f7ffe6044c9219a",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-smith",
+        "digest": "sha256:a1c5942d72cccd58e49d1cc948dd6439b659c90260229e1e262d9b5ad73423ac",
+        "tag": "sha-a1c5942d72cccd58e49d1cc9"
+      },
+      "binding_sha256": "a604b8cd366eed0496cfb40b503a87be9d3784ca9d1b1d78ab33052d7f28dc6a",
+      "base_sha256": "a1c5942d72cccd58e49d1cc948dd6439b659c90260229e1e262d9b5ad73423ac"
+    }
+  },
+  "repository": "t28-smith",
+  "pool_index": {
+    "count": 4928,
+    "sha256": "5ebb518e9e8d18ae6076b73d3ac0075123f81a1561125a2fd9d78ea7c7c55958",
+    "index_sha256": "382b3a647a778612ffdbce2b01c05034fc1e3a1a145b44e030ab2bad453c7f0d",
+    "bytes": 336685008,
+    "source": {
+      "sha256": "5ebb518e9e8d18ae6076b73d3ac0075123f81a1561125a2fd9d78ea7c7c55958",
+      "index_sha256": "382b3a647a778612ffdbce2b01c05034fc1e3a1a145b44e030ab2bad453c7f0d",
+      "count": 4928,
+      "bytes": 336685008,
+      "source_sha256": "9010eed82aff400369b692feb805a3f93266aa33a70e09a18461a70a1f0e2e04",
+      "audit_sha256": "3fc0ebdd6eaa3c9e7fc2e49408b107cacc31548aa91f8697cb61a109b63d0ed7"
+    },
+    "full_count": 4928,
+    "rescan_hits": 0,
+    "audit_sha256": "3fc0ebdd6eaa3c9e7fc2e49408b107cacc31548aa91f8697cb61a109b63d0ed7"
+  },
+  "dataset_id": "swe_smith_python",
+  "ids_sha256": "7b406ad4ba3db09db50518a63712e79d0d9960cfb17695abe846340e4c0c3d46",
+  "assets": {
+    "official.py": {
+      "sha256": "00804aca2fee17531e71060ac27b331f54ab82b7e4da82ab00fdbc3507030798"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/SWE-bench/SWE-smith/tree/699b53400d3855206a0fbf3ff4beaf1a52f4f232"
+}

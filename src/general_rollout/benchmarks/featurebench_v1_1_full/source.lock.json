@@ -1,0 +1,203 @@
+{
+  "pool": "feature",
+  "revision": "76b4a4566e04f4bcc13c35125d4f301791efa736",
+  "audit_sha256": "45111ce9ea7cf1b56dbbf7de322945c780e664542a5b79db8634e88f4bf4c6b9",
+  "verifier_files": {
+    "runner.py": "c09be1e60463594459a9e7e8cd8e1699f3d6671c41fff4bab76a025afcaf83e7",
+    "official.py": "ebf309c10bf2099392c2a26efae28f81f578359fa66d6427ed4e07ec55031082"
+  },
+  "compact": {
+    "ea15e894d07c884142c6d0371286e83790ca97cf1fdcf4a6b048677b4e265af5": {
+      "base": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:15b434473e16386e33c864d8b7f4a3bddb9c5585961758c0ed0f06b51b3f0268",
+        "tag": "sha-15b434473e16386e33c864d8"
+      },
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "tag": "sha-17df642c75846cb5d231b1eb",
+        "digest": "sha256:17df642c75846cb5d231b1eb44f6457908583af23ad59933c8be75ed922171de"
+      }
+    }
+  },
+  "cases": {
+    "813ac5c0e98148c6b69c7561749ef71c22f2d0f177966115380bc657cd5b0999": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "813ac5c0e98148c6b69c7561749ef71c22f2d0f177966115380bc657cd5b0999",
+      "source_sha256": "2e6efa4b043bf19c25d0abe95d2c3a814f90e220bf1526841a02f5efa02454e8",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:bceb0fa48b3489401b69fa8894172c83c769cf95fe840a192602c57c182c059b",
+        "tag": "sha-bceb0fa48b3489401b69fa88"
+      },
+      "binding_sha256": "d7d4fa4930e41fed602c8e90c11eb132e445becac30259ce634166ad5c3db912",
+      "base_sha256": "bceb0fa48b3489401b69fa8894172c83c769cf95fe840a192602c57c182c059b"
+    },
+    "1fa21ba7039745a7da4c6399254e8c8a09ac78ab060a3308257e7304c837f531": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "1fa21ba7039745a7da4c6399254e8c8a09ac78ab060a3308257e7304c837f531",
+      "source_sha256": "f435545d781f22bf5545d885af41dcedf959e22a464a7caf40752631fba788f4",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:755c424c73170faf66d88006022ed2733f8e269446f330f301d762b0d0ab7d6b",
+        "tag": "sha-755c424c73170faf66d88006"
+      },
+      "binding_sha256": "d0b71ffc7719e7ff61a1b26169b3d055f43db52032972194eea16cc443cf15d6",
+      "base_sha256": "755c424c73170faf66d88006022ed2733f8e269446f330f301d762b0d0ab7d6b"
+    },
+    "19fa0cb5f9b3d50cf5040f24ff49bf1279689c0e0e70ab1f9176842223687b37": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "19fa0cb5f9b3d50cf5040f24ff49bf1279689c0e0e70ab1f9176842223687b37",
+      "source_sha256": "5137444e7908e8f7b8bf0b9c22a310a64e6b0044148088a32bf1cc5501765433",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4",
+        "tag": "sha-5a63b594bc99a6dcd8762899"
+      },
+      "binding_sha256": "3b9b99c2a8851415451b7a66c80ea71d3240c254aea90c5b65592085e2eaf1ef",
+      "base_sha256": "5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4"
+    },
+    "a238bba60871c78fd81d5532679f84ce121e6d03b46f682cf6197c78d14b06e2": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "a238bba60871c78fd81d5532679f84ce121e6d03b46f682cf6197c78d14b06e2",
+      "source_sha256": "5137444e7908e8f7b8bf0b9c22a310a64e6b0044148088a32bf1cc5501765433",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4",
+        "tag": "sha-5a63b594bc99a6dcd8762899"
+      },
+      "binding_sha256": "7eeebb7a2ce1453558448d13a0c933302a7bd9868f94bcdb9387ef747b4a0e18",
+      "base_sha256": "5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4"
+    },
+    "192270653ebb500f9a256c3a70f46f2620b03aca284f8ac692ee66cfd9699ec7": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "192270653ebb500f9a256c3a70f46f2620b03aca284f8ac692ee66cfd9699ec7",
+      "source_sha256": "db538d1dd9676995e7b69fa33de10a81b8eeff9aaf5db2ee791cb1e644e795fb",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:dc4a7fa2f399826af8d25b47b7d35f2e42d6c9fd98d6209e59e4288773a49c96",
+        "tag": "sha-dc4a7fa2f399826af8d25b47"
+      },
+      "binding_sha256": "0f311f632477332681e6e754c23e377abed2d944acda01cc75e544cf8aef31b0",
+      "base_sha256": "dc4a7fa2f399826af8d25b47b7d35f2e42d6c9fd98d6209e59e4288773a49c96"
+    },
+    "f06465adc41e7e84ee96ad06e1ac32d6749fa2bc7388f1fea2bb67e633828091": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "f06465adc41e7e84ee96ad06e1ac32d6749fa2bc7388f1fea2bb67e633828091",
+      "source_sha256": "5137444e7908e8f7b8bf0b9c22a310a64e6b0044148088a32bf1cc5501765433",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4",
+        "tag": "sha-5a63b594bc99a6dcd8762899"
+      },
+      "binding_sha256": "3cbf5a79e882ab4bfd98757cfb59b1cb32258b524286fd7cb62170c0dee3c3d5",
+      "base_sha256": "5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4"
+    },
+    "84c2b610a4a3c23b8a7c7cb9419b60bb879356b18295b39ed19035d4cc282d64": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "84c2b610a4a3c23b8a7c7cb9419b60bb879356b18295b39ed19035d4cc282d64",
+      "source_sha256": "2e6efa4b043bf19c25d0abe95d2c3a814f90e220bf1526841a02f5efa02454e8",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:bceb0fa48b3489401b69fa8894172c83c769cf95fe840a192602c57c182c059b",
+        "tag": "sha-bceb0fa48b3489401b69fa88"
+      },
+      "binding_sha256": "11270e5c8994191292c5b59cb20e468de4b4a08afba11697f744711cc19ba431",
+      "base_sha256": "bceb0fa48b3489401b69fa8894172c83c769cf95fe840a192602c57c182c059b"
+    },
+    "9de7c558c97ebdea30ef8164ff9ea47e35f1271c2cabb3d922be805111bf1a8e": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "9de7c558c97ebdea30ef8164ff9ea47e35f1271c2cabb3d922be805111bf1a8e",
+      "source_sha256": "5137444e7908e8f7b8bf0b9c22a310a64e6b0044148088a32bf1cc5501765433",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4",
+        "tag": "sha-5a63b594bc99a6dcd8762899"
+      },
+      "binding_sha256": "e00afd0e7a24ee04148612fd2711e053c5227f7c3d223e7916675e3e20dc939b",
+      "base_sha256": "5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4"
+    },
+    "f27571b25b318ecb8e5d0d21eec262e6191c57c253a071ae9ed0001927e2d060": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "f27571b25b318ecb8e5d0d21eec262e6191c57c253a071ae9ed0001927e2d060",
+      "source_sha256": "5137444e7908e8f7b8bf0b9c22a310a64e6b0044148088a32bf1cc5501765433",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4",
+        "tag": "sha-5a63b594bc99a6dcd8762899"
+      },
+      "binding_sha256": "2f40f3c3ae0d7f84d078d1e49d3a2149dbd8b3f4f17d378c7e48436f2fcc1348",
+      "base_sha256": "5a63b594bc99a6dcd876289974979606b276edd49e966020111db3590c40add4"
+    },
+    "25ce34ce2de07737b3107ece2e3e77fdbe6965708b982ec37ca846ad25a82cc2": {
+      "group": "feature",
+      "repo": "t28-feature",
+      "case_sha256": "25ce34ce2de07737b3107ece2e3e77fdbe6965708b982ec37ca846ad25a82cc2",
+      "source_sha256": "2e6efa4b043bf19c25d0abe95d2c3a814f90e220bf1526841a02f5efa02454e8",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/t28-feature",
+        "digest": "sha256:bceb0fa48b3489401b69fa8894172c83c769cf95fe840a192602c57c182c059b",
+        "tag": "sha-bceb0fa48b3489401b69fa88"
+      },
+      "binding_sha256": "d09efc5db199156ae65b0ab116ecb979efce745b394b78709e8da1aef1973039",
+      "base_sha256": "bceb0fa48b3489401b69fa8894172c83c769cf95fe840a192602c57c182c059b"
+    }
+  },
+  "repository": "t28-feature",
+  "pool_index": {
+    "count": 147,
+    "sha256": "268b461477eddd916d7a40e29dd971d29e48a65cc3a63609e1ad7efc91bdfd05",
+    "index_sha256": "ed3deb7cf5caf784ea2f9ff3c3c5e55881679b4aaa2fc637e25075e53e044932",
+    "bytes": 13336261,
+    "source": {
+      "sha256": "268b461477eddd916d7a40e29dd971d29e48a65cc3a63609e1ad7efc91bdfd05",
+      "index_sha256": "ed3deb7cf5caf784ea2f9ff3c3c5e55881679b4aaa2fc637e25075e53e044932",
+      "count": 147,
+      "bytes": 13336261,
+      "source_sha256": "cc63e23217c9ea7523ea8900d33dfb9b1062acda26aebdb2d4cd1094509e906e",
+      "audit_sha256": "45111ce9ea7cf1b56dbbf7de322945c780e664542a5b79db8634e88f4bf4c6b9"
+    },
+    "full_count": 147,
+    "rescan_hits": 0,
+    "audit_sha256": "45111ce9ea7cf1b56dbbf7de322945c780e664542a5b79db8634e88f4bf4c6b9"
+  },
+  "dataset_id": "featurebench_v1_1_full",
+  "ids_sha256": "5fd38b38f72b9bf652fa3edb48e1a5e87db76775bc64c4609dadeedf9f53add1",
+  "assets": {
+    "official.py": {
+      "sha256": "ebf309c10bf2099392c2a26efae28f81f578359fa66d6427ed4e07ec55031082"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/LiberCoders/FeatureBench/tree/76b4a4566e04f4bcc13c35125d4f301791efa736"
+}
