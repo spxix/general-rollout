@@ -57,6 +57,7 @@ def verification_env(src, cid, ref):
     return dict(
         execution_env="dind",
         artifact_mode="git_patch",
+        patch_source="worktree",
         cwd="/app",
         image=REGISTRY + "/" + pin["repo"] + "@" + pin["digest"],
         setup_command=(folder / "verify-env.sh").read_text(),

@@ -120,3 +120,18 @@ class ReplayTests(unittest.TestCase):
             for wrong in ([], [0]):
                 with self.assertRaises(ValueError):
                     audit_wire(wire, entry, [], blanks=wrong)
+
+    def test_hard51_verify_contract_keeps_patch_source(self):
+        from unittest.mock import patch
+
+        with patch.object(
+            hard,
+            "image",
+            return_value={"repo": "test/fixture", "digest": "sha256:" + "b" * 64},
+        ):
+            spec = hard.verification_env(None, "fixture", {})
+        self.assertEqual(
+            (spec["artifact_mode"], spec["patch_source"]), ("git_patch", "worktree")
+        )
+        self.assertIn("setsid --wait", spec["setup_command"])
+        self.assertTrue(spec["allow_internet"])
