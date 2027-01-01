@@ -1,0 +1,55 @@
+{
+  "sources": {
+    "active": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966",
+    "blacklist": "50ffe7602d0b346e008e34067fb5188e6b9852ebe1e361dab1259dd7b469bc80",
+    "openresearcher": "a75723fa3d6fafcaa8e497eeec4dde3a38ae782ed393f38c6868d1191e5c0be6",
+    "scienceworld_1_2_3_train": "95573533019cd119e8576ec3e1b5a636ed287a796ae698c422d4c36d7098aee1"
+  },
+  "public": {
+    "openresearcher": {
+      "count": 1000,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "6f638110270d7576bb40f7f4577c486b11ac568625578ab5be9978dea229d110",
+        "positions": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    "scienceworld_1_2_3_train": {
+      "count": 1464,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "3673736e473312380708f5613152a8cc4136884bcced71c346c5d9f67c576ba0",
+        "positions": [
+          6
+        ]
+      }
+    }
+  },
+  "datasets": {
+    "openresearcher": {
+      "count": 10,
+      "materials_sha256": "2bd15b0314daa2af0ded26ef4a5eae2cc88f205de6f4f3643444b560281658f0",
+      "source_lock": "524ee516d2dfb352ec7d0d258fd3b755a2754a7f40735eeacfe895e38bd26972"
+    },
+    "scienceworld_1_2_3_train": {
+      "count": 1,
+      "materials_sha256": "89c7175b65b1dee1f634353f90c4efcd2b1e1282ba554ec817cf10903479508a",
+      "source_lock": "c10b56a37f990eb4f9c7898d744c0bf9ecd5a172a5ed184a298ec03d6fe83351"
+    }
+  },
+  "order_sha256": "a11f60df38a93b3768a35d257dd1255f22616ed0f1b50cd727e0e5de11fa31f4",
+  "materials_sha256": "0a9a92f919853b60edace231d8a52df15fc8693d1c23c4cff58de4c4f136593b"
+}

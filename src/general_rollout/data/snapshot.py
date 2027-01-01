@@ -143,6 +143,17 @@ def select(ids, info):
         != rule["sha256"]
     ):
         raise ValueError("sample drift")
+    # Recover an evidenced subset of the same draw without sampling replacements.
+    if "positions" in rule:
+        positions = rule["positions"]
+        if (
+            not isinstance(positions, list)
+            or not positions
+            or any(type(i) is not int or not 0 <= i < len(chosen) for i in positions)
+            or positions != sorted(set(positions))
+        ):
+            raise ValueError("invalid frozen selection")
+        return [chosen[i] for i in positions]
     return chosen
 
 
