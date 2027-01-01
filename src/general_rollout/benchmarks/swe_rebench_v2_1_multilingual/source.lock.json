@@ -1,0 +1,233 @@
+{
+  "pool": "swe_rebench",
+  "index_sha256": "009ab377b5167979cb97179b1f58bab83223935384c4bdbd769efc6771f402a4",
+  "revision": "c24af324a648fe21673b253f628e42b5d596040f",
+  "code": {
+    "task_files.py": "ccea1ec84004ec4d0c08fd5e5f63b8e81ccf3f78d26af919a4907dce31b00c5f",
+    "log_parsers.py": "9085f262d399ab47c2603e1ca85365953c6c3634607e461802f5c025e4733701",
+    "templates/apply_patch.sh": "5088acc8212122525002de52f1c700f64eed6841d68aea8c579ed1cf2fa251ef",
+    "templates/grade.py": "2a609da368de1647de9c8323f1442c51691d7c2d9e2a7e5c6ceb63c3ad2897d8",
+    "templates/solve.sh": "55823cd75d2c7398c6e69ef65e762352caf1c30bf11a57cc31857867b3ad940a",
+    "templates/test.sh": "d2ac191ea33d4c894d95f1e5c22e905ea990e033f5df2295aa35b7d5ceec03a7"
+  },
+  "shards": {
+    "train-00000-of-00006.parquet": "9a4a24b796d29498053380c876d8c1edbbad53d6c302b654b152aaf242f40c61",
+    "train-00001-of-00006.parquet": "1a8fb567651234dec268b563a1b2d0ce5667355a25d179b236acf23f0fbf1026",
+    "train-00002-of-00006.parquet": "3fc11913c660c2c4ad28b187bf48babf325046c2c81f7bbdb1bbfc5d40aa0020",
+    "train-00003-of-00006.parquet": "313b5f447726a1dedc777d63bc21ebece9b7cd3a63a6f6c433c6a6c28172deff",
+    "train-00004-of-00006.parquet": "87a3a548168a5fcebc7250561f02a42a9a21d6f1491e0a8abc07d42cc423c34c",
+    "train-00005-of-00006.parquet": "4a111acda4b9be5479ffbf0217e5883e92dd43f9fe7e073685e2fb1f1684a897"
+  },
+  "cases": {
+    "8272c2868124c27741780486ed82787f11ff6a0c7eb8d6c9348f32378e308324": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "8272c2868124c27741780486ed82787f11ff6a0c7eb8d6c9348f32378e308324",
+      "source_sha256": "d434767812e5c96f9e0b4c69adc65b451767ad3d30c46f88629b5c619d801d63",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:77afba22da311b56c59406b5784e8aab9b64f2538f657c87aea1d5cbc5ee82cf",
+        "tag": "sha-77afba22da311b56c59406b5"
+      },
+      "binding_sha256": "22254ae2af13101f78147ce9bca2269765bfa329878962a6a12b1084d27e145e",
+      "base_sha256": "77afba22da311b56c59406b5784e8aab9b64f2538f657c87aea1d5cbc5ee82cf"
+    },
+    "1f17184ec569b1872e6e3ebac9bbfb3e9da4bb5e49178687573e745b50cca982": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "1f17184ec569b1872e6e3ebac9bbfb3e9da4bb5e49178687573e745b50cca982",
+      "source_sha256": "0a02486826e61ee56b3ce417e65b90afa599020f6238c934f34ca03796dd2122",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:171b41b98cebefd88879f364a87547c15506d4e39379e300b28cd4421362a8c7",
+        "tag": "sha-171b41b98cebefd88879f364"
+      },
+      "binding_sha256": "70379101a785e3cb012a4d8f88c0011972731eb8e967dacd41b494d76751bb79",
+      "base_sha256": "171b41b98cebefd88879f364a87547c15506d4e39379e300b28cd4421362a8c7"
+    },
+    "148f27033039e9a9be276aff08b0ad06e19333bcce9853314e29c86dae4baa43": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "148f27033039e9a9be276aff08b0ad06e19333bcce9853314e29c86dae4baa43",
+      "source_sha256": "c9a142c14a597ec521e25b6e8f41560a94a4ebbdeeaf0f2858a4078758a78c8a",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:5be2a2df34fd6ede3bba40c280c1b32d138aba88f58d89e8036882d67f5d13da",
+        "tag": "sha-5be2a2df34fd6ede3bba40c2"
+      },
+      "binding_sha256": "003cf3d74246a76fc813a7e233e2ed1954886f29cf99d0f7fb4573fbbba624de",
+      "base_sha256": "5be2a2df34fd6ede3bba40c280c1b32d138aba88f58d89e8036882d67f5d13da"
+    },
+    "9a0b7002bad8fafa61215f8aa0cea9651aa3113005d8a93054e7637db92c620a": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "swe_rebench",
+      "case_sha256": "9a0b7002bad8fafa61215f8aa0cea9651aa3113005d8a93054e7637db92c620a",
+      "source_sha256": "34aa88e90f35cfab5ec8900f19355ce1a43cf55e8ce22b10ee85ca9af939441c",
+      "recipe": null,
+      "repo": "swe-rebench-v21",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:d03a1ac7b7aba86584c65f047cc4517b50d689006467574941accf74168757f2",
+        "tag": "sha-d03a1ac7b7aba86584c65f04"
+      },
+      "binding_sha256": "68fd358797e2a0ff3079328ce17cfba735f372fcabb7e6f3fc506080226a19b6",
+      "base_sha256": "d03a1ac7b7aba86584c65f047cc4517b50d689006467574941accf74168757f2"
+    },
+    "f176515d0467b8f6adae92ba631f8d5e7ad368e5dec862f912649cb04d6aa032": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "f176515d0467b8f6adae92ba631f8d5e7ad368e5dec862f912649cb04d6aa032",
+      "source_sha256": "5ccab9768c47c22b8ae4ee0dbb15351c4d08ef640fdbb87217a26f0b8f5e8a25",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:ddb833376c873680dd42e7da019f259ef4868e2babc6ff2e23722576e5526a5a",
+        "tag": "sha-ddb833376c873680dd42e7da"
+      },
+      "binding_sha256": "583dd5d3ce31b1c2d542cf0a0b39e7ac18b4aefc5244bf5c76f6d46621fd3b03",
+      "base_sha256": "ddb833376c873680dd42e7da019f259ef4868e2babc6ff2e23722576e5526a5a"
+    },
+    "f9076ce825bea62a3271b203decb1452aeba932e70862cc8fd0ce366fac53a7a": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "f9076ce825bea62a3271b203decb1452aeba932e70862cc8fd0ce366fac53a7a",
+      "source_sha256": "aa9739d2f39bdc57fb1020b2e1ca77c5eff8ce7b5b1cf97483338f37f3cf74b5",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:3955233f4b8b776eda9efcfbfcc9e59f9c894658a7ec3d06116c9a0eef42c2c2",
+        "tag": "sha-3955233f4b8b776eda9efcfb"
+      },
+      "binding_sha256": "05387ca5d46e6d8340c924d6ad21922071c704210d895e5cf3313dcd861ada88",
+      "base_sha256": "3955233f4b8b776eda9efcfbfcc9e59f9c894658a7ec3d06116c9a0eef42c2c2"
+    },
+    "8f0c4ee9a7cf34115e5de26079f061fc4b33a9a12d05fb27377a09390ee33ab3": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "8f0c4ee9a7cf34115e5de26079f061fc4b33a9a12d05fb27377a09390ee33ab3",
+      "source_sha256": "061cd3e57c1792027be23262e788f7e373b0e01cd73dd3d0934dff37ad521548",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:93c2f7aa31d3a0e4ada24747adeec9b3b19b39d2cd0e6e46a314c5dede9e5efd",
+        "tag": "sha-93c2f7aa31d3a0e4ada24747"
+      },
+      "binding_sha256": "2d4bfcf9bfaa7dd114f32b04cb12e4012eae93ad02d50d262e03c0dac8f84a05",
+      "base_sha256": "93c2f7aa31d3a0e4ada24747adeec9b3b19b39d2cd0e6e46a314c5dede9e5efd"
+    },
+    "9f07f2fff7b9936e8be80298290b0b659415b58efe6c3170b077bc705066b802": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "swe_rebench",
+      "case_sha256": "9f07f2fff7b9936e8be80298290b0b659415b58efe6c3170b077bc705066b802",
+      "source_sha256": "f15cf1d3b9299d62a881176eb533062d9f10584ef7c6fb9a16629a1fd416400e",
+      "recipe": null,
+      "repo": "swe-rebench-v21",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:c10a1823bdc6b7d0e8c84b1eb20618b979da2fb3a48271fd8d09399aec78199b",
+        "tag": "sha-c10a1823bdc6b7d0e8c84b1e"
+      },
+      "binding_sha256": "f46850aa29d1a9633e1a60aba99380f24f448d025170b5b5954b66f938d80c35",
+      "base_sha256": "c10a1823bdc6b7d0e8c84b1eb20618b979da2fb3a48271fd8d09399aec78199b"
+    },
+    "98bd313067961f652b1aaa508c502da777cf0d5857c35f5f3208a396e0fecacc": {
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "group": "swe_rebench",
+      "case_sha256": "98bd313067961f652b1aaa508c502da777cf0d5857c35f5f3208a396e0fecacc",
+      "source_sha256": "bf7dac5a34ff76c1c210fa579039b5000d6d8c8a1c6551cbe24705abaf0308e6",
+      "recipe": null,
+      "repo": "swe-rebench-v21",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:f1b4db85169b133818d20bbc9e47f149da9bf85a901a70dfe95961b35d40966b",
+        "tag": "sha-f1b4db85169b133818d20bbc"
+      },
+      "binding_sha256": "555f51c55eab229b7284f4b6a9b22acc1b62a2a317f31cc0eca4b78b3c5d3aa5",
+      "base_sha256": "f1b4db85169b133818d20bbc9e47f149da9bf85a901a70dfe95961b35d40966b"
+    },
+    "ef493aedd197640349be94c22e236c6f8d7acef527d3692a7e4ff5aae8678f1d": {
+      "group": "swe_rebench",
+      "repo": "swe-rebench-v21",
+      "case_sha256": "ef493aedd197640349be94c22e236c6f8d7acef527d3692a7e4ff5aae8678f1d",
+      "source_sha256": "5d5dca33baaa33b64c70be163b8477a4e6d8021b87330ca8ea5414793de90f8a",
+      "recipe": null,
+      "manifest_sha256": "c30e088987b0e15340e283be4d5c05a87f6ff12862b4b3d067b216de3f2c0295",
+      "image": {
+        "repo": "spx-sandbox/swe-rebench-v21",
+        "digest": "sha256:1bc6ea55c20b637b911907a2e46f04cc4912bf9c445ae267d5e86b9647c8ec0d",
+        "tag": "sha-1bc6ea55c20b637b911907a2"
+      },
+      "binding_sha256": "70c0ae7d450f4f203c9a76df7b4ff49dee8f5be88d5f6c65a8a393884190d98f",
+      "base_sha256": "1bc6ea55c20b637b911907a2e46f04cc4912bf9c445ae267d5e86b9647c8ec0d"
+    }
+  },
+  "repository": "swe-rebench-v21",
+  "pool_index": {
+    "count": 18187,
+    "sha256": "abc4817afb542b1bb9da520f7448cc3874c3880d82f9f8ed1a54e94a4e91a5f6",
+    "index_sha256": "c6a893713bc2f3494b8a7ea4dc972eb8b810cead2b27f8204cfc7e20a2dce068",
+    "bytes": 32616483,
+    "source": {
+      "sha256": "abc4817afb542b1bb9da520f7448cc3874c3880d82f9f8ed1a54e94a4e91a5f6",
+      "index_sha256": "57c036e4ae2d1397ac3a80bd866ec3310f3f3e48c6b6525dd7c63d2d9114d345",
+      "count": 18187,
+      "bytes": 32616483,
+      "source_sha256": "e0d5dab3980902d4f6f49480614df42d84fb9da058e0c3d5d085e7adeabdddea"
+    },
+    "full_count": 18187,
+    "rescan_hits": 0,
+    "audit_sha256": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966"
+  },
+  "dataset_id": "swe_rebench_v2_1_multilingual",
+  "ids_sha256": "800cc00f4ea842ab80c898fc2ca594f4510d9c493b83ac44a5d2c224e9d7bc22",
+  "assets": {
+    "publisher/ibragim-bad/SWE-rebench-V2.1/data/train-00000-of-00006.parquet": {
+      "sha256": "9a4a24b796d29498053380c876d8c1edbbad53d6c302b654b152aaf242f40c61"
+    },
+    "publisher/ibragim-bad/SWE-rebench-V2.1/data/train-00001-of-00006.parquet": {
+      "sha256": "1a8fb567651234dec268b563a1b2d0ce5667355a25d179b236acf23f0fbf1026"
+    },
+    "publisher/ibragim-bad/SWE-rebench-V2.1/data/train-00002-of-00006.parquet": {
+      "sha256": "3fc11913c660c2c4ad28b187bf48babf325046c2c81f7bbdb1bbfc5d40aa0020"
+    },
+    "publisher/ibragim-bad/SWE-rebench-V2.1/data/train-00003-of-00006.parquet": {
+      "sha256": "313b5f447726a1dedc777d63bc21ebece9b7cd3a63a6f6c433c6a6c28172deff"
+    },
+    "publisher/ibragim-bad/SWE-rebench-V2.1/data/train-00004-of-00006.parquet": {
+      "sha256": "87a3a548168a5fcebc7250561f02a42a9a21d6f1491e0a8abc07d42cc423c34c"
+    },
+    "publisher/ibragim-bad/SWE-rebench-V2.1/data/train-00005-of-00006.parquet": {
+      "sha256": "4a111acda4b9be5479ffbf0217e5883e92dd43f9fe7e073685e2fb1f1684a897"
+    },
+    "upstream/log_parsers.py": {
+      "sha256": "9085f262d399ab47c2603e1ca85365953c6c3634607e461802f5c025e4733701"
+    },
+    "upstream/task_files.py": {
+      "sha256": "ccea1ec84004ec4d0c08fd5e5f63b8e81ccf3f78d26af919a4907dce31b00c5f"
+    },
+    "upstream/templates/apply_patch.sh": {
+      "sha256": "5088acc8212122525002de52f1c700f64eed6841d68aea8c579ed1cf2fa251ef"
+    },
+    "upstream/templates/grade.py": {
+      "sha256": "2a609da368de1647de9c8323f1442c51691d7c2d9e2a7e5c6ceb63c3ad2897d8"
+    },
+    "upstream/templates/solve.sh": {
+      "sha256": "55823cd75d2c7398c6e69ef65e762352caf1c30bf11a57cc31857867b3ad940a"
+    },
+    "upstream/templates/test.sh": {
+      "sha256": "d2ac191ea33d4c894d95f1e5c22e905ea990e033f5df2295aa35b7d5ceec03a7"
+    }
+  },
+  "environments": [],
+  "extract": [],
+  "publisher": "https://huggingface.co/datasets/ibragim-bad/SWE-rebench-V2.1/tree/26c0145ded93168b0d5d095420155901ad2d5a2f"
+}

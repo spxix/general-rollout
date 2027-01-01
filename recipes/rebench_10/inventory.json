@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "active": "de8b8b1dc79fdc2b0b84f6032a87d0fc2b72182881fdcbb6db586bfc1c5cb966",
+    "blacklist": "50ffe7602d0b346e008e34067fb5188e6b9852ebe1e361dab1259dd7b469bc80",
+    "swe_rebench_v2_1_multilingual": "7b1c9b23a27f1ee4e2c0f6e38daf9a3d4e6206a1bf7719ebd7753105853e8b2a"
+  },
+  "public": {
+    "swe_rebench_v2_1_multilingual": {
+      "count": 18187,
+      "sample": {
+        "count": 10,
+        "seed": 20270101,
+        "sha256": "2236dcac43e4acfe0f7de2d5e035412bce2245aaefe5bbc13c2534103da0adfd"
+      }
+    }
+  },
+  "datasets": {
+    "swe_rebench_v2_1_multilingual": {
+      "count": 10,
+      "materials_sha256": "a32491d823a1e47abd5feeb7f7b61beb067d5002ae28a7fce5ac136c2581ae43",
+      "source_lock": "3c6696665ee8779bb5ba38080fff2266d12c5f99246ddbcfc1f4e71f2b2796d6"
+    }
+  },
+  "order_sha256": "c4068e99801beb7c0474415a0ec85aeaf289d4f657f399730eb20e81c92c0d00",
+  "materials_sha256": "a32491d823a1e47abd5feeb7f7b61beb067d5002ae28a7fce5ac136c2581ae43"
+}
