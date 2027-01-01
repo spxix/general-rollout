@@ -1,0 +1,158 @@
+{
+  "c60a91c0c6b018ecfc3b440e1eeddb2662b321126a2e1a231dbc6444fdedf96f": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00005.parquet",
+    "bytes": 11942915212
+  },
+  "c9ee05dcfa1c27eea131c3904ad7fa152953022822488e7f5cdb673df0438aba": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00000.parquet",
+    "bytes": 2915222486
+  },
+  "003132a3550289680dfcff62d5a4552912bc050ea03f6248ce7baa8aa9ea13d1": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00016.parquet",
+    "bytes": 10544482165
+  },
+  "1458c78c595bfea8b6b656b96dd7595bb7b063d58e3c6a04edb81e7976f1f99b": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00015.parquet",
+    "bytes": 7465547207
+  },
+  "edea5247b845038ccba9db9e81dbeaf1684cdb055962d42cf84d1459645eefaa": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00030.parquet",
+    "bytes": 8756943468
+  },
+  "16684f838598108201a3fcfeaaa35085fef517ed974d72c6600c87b68e4ccb83": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00004.parquet",
+    "bytes": 10507157159
+  },
+  "498df1bbfcf7855d6387ae597edf0d285e009f8baa8cdb684e7bc21d69653bd0": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00033.parquet",
+    "bytes": 9886622847
+  },
+  "0b8de65d84273efba24f4452ea845005bf81ff0f4da06e50bc990926b8c34d03": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00034.parquet",
+    "bytes": 8292350935
+  },
+  "de2d0db51067804340a576d96c03d8e25e311250142faf0a2fa733528ad1c78b": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00023.parquet",
+    "bytes": 11127784850
+  },
+  "9b7bf330db90fd24bdaa289909f3015f8ab9a359b8d9e59ba8893b73cd1f5db0": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00038.parquet",
+    "bytes": 16493277613
+  },
+  "48e82920963fe7d64f511cb31f664bddb9ba157e3270b78e194d13c2495d152f": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00037.parquet",
+    "bytes": 12510374348
+  },
+  "5c236f0c9be662c35d98f25a01a07802a062afda677e8c01e46f37c4a49207ec": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00028.parquet",
+    "bytes": 9830608134
+  },
+  "387f7af9b703461f11798cee9a99915f3b40738e9be109938b69261aa0a99806": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00027.parquet",
+    "bytes": 9544311242
+  },
+  "3cf4b15f8ed0458513338c0edb24c7ad40a09f838801a5214984f248eed99b92": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00020.parquet",
+    "bytes": 9308773999
+  },
+  "6666ef49ca577095f4dbff9b4ee4db27c6a43c2d7b40d5b8a712c96f2f6e6842": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00024.parquet",
+    "bytes": 10742689782
+  },
+  "bc9cec48fdf7a99c4b3432456bb5ce16b12186eda5c77ede8f70deb91f45692d": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00014.parquet",
+    "bytes": 10533516029
+  },
+  "dd97fe21022edc8169838b5a44dc5c624c1ba5384bbbc3ff47159c2199e9e11a": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00017.parquet",
+    "bytes": 7268191930
+  },
+  "826235c0ea8437a5d64786e635d11417aab032ee0216cda9c77c52ff0b4918e4": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00008.parquet",
+    "bytes": 8556585046
+  },
+  "ef09961e6554162ee527510343e3a89b71008ce0093eae6071f18d8e0c8ded3b": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00002.parquet",
+    "bytes": 11869732138
+  },
+  "11e202c500724baa1092754bd0d837612659040b0089c9988210ce47fa90e785": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00013.parquet",
+    "bytes": 10392083718
+  },
+  "c3fe456835d72f080a3c1c18150350ac44b4a4046b27aebd158880497dec7343": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00007.parquet",
+    "bytes": 9292931432
+  },
+  "2f971d8b2fdb838fd21ac8fac7d1fc54d88fc86064aa95083eb6d0d3f099b3a7": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00018.parquet",
+    "bytes": 9519646432
+  },
+  "ff59e3a18f28d22bdedc784c5bb5a75ecd8d498609cb45167a7ba79baf9c3f09": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00035.parquet",
+    "bytes": 9234726882
+  },
+  "4c683fe06e8a7a92b04c3ae5574368b4dd652adc0560a7035f0133842b3acfa4": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00032.parquet",
+    "bytes": 9478286325
+  },
+  "49b74e88dee0533420c4bcaabdab671557897e65667330da02b5228148e22c34": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00003.parquet",
+    "bytes": 8566704755
+  },
+  "66119186c4183aa44c7cc369b9d109c3c3bff49ad76fcbc943eb2bbf729b1b84": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00029.parquet",
+    "bytes": 10318843917
+  },
+  "c4c60e54055a93f510df7b7fe8500c580cf67b887c60fcc52bfb970ec539662f": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00026.parquet",
+    "bytes": 10060662928
+  },
+  "d67ad753bb40162186f73da0b3d446013415d2e1b78454129bdb3573988e5777": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00031.parquet",
+    "bytes": 9009103893
+  },
+  "84c533f61ef3f5cd5b7c7b5c1f7e1a3bbac72241bde8fb994d5533d81e05071f": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00021.parquet",
+    "bytes": 10438099729
+  },
+  "adcc00823e8d0c922c6381c24fff29e66314497a85c04977810bd0c6ea152eff": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00006.parquet",
+    "bytes": 13304520614
+  },
+  "e669a2718670936c8fe3fdce8d3d4c69e93cdde9b2846cb95bfa0a62f1e135e8": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00011.parquet",
+    "bytes": 8839173121
+  },
+  "d1e911fb316ef87696a1fb661ffa131403a5520888578df3313ff2e7d349d651": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00025.parquet",
+    "bytes": 9631864154
+  },
+  "16d7928259a5b421c8ca9a5100f79d8cccd73152b76586330cab0ab138e39b4d": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00022.parquet",
+    "bytes": 8997893389
+  },
+  "aedba5290bc3d7f1431bf4f73b4787ca73df7bfc430f0b53da81f22a55adb221": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00036.parquet",
+    "bytes": 10877127102
+  },
+  "312988b1e4dde1be17bd11771fa9125ccdd843b10dcb76f1fd5319ba365bcc60": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00019.parquet",
+    "bytes": 8950251305
+  },
+  "07b6c63be89828d78d8ab084c247f7a696fe56713209af8167934d18dc3ff47e": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00012.parquet",
+    "bytes": 8629786494
+  },
+  "cd557aa73abb36fdde59de9614792e8db42feafac64df947d5d7ec60af8a2999": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00010.parquet",
+    "bytes": 10803681227
+  },
+  "2d3a5d81d2b08679e3d49fdf2f8af6966097553fe0477466093b4b3c0e3433c9": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00009.parquet",
+    "bytes": 9809177087
+  },
+  "592092162aebbea305e9dbe5e2fb8b4645886cdb025a021ff0374728d767e4c0": {
+    "url": "https://hf-mirror.com/datasets/ByteDance-Seed/Code-Contests-Plus/resolve/96c850540fade31d384a25766461e0da6b08f5fc/ccplus_5x/part-00001.parquet",
+    "bytes": 7880103601
+  }
+}
