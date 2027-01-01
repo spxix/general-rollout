@@ -66,4 +66,16 @@ def verdict(content):
     )
 
 
+def review_verdict(replies):
+    """Secondary review only. Keep the original strict protocol and exhausted result."""
+    if len(replies) != 3 or any(r.get("finish") != "stop" for r in replies):
+        raise ValueError("missing completed judge attempts")
+    first = replies[0]["content"].strip()
+    if any(r["content"].strip() != first for r in replies):
+        raise ValueError("nonidentical judge evidence")
+    if not first or first.startswith("Reasoning:") or first.startswith("Judgement:"):
+        raise ValueError("missing unlabelled rationale")
+    return dict(verdict("Reasoning: " + first), review="missing_reasoning_label")
+
+
 __all__ = ["clean_answer", "judge_payload", "prepare", "verdict"]

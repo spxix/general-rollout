@@ -61,3 +61,62 @@ class MigrationTests(unittest.TestCase):
             for bad in ("../out", "alias/in", "/out"):
                 with self.assertRaises(SetupError):
                     checked_path(root, bad)
+
+
+class ReplayTests(unittest.TestCase):
+    def test_secondary_review_requires_all_three_full_responses(self):
+        from general_rollout.benchmarks.nemotron_sft_math_v4.adapter import (
+            review_verdict,
+            verdict,
+        )
+
+        yes = dict(finish="stop", content="The values agree.\nJudgement: Yes")
+        no = dict(finish="stop", content="Different results.\nJudgement: No")
+        with self.assertRaises(ValueError):
+            verdict(yes["content"])
+        self.assertEqual(review_verdict([yes] * 3)["score"], 1)
+        self.assertEqual(review_verdict([no] * 3)["score"], 0)
+        for bad in (
+            [yes] * 2,
+            [yes, no, yes],
+            [yes, yes, dict(yes, finish="length")],
+            [dict(yes, content="Judgement: Yes")] * 3,
+        ):
+            with self.assertRaises(ValueError):
+                review_verdict(bad)
+
+    def test_blank_followup_cannot_mask_a_missing_nonempty_turn(self):
+        from unittest.mock import patch
+        from general_rollout.abra.audit import audit_wire, fingerprint
+
+        entry = dict(
+            compat=dict(requiresReasoningContentOnAssistantMessages=True),
+            thinkingLevelMap={"high": "high"},
+        )
+
+        def request(sent):
+            return (
+                "abra.request",
+                dict(
+                    harness="abralite",
+                    tools=[],
+                    params={},
+                    output_limit=100,
+                    replay=sent,
+                ),
+            )
+
+        first, second = [dict(reasoning_content=fingerprint(v)) for v in ("a", "b")]
+        wire = [
+            request([]),
+            ("abra.response", dict(reasoning=first)),
+            request([first]),
+            ("abra.response", dict(reasoning=second)),
+            request([first]),
+            ("abra.http", dict(status=200)),
+        ]
+        with patch("general_rollout.abra.audit.check_params", return_value={}):
+            audit_wire(wire, entry, [], blanks=[1])
+            for wrong in ([], [0]):
+                with self.assertRaises(ValueError):
+                    audit_wire(wire, entry, [], blanks=wrong)

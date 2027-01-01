@@ -270,7 +270,7 @@ def supplement(root, sample, proof, a):
         estimates[0] = (units + 3) // 4
 
 
-def validate(root, rec, item, proof):
+def validate(root, rec, item, proof, *, record=True):
     meta = rec["inputs"][item["id"]]
     s = Sample(**meta["sample"])
     kind = rec["kind"]
@@ -283,6 +283,16 @@ def validate(root, rec, item, proof):
     a = read(src / rid / "archive.json")
     if kind == "answer":
         supplement(root, s, proof, a)
+        if spec.get("followups") and a["source"].get("verified"):
+            # Bind blank replies to the independently read journal before
+            # allowing their omission from a later request's assistant history.
+            turns = json.loads(read_source(root, s, proof, a))
+            if len(turns) == len(a["assistants"]) and not a["source"]["compactions"]:
+                a["blank_turns"] = [
+                    i
+                    for i, text in enumerate(turns)
+                    if not text.strip() and a["assistants"][i]["stopReason"] == "stop"
+                ]
     c = read(root / "config.json")
     if kind == "answer" and "solve_timeout_sec" in c:
         abra.require(
@@ -360,6 +370,8 @@ def validate(root, rec, item, proof):
         tools,
         abra.dind(c, s.dataset) if meta["backend"] == "dind" else None,
     )
+    if not record:
+        return
     if kind == "answer":
         record_answer(root, s, proof["identity"], proof, proof["stop"])
     else:

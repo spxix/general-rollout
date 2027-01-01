@@ -335,10 +335,11 @@ def audit(a, spec, inputs, profile, entry, url, clear, allowed, sandbox):
             attempts and len({x.get("digest_session_sha256") for x in attempts}) == 1
         )
         require(bool(attempts[0].get("digest_session_sha256")))
-    audit_wire(a["wire"], entry, allowed, skipped, a.get("context_estimates"))
+    blanks = a.get("blank_turns", ()) if spec.get("followups") and not allowed else ()
+    audit_wire(a["wire"], entry, allowed, skipped, a.get("context_estimates"), blanks)
 
 
-def audit_wire(wire, entry, allowed, skipped=(), estimates=None):
+def audit_wire(wire, entry, allowed, skipped=(), estimates=None, blanks=()):
     compat = entry.get("compat", {})
     required = compat.get("requiresReasoningContentOnAssistantMessages", False)
     text_fields = ("reasoning_content", "reasoning", "reasoning_text")
@@ -361,7 +362,19 @@ def audit_wire(wire, entry, allowed, skipped=(), estimates=None):
                 lite=lite,
             )
             if required or compat.get("thinkingFormat") == "openrouter":
-                require(data["replay"] == previous)
+                if data["replay"] != previous:
+                    # AbraLite can omit a normal stop with an empty visible
+                    # answer. No missing or changed nonempty turn is allowed.
+                    require(
+                        lite
+                        and blanks
+                        and not skipped
+                        and len(previous) == len(history)
+                    )
+                    require(
+                        data["replay"]
+                        == [x for i, x in enumerate(history) if i not in blanks]
+                    )
             elif lite and any("reasoning_details" in item for item in previous):
                 # Check only structured turns on routes without a text replay contract.
                 require(len(data["replay"]) == len(previous))
