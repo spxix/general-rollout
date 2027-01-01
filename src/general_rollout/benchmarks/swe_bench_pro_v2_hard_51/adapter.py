@@ -110,6 +110,8 @@ def verify_input(src, cid, ref, archive, files):
             "output.json",
             "apply.log",
             "test-stdout.txt",
+            "run-script-stdout.txt",
+            "run-script-stderr.txt",
         )
     }
     return (
