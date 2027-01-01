@@ -1,0 +1,15 @@
+{
+  "repo": "abralite",
+  "commit": "c3532280db9ecc7c5e259faed59a33feb907f58c",
+  "image": "acr-spx-cnsh-registry-vpc.cn-shanghai.cr.aliyuncs.com/spx-sandbox/abralite@sha256:558c22f070bc854e92e84272fb98035384521d9096594d85d8a4c1f24617895c",
+  "platform": "linux/amd64",
+  "run": "f4b099e4-802f-4ec8-8a5c-dab2e949cce8",
+  "session": "ses_01MB37MVVTYE15QTT2YWQXQFJE",
+  "task": "run_01MB37MVW2S8C5XAPJ6HKRRNRN",
+  "answer_verified": true,
+  "lite_defaults": {
+    "contextWindow": 360000,
+    "maxTokens": 65536,
+    "reserveTokens": 32768
+  }
+}

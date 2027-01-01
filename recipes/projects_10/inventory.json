@@ -40,7 +40,7 @@
     },
     "swe_gym_verified": {
       "count": 10,
-      "materials_sha256": "7378893cabcac99d101dbff5d514b981a906c974180f35fde1b3f06c9e3ff9d0",
+      "materials_sha256": "fecb470b327cfc15a8df148fd7c80b46a62e94eed55315ecb8e809a1a6fc3cc3",
       "source_lock": "745209a96a8a233fb4616725275f96d301683e182e075af5ee30124c18e29b44"
     },
     "featurebench_v1_1_full": {
@@ -50,5 +50,5 @@
     }
   },
   "order_sha256": "d041361ef312cb3805d64b8dfb9f4d47784fa4dee509c799dbb8ad4df674fc32",
-  "materials_sha256": "0b136451519c4715c99c6a4f8ef042c31ea31de95ecc2a4e03aec7fc1458fa5b"
+  "materials_sha256": "c7d9e6d4b835c3d9b12a667084bc7ce648fbd6bdadee17e2602b4e923524ef77"
 }

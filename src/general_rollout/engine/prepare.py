@@ -20,7 +20,7 @@ def dependencies():
         p
         for p in BASE.rglob("*")
         if p.is_file()
-        and p.suffix in (".py", ".json", ".txt", ".css")
+        and p.suffix in (".py", ".json", ".txt", ".css", ".sh")
         and p.relative_to(BASE).parts[0] != "reporting"
     ]
 
