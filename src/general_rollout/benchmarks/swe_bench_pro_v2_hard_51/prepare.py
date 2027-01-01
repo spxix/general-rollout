@@ -19,6 +19,14 @@ def prepare(fetch, lock, info):
     tasks = []
     for cid in chosen:
         key = sha(cid.encode())
+        if headers := lock["cases"][key].get("node_headers"):
+            tasks.append(
+                (
+                    fetch.raw / key / "node-v18.20.8-headers.tar.gz",
+                    headers["sha256"],
+                    headers["url"],
+                )
+            )
         for file, digest in lock["cases"][key]["files"].items():
             tasks.append((fetch.raw / key / file, digest, url(f"tasks/{cid}/{file}")))
     fetch.many(tasks)

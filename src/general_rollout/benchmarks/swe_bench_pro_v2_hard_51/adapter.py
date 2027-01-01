@@ -90,6 +90,22 @@ def verify_input(src, cid, ref, archive, files):
         if k.startswith("tests/")
     }
     data["model.patch"] = files["model.patch"]
+    command = verification(ref["timeout"])
+    # node-gyp downloads the same headers for each native extension. Keep the
+    # locked build input on the verifier side and use the publisher build as-is.
+    lock = json.loads(Path(__file__).with_name("source.lock.json").read_bytes())
+    if headers := lock["cases"][key].get("node_headers"):
+        asset = "node-v18.20.8-headers.tar.gz"
+        data[asset] = checked(src / key / asset, headers["sha256"])
+        command = (
+            """set -eu
+test "$(node --version)" = v18.20.8
+export npm_config_nodedir="$(mktemp -d)"
+tar xzf /tests/node-v18.20.8-headers.tar.gz --strip-components=1 -C "$npm_config_nodedir"
+test -s "$npm_config_nodedir/include/node/node.h"
+"""
+            + command
+        )
     inputs = {
         name: dict(
             path="/tests/replay.patch" if name == "model.patch" else "/tests/" + name,
@@ -118,7 +134,7 @@ def verify_input(src, cid, ref, archive, files):
         data,
         dict(
             base=archive["receipt"]["base_sha"],
-            command=verification(ref["timeout"]),
+            command=command,
             files=inputs,
             outputs=outputs,
         ),

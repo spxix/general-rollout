@@ -767,6 +767,10 @@
         "tests/run_script.sh": "06b023990a3434cb6922319a6eb7eb012f9318e1a916135ea9c2740452d1c315",
         "tests/test.sh": "b6f26eecd87c1696a3702ee115d31f9d42f4704cf2116419cd879f66b60976d0",
         "tests/test_patch.patch": "0cd372e3f0b75f0308b92b3b3822c56e1ad9f4196d868dec53b3d093d0da7133"
+      },
+      "node_headers": {
+        "url": "https://nodejs.org/dist/v18.20.8/node-v18.20.8-headers.tar.gz",
+        "sha256": "10ef9e563840b5be0f291a114afb726523178ee5f51d23bf532d28f22c23bce9"
       }
     }
   },

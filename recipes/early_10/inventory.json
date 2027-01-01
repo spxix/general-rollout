@@ -5,7 +5,7 @@
     "gsm8k": "ec2524633b50349dc2fecd049c0e1e5e314aa709351b2bfbb8ca054169805ff6",
     "math_500": "12f81aa69950280585e74b8d4d84e394268486d65328d4a3062dc69affcfd561",
     "mmlu_pro": "d67b48161c391aa9a6b77a71432424a08e8a48652db6e6c35641d54b9d8f0327",
-    "swe_bench_pro_v2_hard_51": "22d9b2dfc67adcd4c7fd6d87de6ab759238de2ce323005eff8836638274b09ce",
+    "swe_bench_pro_v2_hard_51": "ac8f1187ebbfc56587a117a79e57f4ce60f6a4c336408752236d86a5d718a091",
     "swe_smith_multilingual": "f49987991df79e98d3ba069c0707bfb679584cccf627cc0951a242a2fe9fed2d",
     "ultraterminal": "ee8c21d3962e9438d668649ddc0d292a3c027709dc9b9b91c50a8db265d508df"
   },
@@ -78,7 +78,7 @@
     "swe_bench_pro_v2_hard_51": {
       "count": 10,
       "materials_sha256": "fba62cb3ff285fb560f753e6a9b454ce7c62aaf29f7661409f65d38ebb83b4aa",
-      "source_lock": "22d9b2dfc67adcd4c7fd6d87de6ab759238de2ce323005eff8836638274b09ce"
+      "source_lock": "ac8f1187ebbfc56587a117a79e57f4ce60f6a4c336408752236d86a5d718a091"
     },
     "swe_smith_multilingual": {
       "count": 4,
