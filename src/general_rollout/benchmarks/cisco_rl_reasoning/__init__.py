@@ -1,2 +1,3 @@
 title = "Cisco RL Reasoning"
-ability = "综合"
+ability = "科学推理"
+metric = "裁判正确"

@@ -1,2 +1,3 @@
 title = "Nemotron RL Structured Outputs v2"
-ability = "综合"
+ability = "结构生成"
+metric = "结构通过"

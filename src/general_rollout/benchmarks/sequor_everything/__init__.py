@@ -1,2 +1,3 @@
 title = "SEQUOR Everything"
-ability = "综合"
+ability = "指令遵循"
+metric = "全轮通过"

@@ -1,2 +1,3 @@
 title = "InfographicVQA"
-ability = "综合"
+ability = "视觉问答"
+metric = "ANLS"

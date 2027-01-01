@@ -1,2 +1,3 @@
 title = "Nemotron Terminal Synthetic Tasks Skill Based"
-ability = "综合"
+ability = "终端操作"
+metric = "测试通过"

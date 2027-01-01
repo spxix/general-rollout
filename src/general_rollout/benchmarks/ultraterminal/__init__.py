@@ -1,2 +1,3 @@
 title = "UltraTerminal"
-ability = "综合"
+ability = "终端操作"
+metric = "测试通过"

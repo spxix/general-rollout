@@ -1,2 +1,3 @@
 title = "FinQA"
-ability = "综合"
+ability = "财务推理"
+metric = "执行正确"

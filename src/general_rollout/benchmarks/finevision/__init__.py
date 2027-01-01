@@ -1,2 +1,3 @@
 title = "FineVision"
-ability = "综合"
+ability = "视觉问答"
+metric = "裁判正确"

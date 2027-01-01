@@ -1,2 +1,3 @@
 title = "SheetCopilot"
-ability = "综合"
+ability = "办公软件"
+metric = "工作簿通过"

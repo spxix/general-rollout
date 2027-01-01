@@ -12,6 +12,49 @@ from general_rollout.paths import SetupError
 
 
 class MigrationTests(unittest.TestCase):
+    def test_complete_recipe_matches_all_migrated_batches(self):
+        from collections import Counter
+
+        legacy = Recipe("general_eval_v2")
+        full = Recipe("dataset_migration_10", repo="abralite")
+        self.assertEqual(len(legacy.order), 11)
+        self.assertTrue(set(full.order).isdisjoint(legacy.order))
+        self.assertEqual(len(full.order), 61)
+        self.assertEqual(full.count, 610)
+        self.assertEqual(
+            sum(v["count"] for v in full.inventory["datasets"].values()), 595
+        )
+        batches = Counter()
+        for batch in (
+            "collections",
+            "early",
+            "projects",
+            "tmax",
+            "rebench",
+            "contests",
+        ):
+            recipe = Recipe(batch + "_10", repo="abralite")
+            for item in recipe.order:
+                dataset = recipe.inventory["datasets"][item]
+                self.assertEqual(dataset, full.inventory["datasets"][item])
+                self.assertEqual(
+                    recipe.inventory["public"][item], full.inventory["public"][item]
+                )
+                batches[item] += sum(
+                    ledger.sample_counts(
+                        dict(recipe.config, samples_per_case=1), item, dataset["count"]
+                    )
+                )
+        self.assertEqual(batches, {name: 10 for name in full.order})
+        for name in full.order:
+            counts = ledger.sample_counts(
+                dict(full.config, samples_per_case=1),
+                name,
+                full.inventory["datasets"][name]["count"],
+            )
+            self.assertEqual(sum(counts), batches[name])
+            self.assertLessEqual(max(counts) - min(counts), 1)
+
     def test_repeat_counts_are_bound_to_selected_order(self):
         recipe = Recipe("early_10", selected=["ultraterminal"])
         self.assertEqual(recipe.count, 9)

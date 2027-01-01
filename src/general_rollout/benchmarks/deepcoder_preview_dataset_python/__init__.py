@@ -1,2 +1,3 @@
 title = "DeepCoder Preview Dataset Python"
-ability = "综合"
+ability = "代码生成"
+metric = "测试通过"

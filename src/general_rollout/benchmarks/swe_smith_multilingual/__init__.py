@@ -1,2 +1,3 @@
 title = "SWE-smith Multilingual"
-ability = "综合"
+ability = "软件工程"
+metric = "测试通过"

@@ -1,2 +1,3 @@
 title = "ChartQA"
-ability = "综合"
+ability = "视觉问答"
+metric = "宽松匹配"

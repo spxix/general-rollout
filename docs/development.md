@@ -1,6 +1,6 @@
 # 新增基准与维护评测协议
 
-[首页](../README.md) · [标准横评 v2](../recipes/general_eval_v2/README.md)
+[首页](../README.md) · [数据集与快照](datasets.md) · [标准横评 v2](../recipes/general_eval_v2/README.md)
 
 ## 代码边界
 

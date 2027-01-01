@@ -1,2 +1,3 @@
 title = "OpenThoughts Agent v1 RL"
-ability = "综合"
+ability = "终端操作"
+metric = "输出匹配"

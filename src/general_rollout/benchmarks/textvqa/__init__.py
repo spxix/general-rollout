@@ -1,2 +1,3 @@
 title = "TextVQA"
-ability = "综合"
+ability = "视觉问答"
+metric = "VQA准确率"

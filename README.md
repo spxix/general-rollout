@@ -1,10 +1,10 @@
 # General Rollout
 
-在 Abra 上评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。推荐使用 AbraLite。
+在 Abra 上评测模型。[标准配方 v2](recipes/general_eval_v2/README.md) 包含 **11 个基准、2,679 题**。本分支还提供[数据集迁移配方](docs/datasets.md)，覆盖 **61 项、610 次作答**。推荐使用 AbraLite。
 
 ## 首次使用
 
-运行环境为 Linux x86_64。请预先安装 Git、uv、OpenSSH 客户端和 Abra CLI，并完成 Abra CLI 登录。
+运行环境为 Linux x86_64。请预先安装 Git、uv、OpenSSH 客户端和 Abra CLI，并完成 Abra CLI 登录。以下示例使用标准横评分支。运行新增数据集时请使用包含[数据集目录](docs/datasets.md)的分支，保留当前检出并从安装依赖开始。
 
 ```bash
 git clone --single-branch --branch general-eval-v2 https://github.com/spxix/general-rollout.git
@@ -50,7 +50,7 @@ uv run rollout models
 
 `--name` 是评测名称，结果保存在 `runs/<name>/`。每次运行都要指定配方 `--recipe`、Harness `--repo`、服务 `--provider` 和原始模型 ID `--model`。`run` 在提交前校验构建、模型能力和所需的固定裁判。
 
-按所选基准填写并发数，所有并发参数均为正整数。
+按所选基准填写并发数，所有并发参数均为正整数。下表列出标准横评的参数范围。新增数据集的[逐项入口](docs/datasets.md#逐项入口)标注了单项所需的裁判和独立验证参数。
 
 | 参数 | 用途 | 必填范围 |
 |---|---|---|
@@ -102,6 +102,8 @@ uv run rollout report my-eval --baseline runs/previous/report.json
 ```
 
 ## 基准目录
+
+[新增 61 项目录](docs/datasets.md#逐项入口)列出各自的来源、库存与指标。下表为标准横评 v2。
 
 点击名称查看来源、评分与适用范围。部分抽样基准以入选量 / 库存量表示题量。
 

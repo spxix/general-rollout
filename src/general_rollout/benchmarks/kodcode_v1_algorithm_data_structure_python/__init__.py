@@ -1,2 +1,3 @@
 title = "KodCode V1 Algorithm Data Structure Python"
-ability = "综合"
+ability = "代码生成"
+metric = "测试通过"

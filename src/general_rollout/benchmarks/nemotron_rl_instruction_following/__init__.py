@@ -1,2 +1,3 @@
 title = "Nemotron RL Instruction Following"
-ability = "综合"
+ability = "指令遵循"
+metric = "约束通过"

@@ -1,2 +1,3 @@
 title = "GPQA Diamond"
-ability = "综合"
+ability = "科学推理"
+metric = "选项正确"

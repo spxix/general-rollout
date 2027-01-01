@@ -1,2 +1,3 @@
 title = "MathConstruct"
-ability = "综合"
+ability = "数学"
+metric = "构造有效"

@@ -1,2 +1,3 @@
 title = "PolyMath"
-ability = "综合"
+ability = "数学"
+metric = "等价匹配"

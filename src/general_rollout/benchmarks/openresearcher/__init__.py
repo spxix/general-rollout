@@ -1,2 +1,3 @@
 title = "OpenResearcher"
-ability = "综合"
+ability = "检索问答"
+metric = "裁判正确"
